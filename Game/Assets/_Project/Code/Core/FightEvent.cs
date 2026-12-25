@@ -10,15 +10,28 @@ namespace Game.Core
         CardOpened,
         CardChanged,
         CardAdded,
+        CardDestroyed,
+        CardMovedBack,
+        NextFitsAnything,
+        ElementUsed,
+        SkillUsed,
+        ItemUsed,
         SpareSwapped,
         SpareReady,
         EnemyPlayed,
+        EnemySkipped,
         ChargeStarted,
         ChargeTicked,
         ChargeReleased,
+        ChargeDelayed,
         NothingHappened,
         Blocked,
         Hurt,
+        Healed,
+        ArmorGained,
+        GuardGained,
+        GuardUsed,
+        FutureShown,
         NextHitStronger,
         GoldTaken,
         EnergyTaken,
@@ -50,7 +63,7 @@ namespace Game.Core
         public FightEventKind Kind { get; }
         public int Column { get; }
 
-        /// <summary>The id of the card.</summary>
+        /// <summary>The id of the card, or the <see cref="SkillId"/> or <see cref="ItemId"/>.</summary>
         public int Id { get; }
 
         public CardType Type { get; }

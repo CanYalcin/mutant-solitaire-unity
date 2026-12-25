@@ -56,6 +56,8 @@ namespace Game.Core
                 Spare = NextOfClassDeck();
                 Spare.IsOpen = true;
             }
+            foreach (ItemId item in run.Items)
+                Use(item);
         }
 
         public Run Run { get; }
@@ -82,6 +84,9 @@ namespace Game.Core
         /// <summary>Stored charges of the element.</summary>
         public int Charges { get; private set; }
 
+        /// <summary>The next card can be taken whatever its rank.</summary>
+        public bool NextFitsAnything { get; private set; }
+
         public int ColumnCount => m_Columns.Length;
         public int CardsLeft => m_Columns.Sum(column => column.Count);
 
@@ -94,7 +99,8 @@ namespace Game.Core
         public int Energy(CardType type) => m_Energy[(int)type];
 
         public bool CanTake(int column) =>
-            Outcome == Outcome.None && HasCard(column) && m_Locks[column] == 0 && Ranks.Fits(m_Columns[column][^1].Rank, Current.Rank);
+            Outcome == Outcome.None && HasCard(column) && m_Locks[column] == 0 &&
+            (NextFitsAnything || Ranks.Fits(m_Columns[column][^1].Rank, Current.Rank));
 
         public bool Take(int column)
         {
@@ -104,6 +110,7 @@ namespace Game.Core
             List<Card> cards = m_Columns[column];
             Current = cards[^1];
             cards.RemoveAt(cards.Count - 1);
+            NextFitsAnything = false;
             Chain++;
             if (Chain > BestChain)
                 BestChain = Chain;
@@ -128,6 +135,7 @@ namespace Game.Core
             Add(new FightEvent(FightEventKind.ChainEnded, amount: Chain));
             LastChain = Chain;
             Chain = 0;
+            NextFitsAnything = false;
             if (SpareTurns > 0 && --SpareTurns == 0)
                 Add(new FightEvent(FightEventKind.SpareReady, id: Spare.Id));
             CountDownBansAndLocks();
@@ -183,11 +191,16 @@ namespace Game.Core
 
         private void OpenFront(int column)
         {
-            if (!HasCard(column) || m_Columns[column][^1].IsOpen)
+            if (HasCard(column))
+                Open(column, m_Columns[column][^1]);
+        }
+
+        private void Open(int column, Card card)
+        {
+            if (card.IsOpen)
                 return;
-            Card front = m_Columns[column][^1];
-            front.IsOpen = true;
-            Add(new FightEvent(FightEventKind.CardOpened, column, front.Id, front.Type, after: front.Rank));
+            card.IsOpen = true;
+            Add(new FightEvent(FightEventKind.CardOpened, column, card.Id, card.Type, after: card.Rank));
         }
 
         private void ChangeRank(int column, Card card, int rank)
@@ -208,7 +221,7 @@ namespace Game.Core
             }
         }
 
-        private void GainEnergy(CardType type, int amount)
+        internal void GainEnergy(CardType type, int amount)
         {
             int before = m_Energy[(int)type];
             m_Energy[(int)type] += amount;

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Game.Core
 {
     public enum HeroClass
@@ -18,6 +20,8 @@ namespace Game.Core
     {
         private const int k_StartGold = 5;
 
+        private readonly List<ItemId> m_Items = new List<ItemId>();
+
         public Run(HeroClass hero, Element element, uint seed)
         {
             Hero = hero;
@@ -32,9 +36,19 @@ namespace Game.Core
         public CardType HeroType => Hero == HeroClass.Warrior ? CardType.Sword : CardType.Mask;
 
         public int Gold { get; internal set; } = k_StartGold;
+        public IReadOnlyList<ItemId> Items => m_Items;
         internal GameRandom Random { get; }
 
+        /// <summary>The number in the effect of a skill. It is higher when the hero has the element of the skill.</summary>
+        public int AmountOf(SkillId id)
+        {
+            SkillDefinition skill = Skills.Get(id);
+            return skill.Element == Element ? skill.MatchedAmount : skill.Amount;
+        }
+
+        internal void PutOn(ItemId item) => m_Items.Add(item);
+
         public Fight StartFight() =>
-            new Fight(this, new EnemyDefinition(EnemyId.QueueCutter, 5, 20, new EnemyCard("QuickQuestion", EnemyEffect.Damage, damage: 1)));
+            new Fight(this, Enemies.All[0]);
     }
 }

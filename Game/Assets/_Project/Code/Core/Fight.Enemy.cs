@@ -10,6 +10,8 @@ namespace Game.Core
 
         private readonly List<EnemyCard> m_EnemyDeck = new List<EnemyCard>();
         private readonly int[] m_Locks;
+        private int m_Known;
+        private int m_SkippedTurns;
 
         public int Armor { get; private set; }
 
@@ -24,29 +26,45 @@ namespace Game.Core
         /// <summary>Draws until skills are allowed again.</summary>
         public int SkillBan { get; private set; }
 
+        /// <summary>The next card of the enemy that does no damage has no effect.</summary>
+        public bool IsGuarded { get; private set; }
+
+        /// <summary>The next cards of the enemy, as far as the player has seen them.</summary>
+        public IReadOnlyList<EnemyCard> KnownCards => m_EnemyDeck.GetRange(0, m_Known);
+
         /// <summary>Draws until the column can be used again.</summary>
         public int LockedFor(int column) => m_Locks[column];
 
         /// <summary>The whole deck is played before it is shuffled again.</summary>
         internal EnemyCard NextEnemyCard()
         {
-            if (m_EnemyDeck.Count == 0)
-                ShuffleEnemyDeck();
+            FillEnemyDeck(1);
             EnemyCard next = m_EnemyDeck[0];
             m_EnemyDeck.RemoveAt(0);
+            m_Known = Math.Max(0, m_Known - 1);
             return next;
         }
 
-        internal void GainArmor(int amount) => Armor += amount;
-
-        private void ShuffleEnemyDeck()
+        internal void GainArmor(int amount)
         {
-            foreach (EnemyCard card in Enemy.Deck)
+            Armor += amount;
+            Add(new FightEvent(FightEventKind.ArmorGained, amount: amount, before: Armor - amount, after: Armor));
+        }
+
+        /// <summary>Puts freshly shuffled decks under the cards that are left until there are enough.</summary>
+        private void FillEnemyDeck(int needed)
+        {
+            while (m_EnemyDeck.Count < needed)
             {
-                for (int i = 0; i < card.Copies; i++)
-                    m_EnemyDeck.Add(card);
+                var deck = new List<EnemyCard>();
+                foreach (EnemyCard card in Enemy.Deck)
+                {
+                    for (int i = 0; i < card.Copies; i++)
+                        deck.Add(card);
+                }
+                Run.Random.Shuffle(deck);
+                m_EnemyDeck.AddRange(deck);
             }
-            Run.Random.Shuffle(m_EnemyDeck);
         }
 
         private void CountDownBansAndLocks()
@@ -62,6 +80,12 @@ namespace Game.Core
 
         private void PlayEnemyTurn()
         {
+            if (m_SkippedTurns > 0)
+            {
+                m_SkippedTurns--;
+                Add(new FightEvent(FightEventKind.EnemySkipped));
+                return;
+            }
             EnemyCard card = ChargingCard;
             if (card != null)
             {
@@ -92,6 +116,12 @@ namespace Game.Core
 
         private void TakeEffect(EnemyCard card)
         {
+            if (IsGuarded && card.Damage == 0)
+            {
+                IsGuarded = false;
+                Add(new FightEvent(FightEventKind.GuardUsed, enemyCard: card));
+                return;
+            }
             switch (card.Effect)
             {
                 case EnemyEffect.Damage:
@@ -217,7 +247,7 @@ namespace Game.Core
             Add(new FightEvent(FightEventKind.ColumnLocked, column, after: draws));
         }
 
-        private void ChangeAllNumbers()
+        internal void ChangeAllNumbers()
         {
             for (int i = 0; i < m_Columns.Length; i++)
             {
