@@ -12,6 +12,7 @@ namespace Game.Runtime
         private const float k_EnergyTime = .22f;
         private const float k_CurrentSymbol = -25; // from the middle of the card
         private const float k_TakenTime = .28f;
+        private const float k_KeyTime = .15f;
         private const float k_TakenPause = .04f; // between two coins or symbols
         private static readonly Color s_Lost = new Color32(0xff, 0x7a, 0x7a, 0xff);
         private static readonly Color s_Charged = new Color32(0xff, 0xd3, 0x4d, 0xff);
@@ -22,6 +23,7 @@ namespace Game.Runtime
         private readonly RisingNumbers m_Numbers;
         private Vector2 m_Source; // where the last effect came from
         private float m_SourceDelay;
+        private Vector2 m_KeyPlace; // of the last card that has left the board
 
         public Director(Painter painter)
         {
@@ -92,10 +94,10 @@ namespace Game.Runtime
         public void Tick(float seconds)
         {
             seconds *= m_Steps.Speed;
+            m_Flights.Tick(seconds); // before the steps, so that nothing lands before it counts
             m_Steps.Tick(seconds);
             Table.Tick(seconds);
             Enemy.Tick(seconds);
-            m_Flights.Tick(seconds);
             m_Numbers.Tick(seconds);
             Player.Tick(seconds);
         }
@@ -107,15 +109,29 @@ namespace Game.Runtime
             switch (happened.Kind)
             {
                 case FightEventKind.CardTaken:
+                    m_KeyPlace = Table.KeyPlace(happened.Column);
+                    StartAtCurrent();
+                    break;
+                case FightEventKind.CardDestroyed:
+                    m_KeyPlace = Table.KeyPlace(happened.Column);
+                    break;
                 case FightEventKind.CardDrawn:
-                    m_Source = Layout.Current.center + new Vector2(0, k_CurrentSymbol);
-                    m_SourceDelay = CardView.GlideTime * .7f; // while the card flies it would hide its symbol
+                    StartAtCurrent();
                     break;
                 case FightEventKind.EnergyGained:
                     m_Flights.LaunchEnergy(happened.Type, happened.Amount, m_Source, Layout.EnergySymbol(happened.Type), k_EnergyTime, m_SourceDelay);
                     break;
                 case FightEventKind.ChargeGained:
                     Player.HopElement();
+                    break;
+                case FightEventKind.SkillsBanned:
+                    Player.SlamBan();
+                    break;
+                case FightEventKind.KeyPlaced:
+                    m_Flights.Launch(m_Art.Key, Table.LockPlace(happened.Amount), Table.KeyPlace(happened.Column), lead);
+                    break;
+                case FightEventKind.ColumnUnlocked:
+                    OpenLock(happened.Column);
                     break;
                 case FightEventKind.Blocked:
                     m_Flights.Launch(m_Art.Fist, Layout.EnemyHand, Layout.Shield, lead, .8f, 1.1f, isHit: true);
@@ -135,6 +151,21 @@ namespace Game.Runtime
                     Take(m_Art.Symbol(happened.Type), happened.Amount, Layout.EnergySymbol(happened.Type), Layout.EnergySymbol(happened.Type) + new Vector2(28, 14));
                     break;
             }
+        }
+
+        private void StartAtCurrent()
+        {
+            m_Source = Layout.Current.center + new Vector2(0, k_CurrentSymbol);
+            m_SourceDelay = CardView.GlideTime * .7f; // while the card flies it would hide its symbol
+        }
+
+        /// <summary>By its key, when that has just left the board, or because its time is over.</summary>
+        private void OpenLock(int column)
+        {
+            Vector2 place = Table.LockPlace(column);
+            if (!Shown.IsOnBoard(Shown.KeyOf(column)))
+                m_Flights.Launch(m_Art.Key, m_KeyPlace, place, k_KeyTime);
+            m_Flights.Launch(m_Art.Lock, place, place + new Vector2(6, -70), .3f, 1, .5f, turn: -50, isHit: true);
         }
 
         /// <summary>It has arrived.</summary>

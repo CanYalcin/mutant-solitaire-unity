@@ -14,6 +14,8 @@ namespace Game.Tests
     {
         private static readonly Vector2 s_Nowhere = new Vector2(-170, 340);
 
+        private static readonly EnemyCard s_Lock = new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2);
+
         private GameObject m_Root;
         private FightScreen m_Screen;
 
@@ -625,6 +627,72 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheLockComesBeforeItsKey()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(s_Lock));
+            Tap(m_Screen.Layout.Deck.center);
+            var seen = new List<(int, int, int)>();
+            do
+            {
+                (int, int, int) now = (Visible("Lock"), Flying("Key"), Visible("Key"));
+                if (seen.Count == 0 || seen[^1] != now)
+                    seen.Add(now);
+                m_Screen.Tick(.016f);
+            }
+            while (m_Screen.IsBusy);
+            seen.Remove((1, 1, 1)); // both for one frame, never none
+            Assert.That(seen, Is.EqualTo(new[] { (0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 0, 1) }));
+        }
+
+        [Test]
+        public void TheOpenedColumnCanBeTakenWhileTheKeyStillFlies()
+        {
+            Begin("6H 6H | 6H 6H", "5S", enemy: Boards.Enemy(s_Lock));
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            int locked = Fight.LockedFor(0) > 0 ? 0 : 1;
+            Fight.LetNextFit();
+            m_Screen.Refresh();
+            Tap(Column(1 - locked));
+            Assert.That((Visible("Lock"), Visible("Key"), Flying("Key")), Is.EqualTo((0, 0, 1)));
+            Fight.LetNextFit();
+            Tap(Column(locked));
+            Assert.That(Fight.CardsLeft, Is.EqualTo(2));
+            m_Screen.Tick(1);
+            Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
+        }
+
+        [Test]
+        public void NoKeyFliesToALockThatOpensByItself()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 1)));
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            m_Screen.Tick(FightScreen.DoubleTapTime);
+            Tap(m_Screen.Layout.Deck.center); // opens it, then the enemy locks a column again
+            Assert.That(Visible("Lock"), Is.Zero);
+            while (Visible("Lock") == 0)
+            {
+                Assert.That(Flying("Key"), Is.Zero);
+                m_Screen.Tick(.016f);
+            }
+        }
+
+        [Test]
+        public void TheBanStandsStillAfterItsSlam()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 2)));
+            Transform ban = m_Root.transform.Find("Player/Ban");
+            Tap(m_Screen.Layout.Deck.center);
+            for (int i = 0; i < 200 && Visible("Ban") == 0; i++)
+                m_Screen.Tick(.016f);
+            Assert.That(ban.localScale.x, Is.GreaterThan(1.2f));
+            Wait();
+            m_Screen.Tick(1);
+            Assert.That(ban.localScale.x, Is.EqualTo(1));
+        }
+
+        [Test]
         public void FlyingPicturesAllocateNothing()
         {
             Begin("9H | 9H", "5S");
@@ -674,6 +742,8 @@ namespace Game.Tests
             m_Screen.Begin(fight);
             m_Screen.Tick(1);
         }
+
+        private int Visible(string name) => m_Root.GetComponentsInChildren<SpriteRenderer>().Count(picture => picture.name == name && picture.enabled);
 
         private int Flying(string picture) => m_Root.GetComponentsInChildren<SpriteRenderer>().Count(flight => flight.name == "Flight" && flight.enabled && flight.sprite.name == picture);
 

@@ -12,6 +12,7 @@ namespace Game.Runtime
         private const float k_LockOffset = -11; // both lie on the symbol, under the number
         private const float k_KeyOffset = -13.5f;
         private const float k_TouchMargin = 12;
+        private const float k_TapeTime = .16f;
 
         private readonly Painter m_Painter;
         private readonly Transform m_Root;
@@ -21,6 +22,7 @@ namespace Game.Runtime
         private readonly CardView[] m_Fronts = new CardView[Fight.MaxColumns];
         private readonly CardView[] m_KeyCards = new CardView[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Locks = new SpriteRenderer[Fight.MaxColumns];
+        private readonly float[] m_LockAges = new float[Fight.MaxColumns];
         private readonly NumberView[] m_LockTurns = new NumberView[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Keys = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Targets = new SpriteRenderer[Fight.MaxColumns];
@@ -68,6 +70,8 @@ namespace Game.Runtime
                 if (i < fight.ColumnCount)
                     ShowColumn(i, layout, isNew);
                 bool isLocked = m_Fronts[i] != null && fight.LockedFor(i) > 0;
+                if (!isLocked || isNew)
+                    m_LockAges[i] = isNew ? k_TapeTime : 0;
                 m_Locks[i].enabled = isLocked;
                 m_LockTurns[i].Show(isLocked ? fight.LockedFor(i) : 0, isLocked);
                 m_Targets[i].enabled = aimed.HasValue && i < fight.ColumnCount && fight.Fight.CanTarget(aimed.Value, i);
@@ -117,6 +121,10 @@ namespace Game.Runtime
         /// <summary>Where the front card is right now.</summary>
         public Vector2 Front(int column) => m_Fronts[column].Position;
 
+        public Vector2 LockPlace(int column) => Front(column) + new Vector2(0, k_LockOffset);
+
+        public Vector2 KeyPlace(int column) => Front(column) + new Vector2(0, k_KeyOffset);
+
         public void Shake(int column) => m_Fronts[column].Shake();
 
         public void Shake(Card card) => Find(card).Shake();
@@ -130,6 +138,8 @@ namespace Game.Runtime
                 if (view.Leaving > 0 && (view.Leaving -= seconds) <= 0)
                     Remove(i);
             }
+            for (int i = 0; i < Fight.MaxColumns; i++)
+                m_LockAges[i] += seconds;
             PlaceMarks();
         }
 
@@ -210,7 +220,8 @@ namespace Game.Runtime
             {
                 if (m_Fronts[i] != null)
                 {
-                    m_Locks[i].transform.localPosition = m_Fronts[i].Position + new Vector2(0, k_LockOffset);
+                    m_Locks[i].transform.localPosition = LockPlace(i);
+                    m_Locks[i].transform.localScale = new Vector3(Mathf.Clamp01(m_LockAges[i] / k_TapeTime), 1, 1);
                     m_Targets[i].transform.localPosition = m_Fronts[i].Position;
                 }
                 if (m_KeyCards[i] != null)

@@ -82,6 +82,8 @@ namespace Game.Core
 
         public Card KeyOf(int column) => m_Keys[column];
 
+        public bool IsOnBoard(Card card) => Find(card.Id) != null;
+
         public EnemyCard KnownCard(int index) => m_Known[index];
 
         public void Apply(in FightEvent happened)

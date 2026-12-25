@@ -8,6 +8,7 @@ namespace Game.Runtime
     internal sealed class PlayerView
     {
         private const int k_Types = 4;
+        private const float k_SlamTime = .14f;
         private static readonly Color s_RingEmpty = new Color32(0x6d, 0x61, 0x80, 0xff);
         private static readonly Color s_RingFull = new Color32(0xff, 0xd3, 0x4d, 0xff);
         private static readonly Color s_Off = new Color(.5f, .5f, .55f);
@@ -40,6 +41,7 @@ namespace Game.Runtime
         private Pulse m_ShieldPulse;
         private Pulse m_ElementPulse;
         private int m_BanTurns;
+        private float m_BanSlam;
 
         /// <param name="flights">Energy that still flies does not count yet.</param>
         public PlayerView(Painter painter, Flights flights)
@@ -152,6 +154,9 @@ namespace Game.Runtime
 
         public void HopShield() => m_ShieldPulse.Start();
 
+        /// <summary>The ban comes down on the skills like a stamp.</summary>
+        public void SlamBan() => m_BanSlam = k_SlamTime;
+
         public void ShakeSkill(int slot) => m_Skills[slot].Shake();
 
         public void Tick(float seconds)
@@ -164,6 +169,8 @@ namespace Game.Runtime
             m_Heart.transform.localScale = Vector3.one * m_HeartPulse.Scale;
             m_ShieldPulse.Tick(seconds);
             m_Shield.transform.localScale = Vector3.one * m_ShieldPulse.Scale;
+            m_BanSlam = Mathf.Max(0, m_BanSlam - seconds);
+            m_BanPanel.transform.localScale = Vector3.one * (1 + .8f * m_BanSlam / k_SlamTime);
             m_ElementPulse.Tick(seconds);
             m_Element.localScale = Vector3.one * m_ElementPulse.Scale;
             ShowEnergy();
