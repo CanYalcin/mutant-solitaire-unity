@@ -17,6 +17,8 @@ namespace Game.Core
     public sealed partial class Fight
     {
         public const int MaxHealth = 10;
+        public const int MaxColumns = 7;
+        public const int MaxColumnLength = 9;
         public const int CardsPerCharge = 4;
         public const int MaxCharges = 3;
         public const int SpareRecharge = 3;
@@ -25,6 +27,7 @@ namespace Game.Core
         private readonly List<Card>[] m_Columns;
         private readonly int[] m_Energy = new int[4];
         private readonly List<int> m_ClassDeck = new List<int>(Ranks.Count);
+        private readonly List<int> m_Picks = new List<int>(MaxColumns);
         private readonly List<FightEvent> m_Events = new List<FightEvent>(64);
         private int m_NextId;
 
@@ -38,6 +41,7 @@ namespace Game.Core
             Run = run;
             Enemy = enemy;
             m_Columns = columns;
+            m_Locks = new int[columns.Length];
             if (current == null)
                 Deal();
             Current = current ?? NextOfClassDeck();
@@ -90,7 +94,7 @@ namespace Game.Core
         public int Energy(CardType type) => m_Energy[(int)type];
 
         public bool CanTake(int column) =>
-            Outcome == Outcome.None && HasCard(column) && Ranks.Fits(m_Columns[column][^1].Rank, Current.Rank);
+            Outcome == Outcome.None && HasCard(column) && m_Locks[column] == 0 && Ranks.Fits(m_Columns[column][^1].Rank, Current.Rank);
 
         public bool Take(int column)
         {
@@ -126,6 +130,7 @@ namespace Game.Core
             Chain = 0;
             if (SpareTurns > 0 && --SpareTurns == 0)
                 Add(new FightEvent(FightEventKind.SpareReady, id: Spare.Id));
+            CountDownBansAndLocks();
             Current = NextOfClassDeck();
             Current.IsOpen = true;
             Add(new FightEvent(FightEventKind.CardDrawn, id: Current.Id, type: Current.Type, after: Current.Rank));
@@ -183,6 +188,24 @@ namespace Game.Core
             Card front = m_Columns[column][^1];
             front.IsOpen = true;
             Add(new FightEvent(FightEventKind.CardOpened, column, front.Id, front.Type, after: front.Rank));
+        }
+
+        private void ChangeRank(int column, Card card, int rank)
+        {
+            int before = card.Rank;
+            card.Rank = rank;
+            Add(new FightEvent(FightEventKind.CardChanged, column, card.Id, card.Type, before: before, after: rank));
+        }
+
+        /// <summary>The columns with an open card that is not locked, in <see cref="m_Picks"/>.</summary>
+        private void PickUnlocked()
+        {
+            m_Picks.Clear();
+            for (int i = 0; i < m_Columns.Length; i++)
+            {
+                if (m_Columns[i].Count > 0 && m_Locks[i] == 0)
+                    m_Picks.Add(i);
+            }
         }
 
         private void GainEnergy(CardType type, int amount)

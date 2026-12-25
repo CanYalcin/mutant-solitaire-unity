@@ -4,22 +4,45 @@ namespace Game.Core
 {
     public enum EnemyId
     {
-        QueueCutter
+        QueueCutter,
+        SalesStaff,
+        Landlord,
+        TrafficOfficer,
+        AngryCustomer
     }
 
     public enum EnemyEffect
     {
-        Damage
+        Damage,
+
+        /// <summary>Only when the chain that just ended had more than 5 cards.</summary>
+        DamageAfterLongChain,
+
+        /// <summary>Takes the amount in gold, or hurts when there is not enough.</summary>
+        GoldOrDamage,
+
+        TakeGold,
+        BanSkills,
+        AddCards,
+
+        /// <summary>From the type with the most energy.</summary>
+        TakeEnergy,
+
+        NextHitStronger,
+        LockColumn,
+        NewNumbers
     }
 
     /// <summary>One action card of an enemy.</summary>
     public sealed class EnemyCard
     {
-        public EnemyCard(string id, EnemyEffect effect, int damage = 0, int copies = 1)
+        public EnemyCard(string id, EnemyEffect effect, int amount = 0, int damage = 0, int wait = 0, int copies = 1)
         {
             Id = id;
             Effect = effect;
+            Amount = amount;
             Damage = damage;
+            Wait = wait;
             Copies = copies;
         }
 
@@ -27,7 +50,11 @@ namespace Game.Core
         public string Id { get; }
 
         public EnemyEffect Effect { get; }
+        public int Amount { get; }
         public int Damage { get; }
+
+        /// <summary>Turns of charging before it takes effect.</summary>
+        public int Wait { get; }
 
         /// <summary>How often the card is in the deck.</summary>
         public int Copies { get; }

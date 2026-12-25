@@ -1,25 +1,229 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Core
 {
     public sealed partial class Fight
     {
-        private void PlayEnemyTurn()
+        private const int k_StrongHit = 4;
+        private const int k_LongChain = 5;
+
+        private readonly List<EnemyCard> m_EnemyDeck = new List<EnemyCard>();
+        private readonly int[] m_Locks;
+
+        public int Armor { get; private set; }
+
+        /// <summary>The card the enemy waits for, or null.</summary>
+        public EnemyCard ChargingCard { get; private set; }
+
+        /// <summary>Draws until <see cref="ChargingCard"/> takes effect.</summary>
+        public int ChargeTurns { get; private set; }
+
+        public int NextHitBonus { get; private set; }
+
+        /// <summary>Draws until skills are allowed again.</summary>
+        public int SkillBan { get; private set; }
+
+        /// <summary>Draws until the column can be used again.</summary>
+        public int LockedFor(int column) => m_Locks[column];
+
+        /// <summary>The whole deck is played before it is shuffled again.</summary>
+        internal EnemyCard NextEnemyCard()
         {
-            EnemyCard card = Enemy.Deck[0];
-            Add(new FightEvent(FightEventKind.EnemyPlayed, enemyCard: card));
-            Hurt(card.Damage);
+            if (m_EnemyDeck.Count == 0)
+                ShuffleEnemyDeck();
+            EnemyCard next = m_EnemyDeck[0];
+            m_EnemyDeck.RemoveAt(0);
+            return next;
         }
 
-        private void Hurt(int damage)
+        internal void GainArmor(int amount) => Armor += amount;
+
+        private void ShuffleEnemyDeck()
         {
+            foreach (EnemyCard card in Enemy.Deck)
+            {
+                for (int i = 0; i < card.Copies; i++)
+                    m_EnemyDeck.Add(card);
+            }
+            Run.Random.Shuffle(m_EnemyDeck);
+        }
+
+        private void CountDownBansAndLocks()
+        {
+            if (SkillBan > 0 && --SkillBan == 0)
+                Add(new FightEvent(FightEventKind.SkillsAllowed));
+            for (int i = 0; i < m_Locks.Length; i++)
+            {
+                if (m_Locks[i] > 0 && --m_Locks[i] == 0)
+                    Add(new FightEvent(FightEventKind.ColumnUnlocked, i));
+            }
+        }
+
+        private void PlayEnemyTurn()
+        {
+            EnemyCard card = ChargingCard;
+            if (card != null)
+            {
+                ChargeTurns--;
+                Add(new FightEvent(ChargeTurns > 0 ? FightEventKind.ChargeTicked : FightEventKind.ChargeReleased, before: ChargeTurns + 1, after: ChargeTurns, enemyCard: card));
+                if (ChargeTurns > 0)
+                    return;
+                ChargingCard = null;
+                TakeEffect(card);
+                return;
+            }
+            card = NextEnemyCard();
+            Add(new FightEvent(FightEventKind.EnemyPlayed, enemyCard: card));
+            int wait = WaitOf(card);
+            if (wait == 0)
+            {
+                TakeEffect(card);
+                return;
+            }
+            ChargingCard = card;
+            ChargeTurns = wait;
+            Add(new FightEvent(FightEventKind.ChargeStarted, after: wait, enemyCard: card));
+        }
+
+        /// <summary>A strong hit is never a surprise, also when a bonus made it strong.</summary>
+        private int WaitOf(EnemyCard card) =>
+            card.Damage > 0 && card.Damage + NextHitBonus >= k_StrongHit ? Math.Max(1, card.Wait) : card.Wait;
+
+        private void TakeEffect(EnemyCard card)
+        {
+            switch (card.Effect)
+            {
+                case EnemyEffect.Damage:
+                    Hurt(card);
+                    break;
+                case EnemyEffect.DamageAfterLongChain when LastChain > k_LongChain:
+                    Hurt(card);
+                    break;
+                case EnemyEffect.GoldOrDamage when Run.Gold < card.Amount:
+                    Hurt(card);
+                    break;
+                case EnemyEffect.GoldOrDamage:
+                case EnemyEffect.TakeGold when Run.Gold > 0:
+                    TakeGold(card.Amount);
+                    break;
+                case EnemyEffect.BanSkills:
+                    SkillBan = card.Amount;
+                    Add(new FightEvent(FightEventKind.SkillsBanned, after: SkillBan));
+                    break;
+                case EnemyEffect.AddCards:
+                    AddCards(card.Amount);
+                    break;
+                case EnemyEffect.TakeEnergy:
+                    TakeEnergy(card.Amount);
+                    break;
+                case EnemyEffect.NextHitStronger:
+                    NextHitBonus += card.Amount;
+                    Add(new FightEvent(FightEventKind.NextHitStronger, amount: card.Amount, after: NextHitBonus));
+                    break;
+                case EnemyEffect.LockColumn:
+                    LockColumn(card.Amount);
+                    break;
+                case EnemyEffect.NewNumbers:
+                    ChangeAllNumbers();
+                    break;
+                default:
+                    Add(new FightEvent(FightEventKind.NothingHappened));
+                    break;
+            }
+        }
+
+        private void Hurt(EnemyCard card)
+        {
+            int damage = card.Damage + NextHitBonus;
+            NextHitBonus = 0;
+            int blocked = Math.Min(Armor, damage);
+            if (blocked > 0)
+            {
+                Armor -= blocked;
+                Add(new FightEvent(FightEventKind.Blocked, amount: blocked, before: Armor + blocked, after: Armor));
+            }
+            damage -= blocked;
+            if (damage == 0)
+                return;
             int before = Health;
             Health = Math.Max(0, Health - damage);
-            Add(new FightEvent(FightEventKind.Hurt, amount: before - Health, before: before, after: Health));
-            if (Health > 0)
+            Add(new FightEvent(FightEventKind.Hurt, amount: damage, before: before, after: Health));
+            if (Health == 0)
+            {
+                Outcome = Outcome.Lost;
+                Add(new FightEvent(FightEventKind.FightLost));
+            }
+            else if (Run.Hero == HeroClass.Warrior)
+            {
+                GainEnergy(CardType.Sword, 1);
+            }
+        }
+
+        private void TakeGold(int amount)
+        {
+            int before = Run.Gold;
+            Run.Gold = Math.Max(0, before - amount);
+            Add(new FightEvent(FightEventKind.GoldTaken, amount: before - Run.Gold, before: before, after: Run.Gold));
+        }
+
+        private void TakeEnergy(int amount)
+        {
+            int highest = 0;
+            for (int i = 1; i < m_Energy.Length; i++)
+            {
+                if (m_Energy[i] > m_Energy[highest])
+                    highest = i;
+            }
+            int before = m_Energy[highest];
+            m_Energy[highest] = Math.Max(0, before - amount);
+            Add(new FightEvent(FightEventKind.EnergyTaken, type: (CardType)highest, amount: before - m_Energy[highest], before: before, after: m_Energy[highest]));
+        }
+
+        private void AddCards(int amount)
+        {
+            for (int k = 0; k < amount; k++)
+            {
+                m_Picks.Clear();
+                for (int i = 0; i < m_Columns.Length; i++)
+                {
+                    if (m_Columns[i].Count < MaxColumnLength)
+                        m_Picks.Add(i);
+                }
+                if (m_Picks.Count == 0)
+                {
+                    if (k == 0)
+                        Add(new FightEvent(FightEventKind.NothingHappened));
+                    return;
+                }
+                int column = m_Picks[Run.Random.Next(m_Picks.Count)];
+                Card card = RandomCard();
+                m_Columns[column].Insert(0, card);
+                Add(new FightEvent(FightEventKind.CardAdded, column, card.Id, card.Type, after: card.Rank));
+                OpenFront(column);
+            }
+        }
+
+        private void LockColumn(int draws)
+        {
+            PickUnlocked();
+            if (m_Picks.Count == 0)
+            {
+                Add(new FightEvent(FightEventKind.NothingHappened));
                 return;
-            Outcome = Outcome.Lost;
-            Add(new FightEvent(FightEventKind.FightLost));
+            }
+            int column = m_Picks[Run.Random.Next(m_Picks.Count)];
+            m_Locks[column] = draws;
+            Add(new FightEvent(FightEventKind.ColumnLocked, column, after: draws));
+        }
+
+        private void ChangeAllNumbers()
+        {
+            for (int i = 0; i < m_Columns.Length; i++)
+            {
+                if (HasCard(i))
+                    ChangeRank(i, m_Columns[i][^1], Run.Random.Next(Ranks.Count));
+            }
         }
     }
 }
