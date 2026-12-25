@@ -122,7 +122,7 @@ namespace Game.Core
                     fight.MakeColumnFollow(column, amount);
                 }),
 
-            new SkillDefinition(SkillId.CoffeeFortune, SkillKind.Shop, CardType.Staff, 2, amount: 3, isUseful: fight => fight.KnownCards.Count < 3,
+            new SkillDefinition(SkillId.CoffeeFortune, SkillKind.Shop, CardType.Staff, 2, amount: 3, isUseful: fight => fight.KnownCount < 3,
                 effect: (fight, amount, column) => fight.ShowFuture(amount)),
             new SkillDefinition(SkillId.UncoveredSneeze, SkillKind.Shop, CardType.Staff, 4, element: Element.Poison, amount: 0, matchedAmount: 1, targetCards: 1,
                 effect: (fight, amount, column) =>

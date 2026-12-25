@@ -82,7 +82,9 @@ namespace Game.Tests
             while (fight.ChargingCard == null)
                 fight.Draw();
             int health = fight.Health, bonus = fight.NextHitBonus;
+            Assert.That((Last(fight, FightEventKind.EnemyPlayed).Amount, Last(fight, FightEventKind.ChargeStarted).Amount), Is.EqualTo((bonus, bonus)));
             fight.Draw();
+            Assert.That(Last(fight, FightEventKind.ChargeReleased).Amount, Is.EqualTo(bonus));
             Assert.That(health - fight.Health, Is.EqualTo(2 + bonus));
             Assert.That(fight.NextHitBonus, Is.Zero);
         }

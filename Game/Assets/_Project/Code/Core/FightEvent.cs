@@ -69,7 +69,7 @@ namespace Game.Core
 
         public CardType Type { get; }
 
-        /// <summary>For a key the column it opens.</summary>
+        /// <summary>For a card of the enemy the bonus its hit has now, for a key the column it opens.</summary>
         public int Amount { get; }
 
         /// <summary>The old rank of a card, or the old total of health, armor, energy or gold.</summary>

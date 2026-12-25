@@ -33,6 +33,8 @@ namespace Game.Core
         /// <summary>The next cards of the enemy, as far as the player has seen them.</summary>
         public IReadOnlyList<EnemyCard> KnownCards => m_EnemyDeck.GetRange(0, m_Known);
 
+        internal int KnownCount => m_Known;
+
         /// <summary>Draws until the lock opens by itself. Until then no card leaves the column, everything else still reaches it.</summary>
         public int LockedFor(int column) => m_Locks[column];
 
@@ -118,7 +120,7 @@ namespace Game.Core
             if (card != null)
             {
                 ChargeTurns--;
-                Add(new FightEvent(ChargeTurns > 0 ? FightEventKind.ChargeTicked : FightEventKind.ChargeReleased, before: ChargeTurns + 1, after: ChargeTurns, enemyCard: card));
+                Add(new FightEvent(ChargeTurns > 0 ? FightEventKind.ChargeTicked : FightEventKind.ChargeReleased, amount: NextHitBonus, before: ChargeTurns + 1, after: ChargeTurns, enemyCard: card));
                 if (ChargeTurns > 0)
                     return;
                 ChargingCard = null;
@@ -126,7 +128,7 @@ namespace Game.Core
                 return;
             }
             card = NextEnemyCard();
-            Add(new FightEvent(FightEventKind.EnemyPlayed, enemyCard: card));
+            Add(new FightEvent(FightEventKind.EnemyPlayed, amount: NextHitBonus, enemyCard: card));
             int wait = WaitOf(card);
             if (wait == 0)
             {
@@ -135,7 +137,7 @@ namespace Game.Core
             }
             ChargingCard = card;
             ChargeTurns = wait;
-            Add(new FightEvent(FightEventKind.ChargeStarted, after: wait, enemyCard: card));
+            Add(new FightEvent(FightEventKind.ChargeStarted, amount: NextHitBonus, after: wait, enemyCard: card));
         }
 
         /// <summary>A strong hit is never a surprise, also when a bonus made it strong.</summary>
