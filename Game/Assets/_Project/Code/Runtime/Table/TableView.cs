@@ -160,7 +160,10 @@ namespace Game.Runtime
 
         private void ShowInHand(Card card, Rect place, int order, Rect start)
         {
+            bool isDrawn = start != place && Find(card) == null;
             CardView view = Claim(card, start.center, start.width);
+            if (isDrawn)
+                view.Show(m_Painter.Art.HeroBack(m_Fight.Run.Hero), order); // turns over on its way
             view.MoveTo(place.center, place.width);
             view.Show(Face(card), order);
             view.IsInHand = true;

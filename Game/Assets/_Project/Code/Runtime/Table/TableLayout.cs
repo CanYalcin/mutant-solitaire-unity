@@ -8,6 +8,7 @@ namespace Game.Runtime
     {
         public const float CardWidth = 44;
         public const float CardHeight = CardWidth * 74 / 52;
+        internal static readonly Vector2 ShieldOnHeart = new Vector2(27, -18);
         private const float k_Pitch = 48.4f;
         private const float k_BoardTop = 188;
         private const float k_BoardBottom = 333; // from the bottom, just above the element button
@@ -42,6 +43,11 @@ namespace Game.Runtime
         public Rect Deck => FromBottom(252, 149, 68, 68 * 74 / 52f);
 
         public Rect Energy(int type) => FromBottom(8 + type * 85.25f, 90, 78.25f, 32);
+
+        public Vector2 Shield => Heart.center + ShieldOnHeart;
+
+        /// <summary>Where the enemy hits from and where it puts what it takes.</summary>
+        public Vector2 EnemyHand => Enemy.center + new Vector2(24, -28);
 
         public Vector2 EnergySymbol(CardType type) => Energy((int)type).center + new Vector2(k_EnergySymbol, 0);
 

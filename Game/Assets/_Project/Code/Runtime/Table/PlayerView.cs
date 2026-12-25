@@ -34,6 +34,10 @@ namespace Game.Runtime
         private readonly NumberView m_Gold;
         private readonly Flights m_Flights;
         private ShownFight m_Fight;
+        private Vector2 m_HeartPlace;
+        private float m_HeartShake;
+        private Pulse m_HeartPulse;
+        private Pulse m_ShieldPulse;
         private Pulse m_ElementPulse;
         private int m_BanTurns;
 
@@ -48,7 +52,7 @@ namespace Game.Runtime
             m_Health.Text.color = Color.white;
             m_Health.Text.transform.localPosition = new Vector3(0, 2);
             m_Shield = painter.Picture("Shield", m_Art.Shield, Order.Icon, m_Heart.transform);
-            m_Shield.transform.localPosition = new Vector3(27, -18);
+            m_Shield.transform.localPosition = TableLayout.ShieldOnHeart;
             m_Armor = painter.Number("Armor", 19, m_Shield.transform);
             for (int i = 0; i < k_Types; i++)
             {
@@ -97,7 +101,8 @@ namespace Game.Runtime
             m_GoldPanel.size = layout.Gold.size;
             m_GoldPanel.transform.localPosition = layout.Gold.center;
             m_Gold.Show(fight.Gold);
-            m_Heart.transform.localPosition = layout.Heart.center;
+            m_HeartPlace = layout.Heart.center;
+            m_Heart.transform.localPosition = m_HeartPlace;
             m_Health.Show(fight.Health);
             m_Shield.enabled = fight.Armor > 0 || fight.IsGuarded;
             m_Shield.color = fight.IsGuarded ? s_Guarded : Color.white;
@@ -139,12 +144,26 @@ namespace Game.Runtime
         /// <summary>It has got another charge or gives them away.</summary>
         public void HopElement() => m_ElementPulse.Start();
 
+        public void HitHeart()
+        {
+            m_HeartShake = CardView.ShakeTime;
+            m_HeartPulse.Start();
+        }
+
+        public void HopShield() => m_ShieldPulse.Start();
+
         public void ShakeSkill(int slot) => m_Skills[slot].Shake();
 
         public void Tick(float seconds)
         {
             foreach (SkillSlot slot in m_Skills)
                 slot.Tick(seconds);
+            m_HeartShake -= seconds;
+            m_HeartPulse.Tick(seconds);
+            m_Heart.transform.localPosition = m_HeartPlace + new Vector2(2 * CardView.ShakeOffset(m_HeartShake), 0);
+            m_Heart.transform.localScale = Vector3.one * m_HeartPulse.Scale;
+            m_ShieldPulse.Tick(seconds);
+            m_Shield.transform.localScale = Vector3.one * m_ShieldPulse.Scale;
             m_ElementPulse.Tick(seconds);
             m_Element.localScale = Vector3.one * m_ElementPulse.Scale;
             ShowEnergy();

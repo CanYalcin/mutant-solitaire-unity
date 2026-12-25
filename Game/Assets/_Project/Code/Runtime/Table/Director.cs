@@ -11,8 +11,12 @@ namespace Game.Runtime
     {
         private const float k_EnergyTime = .22f;
         private const float k_CurrentSymbol = -25; // from the middle of the card
+        private const float k_TakenTime = .28f;
+        private const float k_TakenPause = .04f; // between two coins or symbols
+        private static readonly Color s_Lost = new Color32(0xff, 0x7a, 0x7a, 0xff);
         private static readonly Color s_Charged = new Color32(0xff, 0xd3, 0x4d, 0xff);
 
+        private readonly ArtSet m_Art;
         private readonly StepPlayer m_Steps;
         private readonly Flights m_Flights;
         private readonly RisingNumbers m_Numbers;
@@ -21,6 +25,7 @@ namespace Game.Runtime
 
         public Director(Painter painter)
         {
+            m_Art = painter.Art;
             m_Flights = new Flights(painter);
             m_Numbers = new RisingNumbers(painter);
             Table = new TableView(painter);
@@ -89,6 +94,7 @@ namespace Game.Runtime
             seconds *= m_Steps.Speed;
             m_Steps.Tick(seconds);
             Table.Tick(seconds);
+            Enemy.Tick(seconds);
             m_Flights.Tick(seconds);
             m_Numbers.Tick(seconds);
             Player.Tick(seconds);
@@ -111,6 +117,23 @@ namespace Game.Runtime
                 case FightEventKind.ChargeGained:
                     Player.HopElement();
                     break;
+                case FightEventKind.Blocked:
+                    m_Flights.Launch(m_Art.Fist, Layout.EnemyHand, Layout.Shield, lead, .8f, 1.1f, isHit: true);
+                    m_Source = Layout.Shield;
+                    break;
+                case FightEventKind.Hurt:
+                    // what the shield has let through goes on from there
+                    bool isPunched = m_Source == Layout.Shield;
+                    m_Flights.Launch(m_Art.Fist, isPunched ? Layout.Shield : Layout.EnemyHand, Layout.Heart.center, lead, isPunched ? 1.1f : .8f, 1.1f, isHit: true);
+                    m_Source = Layout.Heart.center;
+                    m_SourceDelay = 0;
+                    break;
+                case FightEventKind.GoldTaken:
+                    Take(m_Art.Coin, happened.Amount, Layout.Gold.center + new Vector2(-13, 0), Layout.Gold.center + new Vector2(0, -48));
+                    break;
+                case FightEventKind.EnergyTaken:
+                    Take(m_Art.Symbol(happened.Type), happened.Amount, Layout.EnergySymbol(happened.Type), Layout.EnergySymbol(happened.Type) + new Vector2(28, 14));
+                    break;
             }
         }
 
@@ -119,7 +142,28 @@ namespace Game.Runtime
         {
             Shown.Apply(happened);
             Draw();
+            if (happened.Kind == FightEventKind.Blocked)
+            {
+                Player.HopShield();
+                ShowLoss(happened.Amount, Layout.Shield + new Vector2(16, 14));
+            }
+            else if (happened.Kind == FightEventKind.Hurt)
+            {
+                Player.HitHeart();
+                ShowLoss(happened.Amount, Layout.Heart.center + new Vector2(0, 32));
+            }
         }
+
+        /// <summary>The enemy gets it one by one.</summary>
+        private void Take(Sprite sprite, int amount, Vector2 from, Vector2 numberPlace)
+        {
+            for (int i = 0; i < amount; i++)
+                m_Flights.Launch(sprite, from, Layout.EnemyHand, k_TakenTime, 1.4f, 1.1f, delay: i * k_TakenPause);
+            if (amount > 0)
+                ShowLoss(amount, numberPlace);
+        }
+
+        private void ShowLoss(int amount, Vector2 place) => m_Numbers.Show("-{0}", amount, place, s_Lost);
 
         /// <summary>Over the closed cards, so that the new front card stays free.</summary>
         private void ShowChain(int column)

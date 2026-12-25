@@ -554,6 +554,77 @@ namespace Game.Tests
         }
 
         [Test]
+        public void AHitCountsWhenTheFistArrives()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 2)));
+            TextMeshPro health = m_Root.GetComponentsInChildren<TextMeshPro>().Single(text => text.name == "Health");
+            Tap(m_Screen.Layout.Deck.center);
+            for (int i = 0; i < 100 && Flying("Fist") == 0; i++)
+                m_Screen.Tick(.016f);
+            Assert.That((Flying("Fist"), health.text), Is.EqualTo((1, "10")));
+            for (int i = 0; i < 100 && Flying("Fist") > 0; i++)
+                m_Screen.Tick(.016f);
+            Assert.That((health.text, Rising().Single().text), Is.EqualTo(("8", "-2")));
+        }
+
+        [Test]
+        public void TheShieldIsHitBeforeTheHeart()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 3)));
+            Fight.GainArmor(1);
+            m_Screen.Refresh();
+            Tap(m_Screen.Layout.Deck.center);
+            var seen = new List<(int, int)>();
+            do
+            {
+                (int, int) now = (m_Screen.Director.Shown.Armor, m_Screen.Director.Shown.Health);
+                if (seen.Count == 0 || seen[^1] != now)
+                    seen.Add(now);
+                m_Screen.Tick(.016f);
+            }
+            while (m_Screen.IsBusy);
+            Assert.That(seen, Is.EqualTo(new[] { (1, 10), (0, 10), (0, 8) }));
+        }
+
+        [TestCase(EnemyEffect.TakeGold, "Coin")]
+        [TestCase(EnemyEffect.TakeEnergy, "Symbol_Sword")]
+        public void WhatTheEnemyTakesFliesToIt(EnemyEffect effect, string picture)
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", effect, amount: 3)));
+            Tap(m_Screen.Layout.Deck.center);
+            for (int i = 0; i < 100 && Rising().Count() == 0; i++)
+                m_Screen.Tick(.016f);
+            Assert.That(Rising().Single().text, Is.EqualTo("-3"));
+            m_Screen.Tick(.1f);
+            Assert.That(Flying(picture), Is.EqualTo(3));
+            Wait();
+            m_Screen.Tick(1);
+            Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
+        }
+
+        [Test]
+        public void TheEnemyStandsStillAgainAfterItsStrongHit()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4, wait: 2)));
+            Transform enemy = m_Root.transform.Find("Enemy/Picture");
+            (Vector3, Vector3) before = (enemy.localPosition, enemy.localScale);
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            m_Screen.Tick(1);
+            Assert.That(enemy.localScale.x, Is.GreaterThan(before.Item2.x * 1.02f), "it swells");
+            Assert.That(enemy.GetComponent<SpriteRenderer>().bounds.min.x, Is.GreaterThan(-Stage.Width / 2 - 1));
+            for (int i = 0; i < 2; i++)
+            {
+                Tap(m_Screen.Layout.Deck.center);
+                Wait();
+                m_Screen.Tick(1);
+            }
+            Assert.That(Fight.Health, Is.EqualTo(6));
+            Assert.That(Vector3.Distance(enemy.localPosition, before.Item1), Is.LessThan(.01f));
+            Assert.That(enemy.localScale.x, Is.EqualTo(before.Item2.x).Within(.001f));
+        }
+
+        [Test]
         public void FlyingPicturesAllocateNothing()
         {
             Begin("9H | 9H", "5S");
@@ -603,6 +674,8 @@ namespace Game.Tests
             m_Screen.Begin(fight);
             m_Screen.Tick(1);
         }
+
+        private int Flying(string picture) => m_Root.GetComponentsInChildren<SpriteRenderer>().Count(flight => flight.name == "Flight" && flight.enabled && flight.sprite.name == picture);
 
         private static float Bottom(TextMeshPro text)
         {

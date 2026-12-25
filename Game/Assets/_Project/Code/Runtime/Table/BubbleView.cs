@@ -9,20 +9,23 @@ namespace Game.Runtime
         private const float k_Margin = 13;
         private const float k_Top = 7;
         private const float k_MinHeight = 58;
+        private const float k_PopTime = .16f;
 
+        private readonly Transform m_Root;
         private readonly SpriteRenderer m_Box;
         private readonly SpriteRenderer m_Tail;
         private readonly TextMeshPro m_Title;
         private readonly TextMeshPro m_Text;
         private readonly float m_Width;
         private readonly bool m_IsHint;
+        private float m_Pop;
 
         /// <param name="isHint">Stands on its tail over a button instead of hanging beside the enemy.</param>
         public BubbleView(Painter painter, string name, float width, bool isHint)
         {
             int order = isHint ? Order.Hint : Order.Panel;
             int textOrder = isHint ? Order.HintText : Order.Text;
-            Transform root = painter.Group(name);
+            Transform root = m_Root = painter.Group(name);
             m_Width = width;
             m_IsHint = isHint;
             m_Box = painter.Picture("Box", painter.Art.Bubble, order, root);
@@ -51,12 +54,13 @@ namespace Game.Runtime
 
         /// <param name="corner">The upper left corner, for a hint the lower left one.</param>
         /// <param name="tail">Where the tail points to: along the side for the enemy, along the lower edge for a hint.</param>
-        public void Show(Vector2 corner, float tail, string title, string text)
+        /// <param name="room">Stays free under the text.</param>
+        public void Show(Vector2 corner, float tail, string title, string text, float room = 0)
         {
             float inner = m_Width - 2 * k_Margin;
             float titleHeight = Fill(m_Title, title, inner);
             float textHeight = Fill(m_Text, text, inner);
-            float height = Mathf.Max(k_MinHeight, titleHeight + textHeight + 2 * k_Top);
+            float height = Mathf.Max(k_MinHeight, titleHeight + textHeight + 2 * k_Top + room);
             float top = m_IsHint ? corner.y + height : corner.y;
             Area = new Rect(corner.x, top - height, m_Width, height);
             m_Box.size = Area.size;
@@ -69,6 +73,20 @@ namespace Game.Runtime
         }
 
         public void Hide() => SetVisible(false);
+
+        /// <summary>Comes out of its tail.</summary>
+        public void Pop() => m_Pop = k_PopTime;
+
+        public void Tick(float seconds)
+        {
+            if (m_Pop <= 0)
+                return;
+            m_Pop -= seconds;
+            float left = Mathf.Max(0, m_Pop / k_PopTime);
+            float size = 1 - .35f * left * left + .05f * Mathf.Sin(Mathf.PI * left);
+            m_Root.localScale = new Vector3(size, size, 1);
+            m_Root.localPosition = m_Tail.transform.localPosition * (1 - size);
+        }
 
         private static float Fill(TextMeshPro text, string words, float width)
         {
