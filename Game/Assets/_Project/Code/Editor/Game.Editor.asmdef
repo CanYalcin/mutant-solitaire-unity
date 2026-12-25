@@ -3,7 +3,9 @@
     "rootNamespace": "Game.Editor",
     "references": [
         "Game.Core",
-        "Game.Balance"
+        "Game.Balance",
+        "Game.Runtime",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

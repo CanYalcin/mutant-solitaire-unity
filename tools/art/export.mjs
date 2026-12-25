@@ -1,0 +1,139 @@
+// Draws every picture of the game into Game/Assets/_Project/Art. Run: npm install, npm run export
+import { mkdirSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Resvg } from '@resvg/resvg-js';
+import * as enemies from './enemies.mjs';
+import { SKILLS, SYMBOLS } from './icons.mjs';
+import { COLORS, FONT, INK, PAPER, ellipse, group, line, outline, path, text } from './shapes.mjs';
+
+const project = fileURLToPath(new URL('../../Game/Assets/_Project/', import.meta.url));
+const font = { fontFiles: [`${project}Fonts/Baloo2-ExtraBold.ttf`], loadSystemFonts: false, defaultFontFamily: FONT };
+const capital = (word) => word[0].toUpperCase() + word.slice(1);
+const written = new Set();
+
+/** Draws the box x, y, w, h of the canvas into a picture that is `pixels` wide. */
+function save(name, [x, y, w, h], pixels, content) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}">${content}</svg>`;
+  const file = `${project}Art/${name}.png`;
+  mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+  writeFileSync(file, new Resvg(svg, { font, fitTo: { mode: 'width', value: pixels } }).render().asPng());
+  written.add(`${name}.png`);
+}
+
+// ---- cards: canvas 52 x 74, 280 pixels wide, the big card in the hand is shown at about that size
+const CARD = [0, 0, 52, 74];
+const cardPixels = (units) => Math.round((units * 280) / 52);
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const symbol = (type, x, y, size, color) => `<g transform="translate(${x} ${y}) scale(${size / 44})" fill="${color}">${SYMBOLS[type]}</g>`;
+const card = (fill) => `<rect x="1.5" y="1.5" width="49" height="71" rx="9" fill="${fill}" ${outline(3)}/>`;
+const face = (rank, type) =>
+  card(PAPER) +
+  `<path d="M3 57H49V65a6 6 0 0 1 -6 6H9a6 6 0 0 1 -6 -6Z" fill="${COLORS[type]}"/>` +
+  (rank === '10' ? group('translate(26 0) scale(.92 1)', text(rank, 0, 36.5, 32)) : text(rank, 26, 36.5, 32)) +
+  `<circle cx="26" cy="54" r="12" fill="${COLORS[type]}" stroke="${PAPER}" stroke-width="2.5"/>` +
+  symbol(type, 26, 54, 14.5, PAPER);
+const back = (color, content = '') =>
+  card(color) + `<rect x="7" y="7" width="38" height="60" rx="5" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>${content}`;
+
+for (const type of Object.keys(COLORS)) RANKS.forEach((rank, i) => save(`Cards/Card_${capital(type)}_${i}`, CARD, 280, face(rank, type)));
+save('Cards/Back_Enemy', CARD, 280, back('#c4574a'));
+save('Cards/Back_Sword', CARD, 280, back(COLORS.sword, symbol('sword', 26, 37, 31, PAPER)));
+save('Cards/Back_Mask', CARD, 280, back(COLORS.mask, symbol('mask', 26, 37, 31, PAPER)));
+save(
+  'Cards/Target',
+  [-4, -4, 60, 82],
+  cardPixels(60),
+  '<rect x="0" y="0" width="52" height="74" rx="10" fill="none" stroke="#ff7a3d" stroke-width="5"/>',
+);
+
+// The tape and the key lie on the symbol of a card, its number and its colour stay visible.
+const stripes = [-22, -8, 12].map((x) => path(`M${x} 6.2L${x + 7} -6.2H${x + 13}L${x + 6} 6.2Z`, INK, 0)).join('');
+save(
+  'Cards/Lock',
+  [-31, -13, 62, 26],
+  cardPixels(62),
+  `<rect x="-28" y="-7.5" width="56" height="15" rx="4" fill="#ffd34d" ${outline(2.8)}/>${stripes}${ellipse(0, 0, 10.5, 10.5, PAPER, 2.8)}`,
+);
+const key = line('M0 -2V14M0 8H6M0 13.5H6', 3.8) + ellipse(0, -7, 5.5, 5.5, 'none', 3.8);
+save(
+  'Cards/Key',
+  [-14, -14, 28, 28],
+  cardPixels(28),
+  ellipse(0, 0, 11.8, 11.8, '#ffd34d', 2.6) + group('translate(1 -.6) rotate(-45) scale(.7)', key),
+);
+
+// ---- everything else of the fight: 4 pixels for one unit of the stage, which is 350 units wide
+const ui = (name, box, content, units = box[2]) => save(`Ui/${name}`, box, Math.round(units * 4), content);
+for (const type of Object.keys(COLORS)) {
+  ui(`Symbol_${capital(type)}`, [-23, -23, 46, 46], `<g fill="${COLORS[type]}">${SYMBOLS[type]}</g>`, 24);
+  ui(`SymbolWhite_${capital(type)}`, [-23, -23, 46, 46], `<g fill="${PAPER}">${SYMBOLS[type]}</g>`, 24);
+  ui(
+    `SkillFrame_${capital(type)}`,
+    [0, 0, 52, 68],
+    `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="${PAPER}"/><path d="M1.5 43H50.5V55.5a11 11 0 0 1 -11 11H12.5a11 11 0 0 1 -11 -11Z" fill="${COLORS[type]}"/>` +
+      `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="none" ${outline(3)}/>`,
+  );
+}
+ui(
+  'SkillEmpty',
+  [0, 0, 52, 68],
+  `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="${PAPER}" fill-opacity=".2" stroke="${INK}" stroke-opacity=".4" stroke-width="3" stroke-dasharray="7 6"/>`,
+);
+for (const [id, icon] of Object.entries(SKILLS)) ui(`Skill_${id}`, [-24, -24, 48, 48], icon, 36);
+
+ui('Heart', [-4, 0, 76, 68], path('M34 62C-14 28 2 2 20 5Q31 7 34 18Q37 7 48 5C66 2 82 28 34 62Z', COLORS.heart, 4));
+ui('Shield', [-17, -18, 34, 40], path('M-14 -15H14V1Q12 13 0 18Q-12 13 -14 1Z', '#c3cfdf', 3.5));
+ui(
+  'Clock',
+  [0, 0, 64, 38],
+  `<rect x="1.5" y="1.5" width="61" height="35" rx="17.5" fill="#ffb27a" ${outline(3)}/>` +
+    group(
+      'translate(20 19) scale(.83)',
+      path('M-8 -12H8V-8Q8 -3 2 0Q8 3 8 8V12H-8V8Q-8 3 -2 0Q-8 -3 -8 -8Z', PAPER, 2.5) +
+        '<path d="M-5 10Q0 2 5 10ZM-4 -6H4L0 -1Z" fill="#e8963a"/>' +
+        line('M-10 -12H10M-10 12H10', 4),
+    ),
+);
+ui('Pill', [0, 0, 32, 32], `<rect width="32" height="32" rx="10" fill="${PAPER}" fill-opacity=".92"/>`);
+ui('Bubble', [0, 0, 48, 48], `<rect x="1.5" y="1.5" width="45" height="45" rx="15" fill="${PAPER}" ${outline(3)}/>`);
+// points to the left; its open side covers the outline of the bubble
+ui('BubbleTail', [0, 0, 16, 22], `<path d="M16 2L3 11L16 20Z" fill="${PAPER}"/>${line('M14 2.5L2.5 11L14 19.5', 3)}`);
+
+// element button: four quarters light up with the chain
+const ELEMENTS = {
+  Poison: [
+    '#6fb53a',
+    path('M0 -13Q11 1 9 8Q6 15 0 15Q-6 15 -9 8Q-11 1 0 -13Z', '#d8f5a8', 2.5) + ellipse(-3, 7, 1.8, 2.4, INK, 1) + ellipse(4, 7, 1.8, 2.4, INK, 1),
+  ],
+  Electricity: ['#f2b51d', path('M4 -15L-9 3H-1L-5 16L10 -4H2L7 -15Z', '#fff6c9', 2.5)],
+};
+for (const [id, [color, picture]] of Object.entries(ELEMENTS)) {
+  const button = (fill) => `<circle r="18" fill="${fill}"/>${group('scale(.86)', picture)}`;
+  ui(`Element_${id}`, [-20, -20, 40, 40], button(color));
+  ui(`ElementOff_${id}`, [-20, -20, 40, 40], button('#8d84a3'));
+}
+const at = (turn, r = 24) => `${r * Math.sin((turn * Math.PI) / 2)} ${-r * Math.cos((turn * Math.PI) / 2)}`;
+ui('ElementRing', [-32, -32, 64, 64], `<circle r="29" fill="${INK}"/>`);
+ui('ElementQuarter', [0, -32, 32, 32], `<path d="M${at(0.09)}A24 24 0 0 1 ${at(0.91)}" fill="none" stroke="#fff" stroke-width="5.5"/>`);
+ui('Badge', [-13, -13, 26, 26], ellipse(0, 0, 11, 11, PAPER, 3));
+
+// ---- enemies and background
+for (const [id, draw] of Object.entries(enemies))
+  [0, 1, 2].forEach((mood) => save(`Enemies/Enemy_${capital(id)}_${mood}`, [-6, -10, 252, 288], 560, draw(mood)));
+const bush = (x, y) =>
+  `<path d="M${x - 4} ${y + 26}V${y}H${x + 4}V${y + 26}Z" fill="#7a9355"/><ellipse cx="${x}" cy="${y - 6}" rx="18" ry="15" fill="#7a9355"/>`;
+save(
+  'Background/Street',
+  [0, 0, 350, 730],
+  1080,
+  '<rect width="350" height="730" fill="#b9a5dc"/><circle cx="262" cy="92" r="62" fill="#ffe2a6"/>' +
+    '<path d="M0 470V250H40V190H88V270H124V150L168 166V280H206V220H250V270H282V180H326V240H350V470Z" fill="#a893cf"/>' +
+    '<path d="M0 470Q100 410 200 440T350 420V730H0Z" fill="#9fb873"/><path d="M0 560Q120 500 230 540T350 530V730H0Z" fill="#8aa562"/>' +
+    bush(34, 486) +
+    bush(300, 468),
+);
+
+// pictures that are no longer drawn
+for (const file of readdirSync(`${project}Art`, { recursive: true }).map((f) => f.replaceAll('\\', '/')))
+  if (file.endsWith('.png') && !written.has(file)) [file, `${file}.meta`].forEach((f) => rmSync(`${project}Art/${f}`, { force: true }));
+console.log(`${written.size} pictures`);

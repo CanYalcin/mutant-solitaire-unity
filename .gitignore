@@ -26,6 +26,9 @@ google-services.json
 .vscode/
 .idea/
 
+# Node packages of tools/
+node_modules/
+
 # OS files
 .DS_Store
 Thumbs.db

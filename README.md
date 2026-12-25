@@ -13,3 +13,5 @@ I use Claude Code as an AI development assistant for most of the research, imple
 Copyright © 2026 Muhammed Can Yalçın. All rights reserved.
 
 The source code and content are published for portfolio review only. No license is granted to use, copy, modify or distribute them.
+
+The font [Baloo 2](https://github.com/EkType/Baloo2) is not part of this: copyright 2019 The Baloo 2 Project Authors, [SIL Open Font License 1.1](Game/Assets/_Project/Fonts/OFL.txt).
