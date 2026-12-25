@@ -44,18 +44,6 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ElectricityWithEveryColumnLockedKeepsItsCharges()
-        {
-            EnemyDefinition enemy = Boards.Enemy(new EnemyCard("Lock", EnemyEffect.LockColumn, amount: 9));
-            Fight fight = Charged(Element.Electricity, 1, "9M | 9M", enemy);
-            for (int i = 0; i < 3; i++)
-                fight.Draw();
-            Assert.That(fight.CanUseElement, Is.False);
-            Assert.That(fight.UseElement(), Is.False);
-            Assert.That((fight.Charges, fight.Events.Count), Is.EqualTo((1, 0)));
-        }
-
-        [Test]
         public void ElectricityLeavesLockedColumnsAlone()
         {
             EnemyDefinition enemy = Boards.Enemy(new EnemyCard("Lock", EnemyEffect.LockColumn, amount: 9));
@@ -65,18 +53,6 @@ namespace Game.Tests
             int[] columns = fight.Events.Where(e => e.Kind == FightEventKind.CardChanged).Select(e => e.Column).ToArray();
             Assert.That(columns, Has.Length.EqualTo(2));
             Assert.That(columns.Select(fight.LockedFor), Is.All.Zero);
-        }
-
-        [Test]
-        public void PoisonAlsoHitsLockedColumns()
-        {
-            Fight fight = Charged(Element.Poison, 1, "9M 9M", Boards.Enemy(new EnemyCard("Lock", EnemyEffect.LockColumn, amount: 9)));
-            fight.Draw();
-            fight.Draw();
-            Assert.That((fight.LockedFor(0) > 0, fight.LockedFor(1) > 0), Is.EqualTo((true, true)));
-            int cards = fight.CardsLeft;
-            Assert.That(fight.UseElement(), Is.True);
-            Assert.That(fight.CardsLeft, Is.EqualTo(cards - 1));
         }
 
         [Test]

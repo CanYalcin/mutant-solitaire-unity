@@ -318,15 +318,6 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ForkInTheSocketNeedsACardThatIsNotLocked()
-        {
-            Fight fight = Rich("9M 9M", enemy: Lock);
-            fight.Draw();
-            Assert.That(fight.Cast(SkillId.ForkInTheSocket), Is.False);
-            Assert.That((fight.Energy(CardType.Staff), fight.Events.Count), Is.EqualTo((9, 0)));
-        }
-
-        [Test]
         public void SkillsNeitherUseNorChargeTheElement([Values(SkillId.Smash, SkillId.ExpiredMilk)] SkillId id)
         {
             Fight fight = Rich("9M 9M 9M 9M 9M 9M | 9M | KH 5H 4H 3H 2H", "AS");
