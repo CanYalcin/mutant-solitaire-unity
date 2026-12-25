@@ -74,13 +74,18 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ADestroyedCardIsGoneAtOnce()
+        public void ADestroyedCardIsGoneAfterAMoment([Values] bool melts)
         {
             Fight fight = Boards.Fight("9H | 9S | 9M", "5S");
             Show(fight, s_Seven, null);
+            m_Table.IsMelting = melts;
             fight.Destroy(1);
             Show(fight, s_Seven, null);
+            m_Table.Tick(CardView.GlideTime / 2);
+            Assert.That(m_Table.Views.Count, Is.EqualTo(4));
+            m_Table.Tick(CardView.GlideTime / 2 + .01f);
             Assert.That(m_Table.Views.Count, Is.EqualTo(3));
+            Assert.That(m_Table.ColumnAt(s_Seven.Column(1, 0, 0).center, s_Seven), Is.EqualTo(-1));
         }
 
         [Test]

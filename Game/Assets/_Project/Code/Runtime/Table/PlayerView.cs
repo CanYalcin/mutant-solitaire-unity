@@ -152,6 +152,10 @@ namespace Game.Runtime
             m_HeartPulse.Start();
         }
 
+        public void HopHeart() => m_HeartPulse.Start();
+
+        public void HopSkill(int slot) => m_Skills[slot].Hop();
+
         public void HopShield() => m_ShieldPulse.Start();
 
         /// <summary>The ban comes down on the skills like a stamp.</summary>
@@ -189,7 +193,9 @@ namespace Game.Runtime
             private readonly SpriteRenderer m_Symbol;
             private readonly NumberView m_Cost;
             private Vector2 m_Place;
+            private float m_Size;
             private float m_Shake;
+            private Pulse m_Pulse;
 
             public SkillSlot(Painter painter, Transform parent)
             {
@@ -230,11 +236,15 @@ namespace Game.Runtime
 
             public void Shake() => m_Shake = CardView.ShakeTime;
 
+            public void Hop() => m_Pulse.Start();
+
             public void Tick(float seconds)
             {
-                if (m_Shake <= 0)
+                if (m_Shake <= 0 && !m_Pulse.IsRunning)
                     return;
                 m_Shake -= seconds;
+                m_Pulse.Tick(seconds);
+                m_Frame.transform.localScale = Vector3.one * (m_Size * m_Pulse.Scale);
                 m_Frame.transform.localPosition = m_Place + new Vector2(CardView.ShakeOffset(m_Shake), 0);
             }
 
@@ -243,7 +253,8 @@ namespace Game.Runtime
             {
                 m_Place = area.center + new Vector2(0, isAimed ? 7 : 0);
                 m_Frame.transform.localPosition = m_Place;
-                m_Frame.transform.localScale = Vector3.one * (area.height / 68);
+                m_Size = area.height / 68;
+                m_Frame.transform.localScale = Vector3.one * (m_Size * m_Pulse.Scale);
             }
         }
     }

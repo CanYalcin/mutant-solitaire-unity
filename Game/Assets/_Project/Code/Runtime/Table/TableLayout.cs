@@ -49,6 +49,8 @@ namespace Game.Runtime
         /// <summary>Where the enemy hits from and where it puts what it takes.</summary>
         public Vector2 EnemyHand => Enemy.center + new Vector2(24, -28);
 
+        public Vector2 Coin => Gold.center + new Vector2(-13, 0);
+
         public Vector2 EnergySymbol(CardType type) => Energy((int)type).center + new Vector2(k_EnergySymbol, 0);
 
         public Rect Skill(int slot) => FromBottom(8 + slot * 56.7f, 10, 50.6f, 68);

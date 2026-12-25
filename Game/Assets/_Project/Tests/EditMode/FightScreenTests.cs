@@ -693,6 +693,62 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ACardIsDestroyedWhenTheSkillArrives()
+        {
+            Begin("9H | 9H", "5S");
+            Tap(Skill(SkillId.Smash));
+            Tap(Column(1));
+            for (int i = 0; i < 100 && Flying("Skill_Smash") == 0; i++)
+                m_Screen.Tick(.016f);
+            Assert.That((Flying("Skill_Smash"), m_Screen.Director.Shown.Column(1).Count), Is.EqualTo((1, 1)));
+            for (int i = 0; i < 100 && Flying("Skill_Smash") > 0; i++)
+                m_Screen.Tick(.016f);
+            Assert.That(m_Screen.Director.Shown.Column(1).Count, Is.Zero);
+        }
+
+        [Test]
+        public void EverySkillLeavesEverythingInItsPlace([Values] SkillId id, [Values(Element.Poison, Element.Electricity)] Element element)
+        {
+            Begin("9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H", "5S", element: element, enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4, wait: 1)));
+            for (int i = 0; i < 3; i++)
+                Assert.That(Fight.Draw());
+            Assert.That((Fight.Health, Fight.ChargingCard != null), Is.EqualTo((6, true)), "something to heal and to delay");
+            m_Screen.Refresh();
+            Assert.That(Fight.Cast(id, 1));
+            m_Screen.Play();
+            CheckThatAllIsStill();
+        }
+
+        [Test]
+        public void EveryElementLeavesEverythingInItsPlace([Values(Element.Poison, Element.Electricity)] Element element, [Values(1, 2, 3)] int charges)
+        {
+            Begin("9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H", "5S", element: element);
+            for (int i = 0; i < charges * Fight.CardsPerCharge; i++)
+            {
+                Fight.LetNextFit();
+                Assert.That(Fight.Take(i % 3));
+            }
+            m_Screen.Refresh();
+            Tap(m_Screen.Layout.Element.center);
+            for (int i = 0; i < 100 && Flying("Element_" + element) == 0; i++)
+                m_Screen.Tick(.016f);
+            Assert.That(Flying("Element_" + element), Is.EqualTo(1));
+            CheckThatAllIsStill();
+        }
+
+        [Test]
+        public void TheGoldOfAWonFightComesFromTheEnemy()
+        {
+            Begin("6H", "5S");
+            Tap(Column(0));
+            m_Screen.Tick(.1f);
+            Assert.That(Flying("Coin"), Is.GreaterThan(1));
+            Assert.That(Rising().Single().text, Is.EqualTo("+" + (Fight.Run.Gold - 5)));
+            m_Screen.Tick(1);
+            Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
+        }
+
+        [Test]
         public void FlyingPicturesAllocateNothing()
         {
             Begin("9H | 9H", "5S");
@@ -705,7 +761,7 @@ namespace Game.Tests
             }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
         }
 
-        /// <summary>A player who taps everywhere all the time ends where the fight itself is, and nothing is lost on the way.</summary>
+        /// <summary>However wildly somebody taps, in the end the screen shows the fight as it is.</summary>
         [Test]
         public void WildTappingNeverBreaksThePicture([Values] HeroClass hero)
         {
@@ -734,13 +790,30 @@ namespace Game.Tests
         }
 
         /// <summary>The first six skills of the table have a slot, with energy for all of them.</summary>
-        private void Begin(string columns, string current, HeroClass hero = HeroClass.Warrior, EnemyDefinition enemy = null)
+        private void Begin(string columns, string current, HeroClass hero = HeroClass.Warrior, EnemyDefinition enemy = null, Element element = Element.Poison)
         {
-            Fight fight = Boards.Fight(columns, current, hero, enemy: enemy ?? Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
+            Fight fight = Boards.Fight(columns, current, hero, element, enemy ?? Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
             for (int i = 0; i < 4; i++)
                 fight.GainEnergy((CardType)i, 9);
             m_Screen.Begin(fight);
             m_Screen.Tick(1);
+        }
+
+        /// <summary>No picture is left in the air and no card keeps the size, turn or colour it had on its way.</summary>
+        private void CheckThatAllIsStill()
+        {
+            Wait();
+            m_Screen.Tick(1);
+            Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
+            Assert.That(ShownFightTests.Describe(m_Screen.Director.Shown), Is.EqualTo(ShownFightTests.Describe(new ShownFight(Fight))));
+            SpriteRenderer[] cards = m_Root.GetComponentsInChildren<SpriteRenderer>().Where(picture => picture.name == "Card" && picture.enabled).ToArray();
+            Assert.That(cards.Length, Is.EqualTo(Fight.CardsLeft + (Fight.Spare == null ? 1 : 2)));
+            foreach (SpriteRenderer card in cards)
+            {
+                Assert.That(card.color, Is.EqualTo(Color.white));
+                Assert.That(card.transform.localScale.y, Is.EqualTo(card.transform.localScale.x).Within(.001f));
+                Assert.That(card.transform.localScale.x, Is.GreaterThan(.8f));
+            }
         }
 
         private int Visible(string name) => m_Root.GetComponentsInChildren<SpriteRenderer>().Count(picture => picture.name == name && picture.enabled);

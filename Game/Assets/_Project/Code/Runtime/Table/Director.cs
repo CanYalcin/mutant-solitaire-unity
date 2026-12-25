@@ -14,6 +14,10 @@ namespace Game.Runtime
         private const float k_TakenTime = .28f;
         private const float k_KeyTime = .15f;
         private const float k_TakenPause = .04f; // between two coins or symbols
+        private const float k_PayTime = .14f;
+        private const int k_MostCoins = 9;
+        private static readonly Color s_Gained = new Color32(0x9c, 0xf0, 0x7a, 0xff);
+        private static readonly Vector2 s_GoldNumber = new Vector2(0, -48); // under the panel
         private static readonly Color s_Lost = new Color32(0xff, 0x7a, 0x7a, 0xff);
         private static readonly Color s_Charged = new Color32(0xff, 0xd3, 0x4d, 0xff);
 
@@ -23,6 +27,9 @@ namespace Game.Runtime
         private readonly RisingNumbers m_Numbers;
         private Vector2 m_Source; // where the last effect came from
         private float m_SourceDelay;
+        private Sprite m_Shot; // of the skill or element that is carried out
+        private float m_ShotSize;
+        private float m_ShotTurn;
         private Vector2 m_KeyPlace; // of the last card that has left the board
 
         public Director(Painter painter)
@@ -114,6 +121,48 @@ namespace Game.Runtime
                     break;
                 case FightEventKind.CardDestroyed:
                     m_KeyPlace = Table.KeyPlace(happened.Column);
+                    Shoot(Table.Front(happened.Column), lead);
+                    break;
+                case FightEventKind.CardMovedBack:
+                    Shoot(Table.Front(happened.Column), lead);
+                    break;
+                case FightEventKind.CardChanged:
+                    Shoot(Table.PlaceOf(happened.Id), lead);
+                    break;
+                case FightEventKind.SkillUsed:
+                    StartSkill((SkillId)happened.Id, happened);
+                    break;
+                case FightEventKind.ElementUsed:
+                    Player.HopElement();
+                    m_Source = Layout.Element.center;
+                    m_SourceDelay = 0;
+                    m_Shot = m_Art.Element(Shown.Run.Element, isCharged: true);
+                    m_ShotSize = .5f + .2f * happened.Amount;
+                    m_ShotTurn = 0;
+                    Table.IsMelting = Shown.Run.Element == Element.Poison;
+                    break;
+                case FightEventKind.Healed:
+                    Shoot(Layout.Heart.center, lead);
+                    break;
+                case FightEventKind.ArmorGained:
+                    Shoot(Layout.Shield, lead);
+                    break;
+                case FightEventKind.GuardGained:
+                    Player.HopShield();
+                    break;
+                case FightEventKind.NextFitsAnything:
+                    Shoot(Layout.Current.center, lead);
+                    break;
+                case FightEventKind.FutureShown:
+                    Shoot(Layout.Known.center, lead);
+                    break;
+                case FightEventKind.ChargeDelayed:
+                    Shoot(Enemy.ClockPlace, lead);
+                    break;
+                case FightEventKind.FightWon:
+                    for (int i = 0; i < Mathf.Min(happened.Amount, k_MostCoins); i++)
+                        m_Flights.Launch(m_Art.Coin, Layout.EnemyHand, Layout.Coin, k_TakenTime, 1.4f, 1.1f, delay: i * k_TakenPause);
+                    m_Numbers.Show("+{0}", happened.Amount, Layout.Gold.center + s_GoldNumber, s_Charged);
                     break;
                 case FightEventKind.CardDrawn:
                     StartAtCurrent();
@@ -145,13 +194,40 @@ namespace Game.Runtime
                     m_SourceDelay = 0;
                     break;
                 case FightEventKind.GoldTaken:
-                    Take(m_Art.Coin, happened.Amount, Layout.Gold.center + new Vector2(-13, 0), Layout.Gold.center + new Vector2(0, -48));
+                    Take(m_Art.Coin, happened.Amount, Layout.Coin, Layout.Gold.center + s_GoldNumber);
                     break;
                 case FightEventKind.EnergyTaken:
                     Take(m_Art.Symbol(happened.Type), happened.Amount, Layout.EnergySymbol(happened.Type), Layout.EnergySymbol(happened.Type) + new Vector2(28, 14));
                     break;
             }
         }
+
+        private void StartSkill(SkillId id, in FightEvent used)
+        {
+            int slot = Slot(id);
+            Player.HopSkill(slot);
+            m_Source = Layout.Skill(slot).center + new Vector2(0, 12);
+            m_SourceDelay = 0;
+            m_Shot = m_Art.Skill(id);
+            m_ShotSize = 1.1f;
+            m_ShotTurn = 360;
+            Table.IsMelting = Skills.Get(id).Element == Element.Poison;
+            for (int i = 0; i < used.Amount; i++)
+                m_Flights.Launch(m_Art.Symbol(used.Type), Layout.EnergySymbol(used.Type), m_Source, k_PayTime, 1.2f, .8f, delay: i * k_TakenPause / 2);
+        }
+
+        private int Slot(SkillId id)
+        {
+            for (int i = 0; i < Run.SkillSlots && i < Shown.Run.Skills.Count; i++)
+            {
+                if (Shown.Run.Skills[i] == id)
+                    return i;
+            }
+            return 0;
+        }
+
+        /// <summary>The picture of the skill or element flies to what it does something with.</summary>
+        private void Shoot(Vector2 target, float seconds) => m_Flights.Launch(m_Shot, m_Source, target, seconds, m_ShotSize, m_ShotSize, m_ShotTurn);
 
         private void StartAtCurrent()
         {
@@ -173,17 +249,29 @@ namespace Game.Runtime
         {
             Shown.Apply(happened);
             Draw();
-            if (happened.Kind == FightEventKind.Blocked)
+            switch (happened.Kind)
             {
-                Player.HopShield();
-                ShowLoss(happened.Amount, Layout.Shield + new Vector2(16, 14));
-            }
-            else if (happened.Kind == FightEventKind.Hurt)
-            {
-                Player.HitHeart();
-                ShowLoss(happened.Amount, Layout.Heart.center + new Vector2(0, 32));
+                case FightEventKind.Blocked:
+                    Player.HopShield();
+                    ShowLoss(happened.Amount, ShieldNumber);
+                    break;
+                case FightEventKind.Hurt:
+                    Player.HitHeart();
+                    ShowLoss(happened.Amount, HeartNumber);
+                    break;
+                case FightEventKind.Healed:
+                    Player.HopHeart();
+                    m_Numbers.Show("+{0}", happened.Amount, HeartNumber, s_Gained);
+                    break;
+                case FightEventKind.ArmorGained:
+                    Player.HopShield();
+                    m_Numbers.Show("+{0}", happened.Amount, ShieldNumber, s_Gained);
+                    break;
             }
         }
+
+        private Vector2 HeartNumber => Layout.Heart.center + new Vector2(0, 32);
+        private Vector2 ShieldNumber => Layout.Shield + new Vector2(16, 14);
 
         /// <summary>The enemy gets it one by one.</summary>
         private void Take(Sprite sprite, int amount, Vector2 from, Vector2 numberPlace)

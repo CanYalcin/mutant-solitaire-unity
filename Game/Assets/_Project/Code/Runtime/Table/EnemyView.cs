@@ -18,6 +18,8 @@ namespace Game.Runtime
         private const float k_LastSwell = .065f; // on its last turn
         private const float k_SwellSpeed = .3f;
         private const float k_Tremble = 1.3f;
+        private const float k_HopTime = .6f;
+        private const float k_HopHeight = 12;
         private const int k_Laughs = 1;
         private const int k_Cries = 2;
 
@@ -37,6 +39,7 @@ namespace Game.Runtime
         private float m_Swollen;
         private float m_Lean;
         private float m_Trembling;
+        private float m_Hop;
         private Pulse m_Puff;
         private Pulse m_ClockPulse;
 
@@ -59,6 +62,7 @@ namespace Game.Runtime
             m_Known.fontSizeMin = 8;
         }
 
+        public Vector2 ClockPlace => m_Clock.transform.localPosition;
         internal BubbleView Bubble => m_Bubble;
         internal TextMeshPro Known => m_Known;
 
@@ -68,7 +72,7 @@ namespace Game.Runtime
             {
                 m_Fight = fight;
                 m_KnownCount = 0;
-                m_Swollen = m_Lean = 0;
+                m_Swollen = m_Lean = m_Hop = 0;
                 m_Bubble.Hide();
             }
             int mood = fight.Outcome switch
@@ -117,6 +121,12 @@ namespace Game.Runtime
                 case FightEventKind.NextHitStronger:
                     m_Puff.Start();
                     break;
+                case FightEventKind.ChargeDelayed:
+                    m_ClockPulse.Start();
+                    break;
+                case FightEventKind.FightLost:
+                    m_Hop = k_HopTime;
+                    break;
                 case FightEventKind.EnemySkipped:
                     Say("…", Texts.Skips, layout.Bubble);
                     m_Bubble.Pop();
@@ -137,7 +147,8 @@ namespace Game.Runtime
             m_Lean = Mathf.Max(0, m_Lean - seconds);
             int turns = m_Fight.ChargingCard == null ? 0 : m_Fight.ChargeTurns;
             m_Swollen = Mathf.MoveTowards(m_Swollen, turns == 0 ? 0 : turns == 1 ? k_LastSwell : k_Swell, k_SwellSpeed * seconds);
-            m_Trembling = turns == 1 ? m_Trembling + seconds : 0;
+            m_Hop = Mathf.Max(0, m_Hop - seconds);
+            m_Trembling = turns == 1 || m_Fight.Outcome == Outcome.Won ? m_Trembling + seconds : 0; // it sobs
             Stand();
         }
 
@@ -147,7 +158,7 @@ namespace Game.Runtime
             float size = (1 + m_Swollen) * m_Puff.Scale;
             Quaternion turn = Quaternion.Euler(0, 0, k_LeanAngle * Mathf.Sin(Mathf.PI * m_Lean / k_LeanTime));
             Transform picture = m_Picture.transform;
-            picture.localPosition = m_Feet + new Vector2(k_Tremble * Mathf.Sin(m_Trembling * 55), 0) + (Vector2)(turn * new Vector3(0, m_Height / 2 * size));
+            picture.localPosition = m_Feet + new Vector2(k_Tremble * Mathf.Sin(m_Trembling * 55), k_HopHeight * Mathf.Abs(Mathf.Sin(2 * Mathf.PI * m_Hop / k_HopTime))) + (Vector2)(turn * new Vector3(0, m_Height / 2 * size));
             picture.localRotation = turn;
             picture.localScale = Vector3.one * (m_Height / m_Picture.sprite.bounds.size.y * size);
         }

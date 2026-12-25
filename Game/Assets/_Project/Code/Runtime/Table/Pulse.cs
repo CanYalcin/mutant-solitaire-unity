@@ -10,6 +10,8 @@ namespace Game.Runtime
 
         private float m_Left;
 
+        public bool IsRunning => m_Left > 0;
+
         public float Scale => m_Left > 0 ? 1 + k_Growth * Mathf.Sin(Mathf.PI * m_Left / k_Time) : 1;
 
         public void Start() => m_Left = k_Time;
