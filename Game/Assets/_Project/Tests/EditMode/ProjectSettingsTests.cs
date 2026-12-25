@@ -93,7 +93,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TheRulesKnowNothingAboutUnity([Values("Core")] string name)
+        public void TheRulesKnowNothingAboutUnity([Values("Core", "Balance")] string name)
         {
             string text = File.ReadAllText($"Assets/_Project/Code/{name}/Game.{name}.asmdef");
             Assert.That(text, Does.Contain("\"noEngineReferences\": true"));
