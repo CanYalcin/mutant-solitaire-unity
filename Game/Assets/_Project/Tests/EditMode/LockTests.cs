@@ -92,13 +92,13 @@ namespace Game.Tests
                 for (int i = 0; i < 4; i++)
                     fight.Draw(); // the first deck, so a column is locked
                 fight.ShowFuture(3);
-                EnemyCard[] known = fight.KnownCards.ToArray();
+                EnemyCard[] known = Enumerable.Range(0, 3).Select(fight.KnownCard).ToArray();
                 if (known[0].Effect != EnemyEffect.LockColumn)
                     continue;
 
                 fight.Draw();
                 Assert.That(fight.Events.Single(e => e.Kind == FightEventKind.EnemyPlayed).EnemyCard, Is.SameAs(known[1]));
-                Assert.That(fight.KnownCards, Is.EqualTo(new[] { known[2] }));
+                Assert.That((fight.KnownCount, fight.KnownCard(0)), Is.EqualTo((1, known[2])));
 
                 fight.Destroy(fight.LockedFor(0) > 0 ? 1 : 0); // the key
                 EnemyCard[] rest = { fight.NextEnemyCard(), fight.NextEnemyCard(), fight.NextEnemyCard() };

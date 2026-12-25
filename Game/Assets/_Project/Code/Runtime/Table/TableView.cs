@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Game.Core;
-using TMPro;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -12,19 +11,21 @@ namespace Game.Runtime
     {
         private const float k_LockOffset = -11; // both lie on the symbol, under the number
         private const float k_KeyOffset = -13.5f;
+        private const float k_TouchMargin = 12;
 
         private readonly Painter m_Painter;
         private readonly Transform m_Root;
         private readonly List<CardView> m_Views = new List<CardView>(64);
         private readonly Stack<CardView> m_Free = new Stack<CardView>(64);
+        private readonly Rect[] m_Areas = new Rect[Fight.MaxColumns];
         private readonly CardView[] m_Fronts = new CardView[Fight.MaxColumns];
         private readonly CardView[] m_KeyCards = new CardView[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Locks = new SpriteRenderer[Fight.MaxColumns];
-        private readonly TextMeshPro[] m_LockTurns = new TextMeshPro[Fight.MaxColumns];
+        private readonly NumberView[] m_LockTurns = new NumberView[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Keys = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Targets = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Deck = new SpriteRenderer[2];
-        private readonly TextMeshPro m_SpareTurns;
+        private readonly NumberView m_SpareTurns;
         private Fight m_Fight;
 
         public TableView(Painter painter)
@@ -34,13 +35,13 @@ namespace Game.Runtime
             for (int i = 0; i < Fight.MaxColumns; i++)
             {
                 m_Locks[i] = painter.Picture("Lock", painter.Art.Lock, Order.CardMark, m_Root);
-                m_LockTurns[i] = painter.Text("Lock Turns", 12.7f, Order.Text, m_Locks[i].transform);
+                m_LockTurns[i] = painter.Number("Lock Turns", 12.7f, m_Locks[i].transform);
                 m_Keys[i] = painter.Picture("Key", painter.Art.Key, Order.CardMark, m_Root);
                 m_Targets[i] = painter.Picture("Target", painter.Art.Target, Order.CardMark, m_Root);
             }
             for (int i = 0; i < m_Deck.Length; i++)
                 m_Deck[i] = painter.Picture("Deck", null, Order.Card + i, m_Root);
-            m_SpareTurns = painter.Text("Spare Turns", 20, Order.Text, m_Root);
+            m_SpareTurns = painter.Number("Spare Turns", 20, m_Root);
         }
 
         internal IReadOnlyList<CardView> Views => m_Views;
@@ -67,25 +68,21 @@ namespace Game.Runtime
                 if (i < fight.ColumnCount)
                     ShowColumn(i, layout, isNew);
                 bool isLocked = m_Fronts[i] != null && fight.LockedFor(i) > 0;
-                Set(m_Locks[i], isLocked);
-                m_LockTurns[i].enabled = isLocked;
-                if (isLocked)
-                    m_LockTurns[i].SetText("{0}", fight.LockedFor(i));
-                Set(m_Targets[i], aimed.HasValue && i < fight.ColumnCount && fight.CanTarget(aimed.Value, i));
+                m_Locks[i].enabled = isLocked;
+                m_LockTurns[i].Show(isLocked ? fight.LockedFor(i) : 0, isLocked);
+                m_Targets[i].enabled = aimed.HasValue && i < fight.ColumnCount && fight.CanTarget(aimed.Value, i);
             }
             Rect deck = layout.Deck;
             ShowInHand(fight.Current, layout.Current, Order.Hand, isNew ? layout.Current : deck);
             if (fight.Spare != null)
                 ShowInHand(fight.Spare, layout.Spare, Order.Hand, layout.Spare);
-            m_SpareTurns.enabled = fight.SpareTurns > 0;
-            m_SpareTurns.transform.localPosition = new Vector2(layout.Spare.center.x, layout.Spare.yMin - 11);
-            if (fight.SpareTurns > 0)
-                m_SpareTurns.SetText("{0}", fight.SpareTurns);
+            m_SpareTurns.Show(fight.SpareTurns, fight.SpareTurns > 0);
+            m_SpareTurns.Text.transform.localPosition = new Vector2(layout.Spare.center.x, layout.Spare.yMin - 11);
             for (int i = 0; i < Fight.MaxColumns; i++)
             {
                 Card key = i < fight.ColumnCount ? fight.KeyOf(i) : null;
                 m_KeyCards[i] = key == null ? null : Find(key);
-                Set(m_Keys[i], key != null);
+                m_Keys[i].enabled = key != null;
             }
             for (int i = 0; i < m_Deck.Length; i++)
             {
@@ -104,7 +101,19 @@ namespace Game.Runtime
             PlaceMarks();
         }
 
-        public void Shake(int column) => m_Fronts[column]?.Shake();
+        /// <summary>The column under this point, also a little below its front card. -1 without one or when it is empty.</summary>
+        public int ColumnAt(Vector2 point, in TableLayout layout)
+        {
+            int column = layout.ColumnAt(point);
+            if (column < 0 || m_Fronts[column] == null)
+                return -1;
+            float bottom = Mathf.Max(m_Areas[column].yMin - k_TouchMargin, layout.Element.yMax);
+            return point.y < m_Areas[column].yMax + k_TouchMargin && point.y > bottom ? column : -1;
+        }
+
+        public void Shake(int column) => m_Fronts[column].Shake();
+
+        public void Shake(Card card) => Find(card).Shake();
 
         public void Tick(float seconds)
         {
@@ -118,8 +127,6 @@ namespace Game.Runtime
             PlaceMarks();
         }
 
-        private static void Set(SpriteRenderer picture, bool isVisible) => picture.enabled = isVisible;
-
         private void ShowColumn(int column, in TableLayout layout, bool isNew)
         {
             IReadOnlyList<Card> cards = m_Fight.Column(column);
@@ -130,6 +137,7 @@ namespace Game.Runtime
                     open++;
             }
             int closed = Mathf.Max(0, cards.Count - 1 - open);
+            m_Areas[column] = layout.Column(column, closed, open);
             int openBehind = 0;
             for (int i = 0; i < cards.Count; i++)
             {

@@ -189,13 +189,13 @@ namespace Game.Tests
         public void CoffeeFortuneShowsTheNextThreeCards()
         {
             Fight fight = Rich("9M", enemy: Enemies.All[1]);
-            Assert.That(fight.KnownCards, Is.Empty);
+            Assert.That(fight.KnownCount, Is.Zero);
             fight.Cast(SkillId.CoffeeFortune);
-            EnemyCard[] known = fight.KnownCards.ToArray();
+            EnemyCard[] known = Enumerable.Range(0, fight.KnownCount).Select(fight.KnownCard).ToArray();
             Assert.That(known, Has.Length.EqualTo(3));
             Assert.That(fight.Cast(SkillId.CoffeeFortune), Is.False, "nothing new to see");
             Assert.That(Enumerable.Range(0, 3).Select(_ => fight.NextEnemyCard()), Is.EqualTo(known));
-            Assert.That(fight.KnownCards, Is.Empty);
+            Assert.That(fight.KnownCount, Is.Zero);
         }
 
         [TestCase(Element.Electricity, 3)]

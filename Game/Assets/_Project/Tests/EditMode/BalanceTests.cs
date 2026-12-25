@@ -100,7 +100,7 @@ namespace Game.Tests
         private static string State(Fight fight) =>
             $"{Boards.Show(fight)}, {fight.Current.Id} {fight.Spare?.Id} {fight.SpareTurns}, health {fight.Health} {fight.Armor}, " +
             $"energy {fight.Energy(CardType.Sword)} {fight.Energy(CardType.Staff)} {fight.Energy(CardType.Heart)} {fight.Energy(CardType.Mask)}, " +
-            $"chain {fight.Chain} {fight.Charges} {fight.NextFitsAnything}, enemy {fight.ChargeTurns} {fight.NextHitBonus} {fight.SkillBan} {fight.IsGuarded} {fight.KnownCards.Count}, gold {fight.Run.Gold}";
+            $"chain {fight.Chain} {fight.Charges} {fight.NextFitsAnything}, enemy {fight.ChargeTurns} {fight.NextHitBonus} {fight.SkillBan} {fight.IsGuarded} {fight.KnownCount}, gold {fight.Run.Gold}";
 
         // plain ifs, because this runs after every command of thousands of fights
         private static void Check(Fight fight)

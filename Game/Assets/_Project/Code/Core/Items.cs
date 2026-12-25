@@ -13,8 +13,8 @@ namespace Game.Core
 
     public sealed partial class Fight
     {
-        private const int k_ItemEnergy = 2;
-        private const int k_ItemArmor = 4;
+        public const int ItemEnergy = 2;
+        public const int ItemArmor = 4;
 
         private void Use(ItemId item)
         {
@@ -22,19 +22,19 @@ namespace Game.Core
             switch (item)
             {
                 case ItemId.BluntBreadKnife:
-                    GainEnergy(CardType.Sword, k_ItemEnergy);
+                    GainEnergy(CardType.Sword, ItemEnergy);
                     break;
                 case ItemId.BrokenSelfieStick:
-                    GainEnergy(CardType.Staff, k_ItemEnergy);
+                    GainEnergy(CardType.Staff, ItemEnergy);
                     break;
                 case ItemId.HalfEatenChocolateHeart:
-                    GainEnergy(CardType.Heart, k_ItemEnergy);
+                    GainEnergy(CardType.Heart, ItemEnergy);
                     break;
                 case ItemId.LadderedStocking:
-                    GainEnergy(CardType.Mask, k_ItemEnergy);
+                    GainEnergy(CardType.Mask, ItemEnergy);
                     break;
                 case ItemId.LastToiletRoll:
-                    GainArmor(k_ItemArmor);
+                    GainArmor(ItemArmor);
                     break;
                 case ItemId.DoNotDisturbSign:
                     m_SkippedTurns++;

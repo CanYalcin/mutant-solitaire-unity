@@ -85,7 +85,8 @@ namespace Game.Core
 
     public static class Skills
     {
-        private const int k_FreeHeal = 2; // the part of Detox Tea that never grows
+        /// <summary>The part of Detox Tea that never grows.</summary>
+        public const int FreeHeal = 2;
 
         public static IReadOnlyList<SkillDefinition> All { get; } = new[]
         {
@@ -144,7 +145,7 @@ namespace Game.Core
             new SkillDefinition(SkillId.DetoxTea, SkillKind.Shop, CardType.Heart, 3, element: Element.Poison, amount: 1, matchedAmount: 2,
                 effect: (fight, amount, column) =>
                 {
-                    fight.Heal(k_FreeHeal);
+                    fight.Heal(FreeHeal);
                     fight.DestroyRandom(amount);
                 }),
             new SkillDefinition(SkillId.JumpStart, SkillKind.Shop, CardType.Heart, 3, element: Element.Electricity, amount: 1, matchedAmount: 2,

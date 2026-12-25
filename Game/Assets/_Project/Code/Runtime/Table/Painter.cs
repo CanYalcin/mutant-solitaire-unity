@@ -53,6 +53,8 @@ namespace Game.Runtime
             text.sortingOrder = order;
             return text;
         }
+
+        public NumberView Number(string name, float size, Transform parent) => new NumberView(Text(name, size, Order.Text, parent));
     }
 
     /// <summary>What is drawn over what. The groups share pictures of one atlas or one font, which keeps the draw calls low.</summary>

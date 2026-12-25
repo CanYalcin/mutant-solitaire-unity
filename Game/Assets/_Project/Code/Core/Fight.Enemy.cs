@@ -5,8 +5,9 @@ namespace Game.Core
 {
     public sealed partial class Fight
     {
+        /// <summary>A longer chain wakes <see cref="EnemyEffect.DamageAfterLongChain"/>.</summary>
+        public const int LongChain = 5;
         private const int k_StrongHit = 4;
-        private const int k_LongChain = 5;
 
         private readonly List<EnemyCard> m_EnemyDeck = new List<EnemyCard>();
         private readonly int[] m_Locks;
@@ -30,16 +31,16 @@ namespace Game.Core
         /// <summary>The next card of the enemy that does no damage has no effect.</summary>
         public bool IsGuarded { get; private set; }
 
-        /// <summary>The next cards of the enemy, as far as the player has seen them.</summary>
-        public IReadOnlyList<EnemyCard> KnownCards => m_EnemyDeck.GetRange(0, m_Known);
-
-        internal int KnownCount => m_Known;
+        /// <summary>So many of the enemy's next cards the player has seen.</summary>
+        public int KnownCount => m_Known;
 
         /// <summary>Draws until the lock opens by itself. Until then no card leaves the column, everything else still reaches it.</summary>
         public int LockedFor(int column) => m_Locks[column];
 
         /// <summary>The front card that opens the locked column when it is taken or destroyed.</summary>
         public Card KeyOf(int column) => m_Keys[column];
+
+        public EnemyCard KnownCard(int index) => index < m_Known ? m_EnemyDeck[index] : throw new ArgumentOutOfRangeException(nameof(index));
 
         /// <summary>The whole deck is played before it is shuffled again.</summary>
         internal EnemyCard NextEnemyCard()
@@ -157,7 +158,7 @@ namespace Game.Core
                 case EnemyEffect.Damage:
                     Hurt(card);
                     break;
-                case EnemyEffect.DamageAfterLongChain when LastChain > k_LongChain:
+                case EnemyEffect.DamageAfterLongChain when LastChain > LongChain:
                     Hurt(card);
                     break;
                 case EnemyEffect.GoldOrDamage when Run.Gold < card.Amount:
