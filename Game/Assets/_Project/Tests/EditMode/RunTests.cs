@@ -1,0 +1,118 @@
+using System;
+using System.Linq;
+using Game.Core;
+using NUnit.Framework;
+
+namespace Game.Tests
+{
+    public class RunTests
+    {
+        private static Run NewRun(HeroClass hero = HeroClass.Warrior) => new Run(hero, Element.Poison, 1);
+
+        /// <summary>Destroys every card.</summary>
+        private static void Win(Fight fight)
+        {
+            while (fight.Outcome == Outcome.None)
+                fight.DestroyRandom(1);
+        }
+
+        [TestCase(HeroClass.Warrior, SkillId.Smash, SkillId.ShuffleAndHope, SkillId.Plaster, SkillId.BackDoor)]
+        [TestCase(HeroClass.Rogue, SkillId.AnyCard, SkillId.Headbutt, SkillId.ShuffleAndHope, SkillId.Plaster)]
+        public void ARunStartsWithTheClassSkillAndTheOtherThreeBasics(HeroClass hero, params SkillId[] skills)
+        {
+            Run run = NewRun(hero);
+            Assert.That(run.Skills, Is.EqualTo(skills));
+            Assert.That((run.Gold, run.Items.Count, run.SkillBag.Count, run.ItemBag.Count), Is.EqualTo((5, 0, 0, 0)));
+        }
+
+        [Test]
+        public void TheFiveEnemiesComeInOrderAndTheFifthWinEndsTheRun()
+        {
+            Run run = NewRun();
+            foreach (EnemyDefinition enemy in Enemies.All)
+            {
+                Assert.That(run.IsWon, Is.False);
+                Fight fight = run.StartFight();
+                Assert.That(fight.Enemy, Is.SameAs(enemy));
+                Win(fight);
+            }
+            Assert.That(run.IsWon, Is.True);
+            Assert.Throws<InvalidOperationException>(() => run.StartFight());
+        }
+
+        [Test]
+        public void ALostFightEndsTheRun()
+        {
+            Run run = NewRun();
+            Fight fight = run.StartFight();
+            while (fight.Outcome == Outcome.None)
+                fight.Draw();
+            Assert.That((fight.Outcome, run.IsLost, run.IsWon), Is.EqualTo((Outcome.Lost, true, false)));
+            Assert.Throws<InvalidOperationException>(() => run.StartFight());
+        }
+
+        [Test]
+        public void AFightCannotBeRestarted()
+        {
+            Run run = NewRun();
+            run.StartFight();
+            Assert.Throws<InvalidOperationException>(() => run.StartFight());
+        }
+
+        [Test]
+        public void OnlyGoldCarriesOverToTheNextFight()
+        {
+            Run run = NewRun();
+            Fight fight = run.StartFight();
+            for (int i = 0; i < 3; i++)
+                fight.Draw();
+            fight.GainArmor(5);
+            Win(fight);
+            int gold = run.Gold;
+            Assert.That(gold, Is.GreaterThanOrEqualTo(15));
+            fight = run.StartFight();
+            Assert.That((fight.Health, fight.Armor, fight.Charges, fight.Chain, run.Gold), Is.EqualTo((10, 0, 0, 0, gold)));
+            Assert.That(Enumerable.Range(0, 4).Sum(type => fight.Energy((CardType)type)), Is.Zero);
+        }
+
+        [Test]
+        public void ASkillInTheBagCannotBeCast()
+        {
+            Run run = NewRun();
+            run.Toggle(SkillId.Smash);
+            Fight fight = run.StartFight();
+            fight.GainEnergy(CardType.Sword, 9);
+            Assert.That(run.SkillBag, Is.EqualTo(new[] { SkillId.Smash }));
+            Assert.That(fight.Cast(SkillId.Smash, 0), Is.False);
+        }
+
+        [Test]
+        public void NothingIsSwappedDuringAFight()
+        {
+            Run run = NewRun();
+            run.Add(ItemId.LastToiletRoll);
+            Fight fight = run.StartFight();
+            Assert.That(run.Toggle(SkillId.Smash) || run.Toggle(ItemId.LastToiletRoll), Is.False);
+            Win(fight);
+            Assert.That(run.Toggle(SkillId.Smash) && run.Toggle(ItemId.LastToiletRoll), Is.True);
+        }
+
+        [Test]
+        public void AFullRowTakesNothingFromTheBag()
+        {
+            Run run = NewRun();
+            foreach (SkillId id in new[] { SkillId.Headbutt, SkillId.Peek, SkillId.Vaccine })
+                run.Add(id);
+            foreach (ItemId id in Enum.GetValues(typeof(ItemId)))
+                run.Add(id);
+            Assert.That((run.Skills.Count, run.SkillBag.Count, run.Items.Count, run.ItemBag.Count), Is.EqualTo((6, 1, 4, 2)));
+            Assert.That(run.Toggle(SkillId.Vaccine) || run.Toggle(run.ItemBag[0]), Is.False);
+            Assert.That(run.Toggle(SkillId.Headbutt) && run.Toggle(SkillId.Vaccine), Is.True);
+            Assert.That(run.SkillBag, Is.EqualTo(new[] { SkillId.Headbutt }));
+        }
+
+        [Test]
+        public void WhatIsNotOwnedCannotBeMoved() =>
+            Assert.That(NewRun().Toggle(SkillId.Peek) || NewRun().Toggle(ItemId.LastToiletRoll), Is.False);
+    }
+}
