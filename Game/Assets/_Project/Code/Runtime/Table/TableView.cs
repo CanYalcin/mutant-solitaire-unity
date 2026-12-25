@@ -1,0 +1,204 @@
+using System.Collections.Generic;
+using Game.Core;
+using TMPro;
+using UnityEngine;
+
+namespace Game.Runtime
+{
+    /// <summary>
+    /// The cards of a fight. It does not explain what happened: every card has one correct place and glides there.
+    /// </summary>
+    internal sealed class TableView
+    {
+        private const float k_LockOffset = -11; // both lie on the symbol, under the number
+        private const float k_KeyOffset = -13.5f;
+
+        private readonly Painter m_Painter;
+        private readonly Transform m_Root;
+        private readonly List<CardView> m_Views = new List<CardView>(64);
+        private readonly Stack<CardView> m_Free = new Stack<CardView>(64);
+        private readonly CardView[] m_Fronts = new CardView[Fight.MaxColumns];
+        private readonly CardView[] m_KeyCards = new CardView[Fight.MaxColumns];
+        private readonly SpriteRenderer[] m_Locks = new SpriteRenderer[Fight.MaxColumns];
+        private readonly TextMeshPro[] m_LockTurns = new TextMeshPro[Fight.MaxColumns];
+        private readonly SpriteRenderer[] m_Keys = new SpriteRenderer[Fight.MaxColumns];
+        private readonly SpriteRenderer[] m_Targets = new SpriteRenderer[Fight.MaxColumns];
+        private readonly SpriteRenderer[] m_Deck = new SpriteRenderer[2];
+        private readonly TextMeshPro m_SpareTurns;
+        private Fight m_Fight;
+
+        public TableView(Painter painter)
+        {
+            m_Painter = painter;
+            m_Root = painter.Group("Cards");
+            for (int i = 0; i < Fight.MaxColumns; i++)
+            {
+                m_Locks[i] = painter.Picture("Lock", painter.Art.Lock, Order.CardMark, m_Root);
+                m_LockTurns[i] = painter.Text("Lock Turns", 12.7f, Order.Text, m_Locks[i].transform);
+                m_Keys[i] = painter.Picture("Key", painter.Art.Key, Order.CardMark, m_Root);
+                m_Targets[i] = painter.Picture("Target", painter.Art.Target, Order.CardMark, m_Root);
+            }
+            for (int i = 0; i < m_Deck.Length; i++)
+                m_Deck[i] = painter.Picture("Deck", null, Order.Card + i, m_Root);
+            m_SpareTurns = painter.Text("Spare Turns", 20, Order.Text, m_Root);
+        }
+
+        internal IReadOnlyList<CardView> Views => m_Views;
+
+        /// <param name="aimed">The skill that waits for a column.</param>
+        public void Show(Fight fight, in TableLayout layout, SkillId? aimed)
+        {
+            bool isNew = fight != m_Fight;
+            m_Fight = fight;
+            if (isNew)
+            {
+                for (int i = m_Views.Count - 1; i >= 0; i--)
+                    Remove(i);
+            }
+            // whatever nobody claims below has left the fight
+            foreach (CardView view in m_Views)
+            {
+                if (view.Leaving <= 0)
+                    view.Leaving = view.IsInHand ? CardView.GlideTime : -1;
+            }
+            for (int i = 0; i < Fight.MaxColumns; i++)
+            {
+                m_Fronts[i] = null;
+                if (i < fight.ColumnCount)
+                    ShowColumn(i, layout, isNew);
+                bool isLocked = m_Fronts[i] != null && fight.LockedFor(i) > 0;
+                Set(m_Locks[i], isLocked);
+                m_LockTurns[i].enabled = isLocked;
+                if (isLocked)
+                    m_LockTurns[i].SetText("{0}", fight.LockedFor(i));
+                Set(m_Targets[i], aimed.HasValue && i < fight.ColumnCount && fight.CanTarget(aimed.Value, i));
+            }
+            Rect deck = layout.Deck;
+            ShowInHand(fight.Current, layout.Current, Order.Hand, isNew ? layout.Current : deck);
+            if (fight.Spare != null)
+                ShowInHand(fight.Spare, layout.Spare, Order.Hand, layout.Spare);
+            m_SpareTurns.enabled = fight.SpareTurns > 0;
+            m_SpareTurns.transform.localPosition = new Vector2(layout.Spare.center.x, layout.Spare.yMin - 11);
+            if (fight.SpareTurns > 0)
+                m_SpareTurns.SetText("{0}", fight.SpareTurns);
+            for (int i = 0; i < Fight.MaxColumns; i++)
+            {
+                Card key = i < fight.ColumnCount ? fight.KeyOf(i) : null;
+                m_KeyCards[i] = key == null ? null : Find(key);
+                Set(m_Keys[i], key != null);
+            }
+            for (int i = 0; i < m_Deck.Length; i++)
+            {
+                m_Deck[i].sprite = m_Painter.Art.HeroBack(fight.Run.Hero);
+                m_Deck[i].transform.localPosition = deck.center + (i == 0 ? new Vector2(3, -4) : Vector2.zero);
+                m_Deck[i].transform.localScale = Vector3.one * (deck.width / TableLayout.CardWidth);
+            }
+            for (int i = m_Views.Count - 1; i >= 0; i--)
+            {
+                CardView view = m_Views[i];
+                if (view.Leaving < 0)
+                    Remove(i);
+                else if (view.Leaving > 0)
+                    view.Show(view.Sprite, Order.OldHand);
+            }
+            PlaceMarks();
+        }
+
+        public void Shake(int column) => m_Fronts[column]?.Shake();
+
+        public void Tick(float seconds)
+        {
+            for (int i = m_Views.Count - 1; i >= 0; i--)
+            {
+                CardView view = m_Views[i];
+                view.Tick(seconds);
+                if (view.Leaving > 0 && (view.Leaving -= seconds) <= 0)
+                    Remove(i);
+            }
+            PlaceMarks();
+        }
+
+        private static void Set(SpriteRenderer picture, bool isVisible) => picture.enabled = isVisible;
+
+        private void ShowColumn(int column, in TableLayout layout, bool isNew)
+        {
+            IReadOnlyList<Card> cards = m_Fight.Column(column);
+            int open = 0;
+            for (int i = 0; i < cards.Count - 1; i++)
+            {
+                if (cards[i].IsOpen)
+                    open++;
+            }
+            int closed = Mathf.Max(0, cards.Count - 1 - open);
+            int openBehind = 0;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                Vector2 place = layout.Card(column, i - openBehind, openBehind, closed, open);
+                CardView view = Claim(cards[i], isNew ? place : layout.Enemy.center, TableLayout.CardWidth);
+                view.MoveTo(place, TableLayout.CardWidth);
+                view.Show(cards[i].IsOpen ? Face(cards[i]) : m_Painter.Art.EnemyBack, Order.Card + i);
+                view.IsInHand = false;
+                m_Fronts[column] = view;
+                if (cards[i].IsOpen)
+                    openBehind++;
+            }
+        }
+
+        private void ShowInHand(Card card, Rect place, int order, Rect start)
+        {
+            CardView view = Claim(card, start.center, start.width);
+            view.MoveTo(place.center, place.width);
+            view.Show(Face(card), order);
+            view.IsInHand = true;
+        }
+
+        private Sprite Face(Card card) => m_Painter.Art.Face(card.Type, card.Rank);
+
+        private CardView Find(Card card)
+        {
+            foreach (CardView view in m_Views)
+            {
+                if (view.Card == card)
+                    return view;
+            }
+            return null;
+        }
+
+        /// <summary>The view of this card. A card that was not here before starts at <paramref name="start"/>.</summary>
+        private CardView Claim(Card card, Vector2 start, float width)
+        {
+            CardView view = Find(card);
+            if (view == null)
+            {
+                view = m_Free.Count > 0 ? m_Free.Pop() : new CardView(m_Painter.Picture("Card", null, 0, m_Root));
+                view.Appear(card, start, width);
+                m_Views.Add(view);
+            }
+            view.Leaving = 0;
+            return view;
+        }
+
+        private void Remove(int index)
+        {
+            CardView view = m_Views[index];
+            view.Hide();
+            m_Free.Push(view);
+            m_Views.RemoveAt(index);
+        }
+
+        /// <summary>Locks, keys and frames travel with their card.</summary>
+        private void PlaceMarks()
+        {
+            for (int i = 0; i < Fight.MaxColumns; i++)
+            {
+                if (m_Fronts[i] != null)
+                {
+                    m_Locks[i].transform.localPosition = m_Fronts[i].Position + new Vector2(0, k_LockOffset);
+                    m_Targets[i].transform.localPosition = m_Fronts[i].Position;
+                }
+                if (m_KeyCards[i] != null)
+                    m_Keys[i].transform.localPosition = m_KeyCards[i].Position + new Vector2(0, k_KeyOffset);
+            }
+        }
+    }
+}
