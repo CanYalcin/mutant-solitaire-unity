@@ -2,8 +2,8 @@
     "name": "Game.DevTools",
     "rootNamespace": "Game.DevTools",
     "references": [
-        "Game.Core",
-        "Game.Runtime"
+        "Game.Runtime",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

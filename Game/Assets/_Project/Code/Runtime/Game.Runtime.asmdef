@@ -2,10 +2,7 @@
     "name": "Game.Runtime",
     "rootNamespace": "Game.Runtime",
     "references": [
-        "Game.Core",
-        "Unity.InputSystem",
-        "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "Game.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
