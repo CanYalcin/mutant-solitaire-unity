@@ -54,7 +54,7 @@ namespace Game.Core
         public int Gold { get; internal set; } = k_StartGold;
 
         /// <summary>The enemy that is fought or was fought last, from 0.</summary>
-        public int FightIndex { get; private set; }
+        public int FightIndex { get; internal set; }
 
         public bool IsFighting => m_Fight?.Outcome == Outcome.None;
         public bool IsWon => m_Fight?.Outcome == Outcome.Won && FightIndex == Enemies.All.Count - 1;
