@@ -46,6 +46,7 @@ namespace Game.Runtime
         private int m_LastIndex;
         private float m_SinceTap;
         private int m_NewColumn = -1; // its front card has just come to the front
+        private bool m_IsEnemysTurn; // until all of it has been shown
         private Spot m_WaitingSpot; // of a tap that came while something was still being shown
         private int m_WaitingIndex;
         private Card m_WaitingCard;
@@ -103,6 +104,7 @@ namespace Game.Runtime
         public void Refresh()
         {
             m_WaitingSpot = Spot.Nothing;
+            m_IsEnemysTurn = false;
             m_ResultAge = 0;
             m_Director.Begin(Fight);
             ShowResult();
@@ -126,7 +128,10 @@ namespace Game.Runtime
             m_Age += seconds;
             m_SinceTap += seconds;
             if (!IsBusy)
+            {
+                m_IsEnemysTurn = false;
                 Continue(seconds);
+            }
             if (m_Held < 0)
                 return;
             bool wasTap = m_HeldTime < HoldTime;
@@ -140,6 +145,8 @@ namespace Game.Runtime
             LetGo();
             if (m_Age < DoubleTapTime)
                 return; // the tap that closed the last result
+            if (m_IsEnemysTurn)
+                return; // it is short, and a tap that still counts after it would mostly be a mistake
             (Spot spot, int index) = Find(point);
             bool isDoubleTap = m_SinceTap < DoubleTapTime && spot == m_LastSpot && index == m_LastIndex;
             // quick taps on cards are normal play, but nobody can want a card that was closed or covered a moment ago
@@ -266,6 +273,7 @@ namespace Game.Runtime
             {
                 if (spot == Spot.Column && HasOpened(column))
                     m_NewColumn = column;
+                m_IsEnemysTurn = spot == Spot.Deck;
                 Play();
             }
             else if (spot == Spot.Column)

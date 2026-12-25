@@ -389,11 +389,31 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ATapDuringTheTurnOfTheEnemyIsCarriedOutAfterIt()
+        public void TapsInTheTurnOfTheEnemyDoNothing()
         {
             Begin("9H | 9H", "5S");
             Tap(m_Screen.Layout.Deck.center);
-            Fight.LetNextFit(); // so that the tap takes the card, whatever was drawn
+            Fight.LetNextFit();
+            m_Screen.Tick(FightScreen.DoubleTapTime);
+            Tap(m_Screen.Layout.Deck.center);
+            Tap(Skill(SkillId.Smash));
+            Tap(Column(0));
+            m_Screen.Tick(.3f);
+            Assert.That(m_Screen.IsBusy, "nor do they make it faster");
+            Wait();
+            Assert.That((Fight.CardsLeft, Fight.Health, m_Screen.Director.Aimed), Is.EqualTo((2, 9, (SkillId?)null)));
+            Tap(Column(0));
+            Assert.That(Fight.CardsLeft, Is.EqualTo(1), "it is over");
+        }
+
+        [Test]
+        public void ATapDuringASkillIsCarriedOutAfterIt()
+        {
+            Begin("9H 9H | 9H", "5S");
+            Tap(Skill(SkillId.Smash));
+            Tap(Column(1));
+            Assert.That(m_Screen.IsBusy);
+            Fight.LetNextFit(); // so that the tap takes the card
             Tap(Column(0));
             Assert.That(Fight.CardsLeft, Is.EqualTo(2));
             float seconds = 0;
@@ -410,9 +430,9 @@ namespace Game.Tests
         [Test]
         public void ATapOnACardThatChangesMeanwhileIsForgotten()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("ExchangeThis", EnemyEffect.NewNumbers)));
-            Tap(m_Screen.Layout.Deck.center);
+            Begin("9H | 9H", "5S");
             Fight.LetNextFit();
+            Tap(Skill(SkillId.ShuffleAndHope));
             bool isChanged = Fight.Column(0)[0].Rank != 8;
             Tap(Column(0));
             Wait();
@@ -430,11 +450,11 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TheIgnoredTapOfADoubleTapDoesNotHurryTheTurn()
+        public void TheIgnoredTapOfADoubleTapDoesNotHurryASkill()
         {
-            Begin("9H | 9H", "5S");
-            DoubleTap(m_Screen.Layout.Deck.center);
-            m_Screen.Tick(.3f);
+            Begin("9H | 6H 6H 6H", "5S");
+            DoubleTap(Skill(SkillId.Headbutt));
+            m_Screen.Tick(.1f);
             Assert.That(m_Screen.IsBusy);
         }
 
@@ -466,15 +486,15 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ASkillThatWaitsForTheTurnKeepsItsTargetFromBeingTaken()
+        public void ASkillThatWaitsKeepsItsTargetFromBeingTaken()
         {
-            Begin("9H | 9H", "5S");
-            Tap(m_Screen.Layout.Deck.center);
+            Begin("9H | 9H 9H", "5S");
             Fight.LetNextFit();
+            Tap(Skill(SkillId.ShuffleAndHope));
             Tap(Skill(SkillId.Smash));
             Tap(Column(0));
             Wait();
-            Assert.That((Fight.CardsLeft, m_Screen.Director.Aimed), Is.EqualTo((2, (SkillId?)SkillId.Smash)));
+            Assert.That((Fight.CardsLeft, m_Screen.Director.Aimed), Is.EqualTo((3, (SkillId?)SkillId.Smash)));
         }
 
         [Test]
