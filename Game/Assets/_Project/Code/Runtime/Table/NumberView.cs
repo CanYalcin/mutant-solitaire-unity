@@ -7,7 +7,12 @@ namespace Game.Runtime
     {
         private int m_Shown = int.MinValue;
 
-        public NumberView(TextMeshPro text) => Text = text;
+        public NumberView(TextMeshPro text)
+        {
+            Text = text;
+            text.SetText("{0}", 88); // the second digit costs memory once, better now than in a chain
+            text.ForceMeshUpdate();
+        }
 
         public TextMeshPro Text { get; }
 

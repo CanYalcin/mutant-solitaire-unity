@@ -8,6 +8,7 @@ namespace Game.Runtime
     {
         public const float CardWidth = 44;
         public const float CardHeight = CardWidth * 74 / 52;
+        internal static readonly Vector2 CoinOnGold = new Vector2(-10.5f, 0);
         internal static readonly Vector2 ShieldOnHeart = new Vector2(27, -18);
         private const float k_Pitch = 48.4f;
         private const float k_BoardTop = 188;
@@ -49,7 +50,7 @@ namespace Game.Runtime
         /// <summary>Where the enemy hits from and where it puts what it takes.</summary>
         public Vector2 EnemyHand => Enemy.center + new Vector2(24, -28);
 
-        public Vector2 Coin => Gold.center + new Vector2(-13, 0);
+        public Vector2 Coin => Gold.center + CoinOnGold;
 
         public Vector2 EnergySymbol(CardType type) => Energy((int)type).center + new Vector2(k_EnergySymbol, 0);
 

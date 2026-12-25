@@ -42,6 +42,11 @@ namespace Game.Runtime
             // the font has much air between its lines
             m_Title.lineSpacing = -60;
             m_Text.lineSpacing = -25;
+            // the first long text costs a late frame, better now than in the first turn of the enemy
+            string longest = string.Concat(System.Linq.Enumerable.Repeat("88 ", 40));
+            Show(Vector2.zero, 0, longest, longest);
+            m_Title.ForceMeshUpdate();
+            m_Text.ForceMeshUpdate();
             Hide();
         }
 

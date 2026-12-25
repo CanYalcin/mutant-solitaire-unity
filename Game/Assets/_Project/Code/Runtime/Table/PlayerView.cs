@@ -91,9 +91,9 @@ namespace Game.Runtime
 
             m_GoldPanel = painter.Picture("Gold", m_Art.Pill, Order.Panel, root);
             m_GoldPanel.drawMode = SpriteDrawMode.Sliced;
-            painter.Picture("Coin", m_Art.Coin, Order.Icon, m_GoldPanel.transform).transform.localPosition = new Vector3(-13, 0);
+            painter.Picture("Coin", m_Art.Coin, Order.Icon, m_GoldPanel.transform).transform.localPosition = TableLayout.CoinOnGold;
             m_Gold = painter.Number("Amount", 17, m_GoldPanel.transform);
-            m_Gold.Text.transform.localPosition = new Vector3(9, 0);
+            m_Gold.Text.transform.localPosition = new Vector3(10, 0);
         }
 
         /// <param name="isSettled">Everything has been shown. Until then the skills do not tell what is coming.</param>

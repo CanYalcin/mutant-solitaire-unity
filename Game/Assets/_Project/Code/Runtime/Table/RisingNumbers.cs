@@ -21,6 +21,8 @@ namespace Game.Runtime
             {
                 m_Texts[i] = painter.Text("Number", 27, Order.Rising, root);
                 m_Texts[i].fontSharedMaterial = painter.Art.OutlinedFont;
+                m_Texts[i].SetText("-{0}", 88); // the first text costs memory, better now than in a chain
+                m_Texts[i].ForceMeshUpdate();
                 m_Texts[i].enabled = false;
             }
         }
