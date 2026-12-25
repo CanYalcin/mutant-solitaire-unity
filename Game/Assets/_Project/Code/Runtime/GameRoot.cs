@@ -58,8 +58,11 @@ namespace Game.Runtime
             m_Table.Begin(run.StartFight());
         }
 
-        /// <summary>After a change that no tap has made.</summary>
+        /// <summary>After a change of the fight that no command has made.</summary>
         public void Refresh() => m_Table.Refresh();
+
+        /// <summary>Shows a command that did not come from a tap.</summary>
+        public void ShowCommand() => m_Table.Play();
 
         public static uint NewSeed() => (uint)Random.Range(int.MinValue, int.MaxValue);
 

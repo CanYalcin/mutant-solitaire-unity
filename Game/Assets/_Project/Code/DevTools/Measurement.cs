@@ -100,7 +100,7 @@ namespace Game.DevTools
                 m_Taken++;
             else
                 m_HasDrawn = fight.Draw();
-            Game.Refresh();
+            Game.ShowCommand();
         }
 
         private void Finish()

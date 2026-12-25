@@ -17,6 +17,7 @@ namespace Game.Core
         SkillUsed,
         ItemUsed,
         SpareSwapped,
+        SpareTicked,
         SpareReady,
         EnemyPlayed,
         EnemySkipped,
@@ -36,8 +37,10 @@ namespace Game.Core
         GoldTaken,
         EnergyTaken,
         SkillsBanned,
+        BanTicked,
         SkillsAllowed,
         ColumnLocked,
+        LockTicked,
         KeyPlaced,
         ColumnUnlocked,
         FightWon,
@@ -75,6 +78,7 @@ namespace Game.Core
         /// <summary>The old rank of a card, or the old total of health, armor, energy or gold.</summary>
         public int Before { get; }
 
+        /// <summary>The new rank or total. For a played card of the enemy how many of the next ones the player still knows, for everything that waits the turns that are left.</summary>
         public int After { get; }
         public EnemyCard EnemyCard { get; }
     }

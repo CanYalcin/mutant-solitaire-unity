@@ -77,7 +77,7 @@ namespace Game.Runtime
             m_Any.text = "?";
         }
 
-        public void Show(Fight fight, in TableLayout layout, SkillId? aimed)
+        public void Show(ShownFight fight, in TableLayout layout, SkillId? aimed)
         {
             m_Heart.transform.localPosition = layout.Heart.center;
             m_Health.Show(fight.Health);
@@ -93,7 +93,7 @@ namespace Game.Runtime
             }
 
             m_Element.localPosition = layout.Element.center;
-            m_ElementPicture.sprite = m_Art.Element(fight.Run.Element, fight.CanUseElement);
+            m_ElementPicture.sprite = m_Art.Element(fight.Run.Element, fight.Charges > 0);
             bool isFull = fight.Charges == Fight.MaxCharges;
             for (int i = 0; i < m_Quarters.Length; i++)
                 m_Quarters[i].color = isFull || i < fight.Chain % Fight.CardsPerCharge ? s_RingFull : s_RingEmpty;
@@ -103,7 +103,7 @@ namespace Game.Runtime
             for (int i = 0; i < m_Skills.Length; i++)
             {
                 if (i < fight.Run.Skills.Count)
-                    m_Skills[i].Show(m_Art, layout.Skill(i), fight.Run.Skills[i], fight.CanCast(fight.Run.Skills[i]), fight.Run.Skills[i] == aimed);
+                    m_Skills[i].Show(m_Art, layout.Skill(i), fight.Run.Skills[i], fight.Fight.CanCast(fight.Run.Skills[i]), fight.Run.Skills[i] == aimed);
                 else
                     m_Skills[i].ShowEmpty(m_Art, layout.Skill(i));
             }

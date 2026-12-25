@@ -18,7 +18,7 @@ namespace Game.Runtime
         private readonly NumberView m_ClockTurns;
         private readonly TextMeshPro m_Known;
         private readonly SpriteRenderer m_KnownPanel;
-        private Fight m_Fight;
+        private ShownFight m_Fight;
         private int m_KnownCount;
         private float m_BubbleTop;
 
@@ -41,7 +41,7 @@ namespace Game.Runtime
         internal BubbleView Bubble => m_Bubble;
         internal TextMeshPro Known => m_Known;
 
-        public void Show(Fight fight, in TableLayout layout)
+        public void Show(ShownFight fight, in TableLayout layout)
         {
             if (fight != m_Fight)
             {
@@ -62,7 +62,7 @@ namespace Game.Runtime
             m_BubbleTop = layout.Bubble.yMax;
             if (isMoved && m_Bubble.IsVisible)
                 Say(m_Bubble.Title, m_Bubble.Text, layout.Bubble);
-            Listen(fight, layout.Bubble);
+            Listen(fight.Fight, layout.Bubble);
 
             bool isCharging = fight.ChargingCard != null;
             m_Clock.enabled = isCharging;
@@ -113,7 +113,7 @@ namespace Game.Runtime
 
         private void Say(string title, string text, Rect area) => m_Bubble.Show(new Vector2(area.xMin, area.yMax), area.yMax - 30, title, text);
 
-        private void ShowKnown(Fight fight, Rect area)
+        private void ShowKnown(ShownFight fight, Rect area)
         {
             var lines = new StringBuilder(Texts.Next);
             for (int i = 0; i < fight.KnownCount; i++)

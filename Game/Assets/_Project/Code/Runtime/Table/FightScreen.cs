@@ -35,6 +35,7 @@ namespace Game.Runtime
         private readonly HintView m_Hint;
         private readonly SpriteRenderer m_ResultPanel;
         private readonly TextMeshPro m_Result;
+        private ShownFight m_Shown;
         private TableLayout m_Layout;
         private float m_StageHeight;
         private SkillId? m_Aimed;
@@ -76,6 +77,7 @@ namespace Game.Runtime
         public void Begin(Fight fight)
         {
             Fight = fight;
+            m_Shown = new ShownFight(fight);
             IsDone = false;
             m_Aimed = null;
             m_ResultAge = m_Age = m_SinceTap = 0;
@@ -83,7 +85,7 @@ namespace Game.Runtime
             m_NewColumn = -1;
             LetGo();
             m_Layout = new TableLayout(m_StageHeight, fight.ColumnCount);
-            Refresh();
+            Draw();
         }
 
         /// <summary>The stage has another size.</summary>
@@ -94,14 +96,29 @@ namespace Game.Runtime
                 return;
             LetGo();
             m_Layout = new TableLayout(stageHeight, Fight.ColumnCount);
-            Refresh();
+            Draw();
         }
 
+        /// <summary>After a change of the fight that no command has made.</summary>
         public void Refresh()
         {
-            m_Table.Show(Fight, m_Layout, m_Aimed);
-            m_Enemy.Show(Fight, m_Layout);
-            m_Player.Show(Fight, m_Layout, m_Aimed);
+            m_Shown = new ShownFight(Fight);
+            Draw();
+        }
+
+        /// <summary>Shows what the last command did.</summary>
+        public void Play()
+        {
+            for (int i = 0; i < Fight.Events.Count; i++)
+                m_Shown.Apply(Fight.Events[i]);
+            Draw();
+        }
+
+        internal void Draw()
+        {
+            m_Table.Show(m_Shown, m_Layout, m_Aimed);
+            m_Enemy.Show(m_Shown, m_Layout);
+            m_Player.Show(m_Shown, m_Layout, m_Aimed);
             bool isOver = Fight.Outcome != Outcome.None;
             if (isOver && !m_ResultPanel.enabled)
                 m_Result.text = $"{Texts.Outcome(Fight.Run)}\n{Texts.GoOn}";
@@ -213,7 +230,7 @@ namespace Game.Runtime
             {
                 if (spot == Spot.Column && HasOpened(column))
                     m_NewColumn = column;
-                Refresh();
+                Play();
             }
             else if (spot == Spot.Column)
             {
@@ -221,7 +238,7 @@ namespace Game.Runtime
             }
             else if (spot == Spot.Spare)
             {
-                m_Table.Shake(Fight.Spare);
+                m_Table.Shake(m_Shown.Spare);
             }
         }
 
@@ -246,10 +263,10 @@ namespace Game.Runtime
                     m_Player.ShakeSkill(slot);
                 else if (Skills.Get(id).NeedsTarget)
                     m_Aimed = id;
-                else
-                    Fight.Cast(id);
+                else if (Fight.Cast(id))
+                    Play();
             }
-            Refresh();
+            Draw();
         }
 
         /// <summary>A tap beside the cards takes the skill back.</summary>
@@ -263,10 +280,11 @@ namespace Game.Runtime
             if (column >= 0)
             {
                 Fight.Cast(m_Aimed.Value, column);
+                Play();
                 m_NewColumn = column;
             }
             m_Aimed = null;
-            Refresh();
+            Draw();
         }
 
         /// <summary>Whether the last command has turned a card of this column over.</summary>

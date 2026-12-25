@@ -290,7 +290,7 @@ namespace Game.Tests
             m_Screen.Tick(.01f);
             Assert.That(m_Screen.Aimed, Is.Null);
             Assert.That(m_Screen.Hint.Bubble.IsVisible, Is.False);
-            Assert.That(m_Screen.Table.Views.Select(view => view.Card), Is.EquivalentTo(new[] { Fight.Current, Fight.Column(0)[0] }));
+            Assert.That(m_Screen.Table.Views.Select(view => view.Card.Id), Is.EquivalentTo(new[] { Fight.Current.Id, Fight.Column(0)[0].Id }));
             m_Screen.Release(Skill(SkillId.Headbutt));
             Assert.That(Fight.CardsLeft, Is.EqualTo(1));
         }
@@ -356,7 +356,7 @@ namespace Game.Tests
             Tap(Column(1));
             Assert.That(() =>
             {
-                m_Screen.Refresh();
+                m_Screen.Draw();
                 m_Screen.Tick(.016f);
             }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
         }

@@ -26,7 +26,7 @@ namespace Game.Runtime
         private readonly SpriteRenderer[] m_Targets = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Deck = new SpriteRenderer[2];
         private readonly NumberView m_SpareTurns;
-        private Fight m_Fight;
+        private ShownFight m_Fight;
 
         public TableView(Painter painter)
         {
@@ -47,7 +47,7 @@ namespace Game.Runtime
         internal IReadOnlyList<CardView> Views => m_Views;
 
         /// <param name="aimed">The skill that waits for a column.</param>
-        public void Show(Fight fight, in TableLayout layout, SkillId? aimed)
+        public void Show(ShownFight fight, in TableLayout layout, SkillId? aimed)
         {
             bool isNew = fight != m_Fight;
             m_Fight = fight;
@@ -70,7 +70,7 @@ namespace Game.Runtime
                 bool isLocked = m_Fronts[i] != null && fight.LockedFor(i) > 0;
                 m_Locks[i].enabled = isLocked;
                 m_LockTurns[i].Show(isLocked ? fight.LockedFor(i) : 0, isLocked);
-                m_Targets[i].enabled = aimed.HasValue && i < fight.ColumnCount && fight.CanTarget(aimed.Value, i);
+                m_Targets[i].enabled = aimed.HasValue && i < fight.ColumnCount && fight.Fight.CanTarget(aimed.Value, i);
             }
             Rect deck = layout.Deck;
             ShowInHand(fight.Current, layout.Current, Order.Hand, isNew ? layout.Current : deck);

@@ -100,12 +100,20 @@ namespace Game.Core
 
         private void CountDownBansAndLocks()
         {
-            if (SkillBan > 0 && --SkillBan == 0)
-                Add(new FightEvent(FightEventKind.SkillsAllowed));
+            if (SkillBan > 0)
+            {
+                SkillBan--;
+                Add(new FightEvent(SkillBan > 0 ? FightEventKind.BanTicked : FightEventKind.SkillsAllowed, after: SkillBan));
+            }
             for (int i = 0; i < m_Locks.Length; i++)
             {
-                if (m_Locks[i] > 0 && --m_Locks[i] == 0)
+                if (m_Locks[i] == 0)
+                    continue;
+                m_Locks[i]--;
+                if (m_Locks[i] == 0)
                     Unlock(i);
+                else
+                    Add(new FightEvent(FightEventKind.LockTicked, i, after: m_Locks[i]));
             }
         }
 
@@ -129,7 +137,7 @@ namespace Game.Core
                 return;
             }
             card = NextEnemyCard();
-            Add(new FightEvent(FightEventKind.EnemyPlayed, amount: NextHitBonus, enemyCard: card));
+            Add(new FightEvent(FightEventKind.EnemyPlayed, amount: NextHitBonus, after: m_Known, enemyCard: card));
             int wait = WaitOf(card);
             if (wait == 0)
             {
