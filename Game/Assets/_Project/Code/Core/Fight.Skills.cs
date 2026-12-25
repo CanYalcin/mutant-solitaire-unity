@@ -12,7 +12,7 @@ namespace Game.Core
 
         /// <summary>The element is no skill: it costs no energy and a skill ban does not stop it.</summary>
         public bool CanUseElement =>
-            Outcome == Outcome.None && Charges > 0 && (Run.Element == Element.Poison || HasUnlockedCard());
+            Outcome == Outcome.None && Charges > 0;
 
         /// <summary>Spends all charges at once. More charges do more.</summary>
         public bool UseElement()
@@ -46,7 +46,7 @@ namespace Game.Core
             return false;
         }
 
-        public bool CanTarget(SkillId id, int column) => HasCard(column) && m_Columns[column].Count >= Skills.Get(id).TargetCards;
+        public bool CanTarget(SkillId id, int column) => HasCard(column) && (m_Locks[column] == 0 || Skills.Get(id).ReachesLocked) && m_Columns[column].Count >= Skills.Get(id).TargetCards;
 
         public bool Cast(SkillId id, int column = -1)
         {
@@ -60,16 +60,17 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>Does nothing without a card there, so that an effect can be larger than the board.</summary>
+        /// <summary>Does nothing without a card there or with a lock on it, so that an effect can be larger than the board.</summary>
         internal void Destroy(int column)
         {
-            if (!HasCard(column))
+            if (!HasCard(column) || m_Locks[column] > 0)
                 return;
             List<Card> cards = m_Columns[column];
             Card card = cards[^1];
             cards.RemoveAt(cards.Count - 1);
             Add(new FightEvent(FightEventKind.CardDestroyed, column, card.Id, card.Type, after: card.Rank));
             OpenFront(column);
+            UseKey(card);
             CheckWin();
         }
 
@@ -77,12 +78,7 @@ namespace Game.Core
         {
             for (int k = 0; k < times && Outcome == Outcome.None; k++)
             {
-                m_Picks.Clear();
-                for (int i = 0; i < m_Columns.Length; i++)
-                {
-                    if (HasCard(i))
-                        m_Picks.Add(i);
-                }
+                PickUnlocked();
                 Destroy(m_Picks[Run.Random.Next(m_Picks.Count)]);
             }
         }
@@ -116,19 +112,15 @@ namespace Game.Core
             }
         }
 
-        internal bool HasUnlockedCard()
-        {
-            PickUnlocked();
-            return m_Picks.Count > 0;
-        }
-
+        /// <summary>The longest that is not locked.</summary>
         internal int LongestColumn()
         {
-            int longest = 0;
-            for (int i = 1; i < m_Columns.Length; i++)
+            PickUnlocked();
+            int longest = m_Picks[0];
+            foreach (int column in m_Picks)
             {
-                if (m_Columns[i].Count > m_Columns[longest].Count)
-                    longest = i;
+                if (m_Columns[column].Count > m_Columns[longest].Count)
+                    longest = column;
             }
             return longest;
         }
@@ -142,6 +134,11 @@ namespace Game.Core
             card.IsOpen = false;
             Add(new FightEvent(FightEventKind.CardMovedBack, column, card.Id, card.Type, after: card.Rank));
             OpenFront(column);
+            for (int i = 0; i < m_Keys.Length; i++)
+            {
+                if (m_Keys[i] == card)
+                    PlaceKey(i, column);
+            }
         }
 
         internal bool HasClosedSecondCard()
@@ -204,7 +201,7 @@ namespace Game.Core
             Current = NextOfClassDeck();
             Current.IsOpen = true;
             PickUnlocked();
-            if (mustFit && m_Picks.Count > 0)
+            if (mustFit)
                 Current.Rank = Ranks.Near(m_Columns[m_Picks[Run.Random.Next(m_Picks.Count)]][^1].Rank, Run.Random);
             Add(new FightEvent(FightEventKind.CardDrawn, id: Current.Id, type: Current.Type, after: Current.Rank));
         }

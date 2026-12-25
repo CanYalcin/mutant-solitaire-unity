@@ -32,6 +32,8 @@ namespace Game.Core
 
         public Run(HeroClass hero, Element element, uint seed)
         {
+            if (element == Element.None)
+                throw new ArgumentException("A hero needs an element.", nameof(element));
             Hero = hero;
             Element = element;
             Random = new GameRandom(seed);
@@ -52,7 +54,7 @@ namespace Game.Core
         public int Gold { get; internal set; } = k_StartGold;
 
         /// <summary>The enemy that is fought or was fought last, from 0.</summary>
-        public int FightIndex { get; private set; }
+        public int FightIndex { get; internal set; }
 
         public bool IsFighting => m_Fight?.Outcome == Outcome.None;
         public bool IsWon => m_Fight?.Outcome == Outcome.Won && FightIndex == Enemies.All.Count - 1;
@@ -90,7 +92,7 @@ namespace Game.Core
             return m_Fight = new Fight(this, Enemies.All[FightIndex]);
         }
 
-        /// <summary>The same shop until the next fight, so leaving and coming back is no free reroll.</summary>
+        /// <summary>The same shop until the next fight, so leaving and coming back does not change what it offers.</summary>
         public Shop OpenShop() => m_Shop ??= new Shop(this);
 
         /// <summary>Moves a skill between the slots and the bag. Not during a fight and not into a full row.</summary>

@@ -8,15 +8,15 @@ namespace Game.Tests
 {
     public class BalanceTests
     {
-        // measured with the prototype of the rules; a planned change of the balance changes them too
-        [TestCase(HeroClass.Warrior, Element.Poison, true, 22)]
-        [TestCase(HeroClass.Warrior, Element.Electricity, true, 54)]
-        [TestCase(HeroClass.Rogue, Element.Poison, true, 72)]
+        // measured over 8000 runs; a planned change of the rules changes them too
+        [TestCase(HeroClass.Warrior, Element.Poison, true, 23)]
+        [TestCase(HeroClass.Warrior, Element.Electricity, true, 56)]
+        [TestCase(HeroClass.Rogue, Element.Poison, true, 77)]
         [TestCase(HeroClass.Rogue, Element.Electricity, true, 98)]
-        [TestCase(HeroClass.Warrior, Element.Poison, false, 5)]
-        [TestCase(HeroClass.Warrior, Element.Electricity, false, 17)]
-        [TestCase(HeroClass.Rogue, Element.Poison, false, 52)]
-        [TestCase(HeroClass.Rogue, Element.Electricity, false, 79)]
+        [TestCase(HeroClass.Warrior, Element.Poison, false, 6)]
+        [TestCase(HeroClass.Warrior, Element.Electricity, false, 18)]
+        [TestCase(HeroClass.Rogue, Element.Poison, false, 58)]
+        [TestCase(HeroClass.Rogue, Element.Electricity, false, 82)]
         public void WinRatesStayWhereTheyWereMeasured(HeroClass hero, Element element, bool isCareful, double percent) =>
             Assert.That(BalanceReport.Play(hero, element, isCareful, 2000, 1).WinRate * 100, Is.EqualTo(percent).Within(3));
 
@@ -100,7 +100,7 @@ namespace Game.Tests
         private static string State(Fight fight) =>
             $"{Boards.Show(fight)}, {fight.Current.Id} {fight.Spare?.Id} {fight.SpareTurns}, health {fight.Health} {fight.Armor}, " +
             $"energy {fight.Energy(CardType.Sword)} {fight.Energy(CardType.Staff)} {fight.Energy(CardType.Heart)} {fight.Energy(CardType.Mask)}, " +
-            $"chain {fight.Chain} {fight.Charges} {fight.NextFitsAnything}, enemy {fight.ChargeTurns} {fight.NextHitBonus} {fight.SkillBan} {fight.IsGuarded} {fight.KnownCards.Count}, gold {fight.Run.Gold}";
+            $"chain {fight.Chain} {fight.Charges} {fight.NextFitsAnything}, enemy {fight.ChargeTurns} {fight.NextHitBonus} {fight.SkillBan} {fight.IsGuarded} {fight.KnownCount}, gold {fight.Run.Gold}";
 
         // plain ifs, because this runs after every command of thousands of fights
         private static void Check(Fight fight)
@@ -116,11 +116,19 @@ namespace Game.Tests
                 if (fight.Energy((CardType)type) < 0)
                     Assert.Fail($"negative {(CardType)type} energy");
             }
+            bool isFree = fight.Outcome != Outcome.None;
+            int locks = 0;
             for (int i = 0; i < fight.ColumnCount; i++)
             {
+                isFree |= fight.Column(i).Count > 0 && fight.LockedFor(i) == 0;
+                locks += fight.LockedFor(i) > 0 ? 1 : 0;
+                if (fight.LockedFor(i) > 0 != (fight.KeyOf(i) != null))
+                    Assert.Fail($"column {i}: locked for {fight.LockedFor(i)}, key {fight.KeyOf(i)?.Id}");
                 if (fight.Column(i).Count > Fight.MaxColumnLength || fight.Column(i).Count > 0 && !fight.Column(i)[^1].IsOpen || fight.LockedFor(i) < 0)
                     Assert.Fail($"column {i}: {fight.Column(i).Count} cards, locked for {fight.LockedFor(i)}");
             }
+            if (!isFree || locks > 1)
+                Assert.Fail($"{locks} locks, a free column: {isFree}");
         }
     }
 }

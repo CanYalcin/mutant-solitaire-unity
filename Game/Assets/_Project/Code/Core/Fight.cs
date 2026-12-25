@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Game.Core
 {
@@ -42,6 +41,7 @@ namespace Game.Core
             Enemy = enemy;
             m_Columns = columns;
             m_Locks = new int[columns.Length];
+            m_Keys = new Card[columns.Length];
             if (current == null)
                 Deal();
             Current = current ?? NextOfClassDeck();
@@ -88,7 +88,17 @@ namespace Game.Core
         public bool NextFitsAnything { get; private set; }
 
         public int ColumnCount => m_Columns.Length;
-        public int CardsLeft => m_Columns.Sum(column => column.Count);
+
+        public int CardsLeft
+        {
+            get
+            {
+                int count = 0;
+                foreach (List<Card> column in m_Columns)
+                    count += column.Count;
+                return count;
+            }
+        }
 
         /// <summary>What the last command did, in order. The next command reuses the list.</summary>
         public IReadOnlyList<FightEvent> Events => m_Events;
@@ -117,6 +127,7 @@ namespace Game.Core
             Add(new FightEvent(FightEventKind.CardTaken, column, Current.Id, Current.Type, after: Current.Rank));
             GainEnergy(Current.Type, 1);
             OpenFront(column);
+            UseKey(Current);
             if (Chain % CardsPerCharge == 0 && Charges < MaxCharges)
             {
                 Charges++;

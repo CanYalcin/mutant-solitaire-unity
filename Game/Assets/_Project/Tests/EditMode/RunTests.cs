@@ -26,6 +26,9 @@ namespace Game.Tests
         }
 
         [Test]
+        public void AHeroNeedsAnElement() => Assert.Throws<ArgumentException>(() => new Run(HeroClass.Warrior, Element.None, 1));
+
+        [Test]
         public void TheFiveEnemiesComeInOrderAndTheFifthWinEndsTheRun()
         {
             Run run = NewRun();

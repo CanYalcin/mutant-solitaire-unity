@@ -40,7 +40,7 @@ namespace Game.Core
     public sealed class SkillDefinition
     {
         internal SkillDefinition(SkillId id, SkillKind kind, CardType type, int cost, Action<Fight, int, int> effect,
-            Element element = Element.None, int amount = 0, int matchedAmount = 0, int targetCards = 0, Func<Fight, bool> isUseful = null)
+            Element element = Element.None, int amount = 0, int matchedAmount = 0, int targetCards = 0, bool reachesLocked = false, Func<Fight, bool> isUseful = null)
         {
             Id = id;
             Kind = kind;
@@ -51,6 +51,7 @@ namespace Game.Core
             Amount = amount;
             MatchedAmount = matchedAmount;
             TargetCards = targetCards;
+            ReachesLocked = reachesLocked;
             IsUseful = isUseful;
         }
 
@@ -72,6 +73,9 @@ namespace Game.Core
         /// <summary>So many cards the picked column must have.</summary>
         internal int TargetCards { get; }
 
+        /// <summary>For skills that take no card away.</summary>
+        internal bool ReachesLocked { get; }
+
         /// <summary>Gets the amount and the picked column.</summary>
         internal Action<Fight, int, int> Effect { get; }
 
@@ -81,7 +85,8 @@ namespace Game.Core
 
     public static class Skills
     {
-        private const int k_FreeHeal = 2; // the part of Detox Tea that never grows
+        /// <summary>The part of Detox Tea that never grows.</summary>
+        public const int FreeHeal = 2;
 
         public static IReadOnlyList<SkillDefinition> All { get; } = new[]
         {
@@ -96,7 +101,7 @@ namespace Game.Core
                 effect: (fight, amount, column) => fight.ChangeAllNumbers()),
             new SkillDefinition(SkillId.Plaster, SkillKind.Basic, CardType.Heart, 2, amount: 3, isUseful: fight => fight.Health < Fight.MaxHealth,
                 effect: (fight, amount, column) => fight.Heal(amount)),
-            new SkillDefinition(SkillId.BackDoor, SkillKind.Basic, CardType.Mask, 2, targetCards: 2,
+            new SkillDefinition(SkillId.BackDoor, SkillKind.Basic, CardType.Mask, 2, targetCards: 2, reachesLocked: true,
                 effect: (fight, amount, column) => fight.MoveToBack(column)),
 
             new SkillDefinition(SkillId.ThrownSlipper, SkillKind.Shop, CardType.Sword, 3, amount: 1, targetCards: 1,
@@ -118,7 +123,7 @@ namespace Game.Core
                     fight.MakeColumnFollow(column, amount);
                 }),
 
-            new SkillDefinition(SkillId.CoffeeFortune, SkillKind.Shop, CardType.Staff, 2, amount: 3, isUseful: fight => fight.KnownCards.Count < 3,
+            new SkillDefinition(SkillId.CoffeeFortune, SkillKind.Shop, CardType.Staff, 2, amount: 3, isUseful: fight => fight.KnownCount < 3,
                 effect: (fight, amount, column) => fight.ShowFuture(amount)),
             new SkillDefinition(SkillId.UncoveredSneeze, SkillKind.Shop, CardType.Staff, 4, element: Element.Poison, amount: 0, matchedAmount: 1, targetCards: 1,
                 effect: (fight, amount, column) =>
@@ -128,7 +133,7 @@ namespace Game.Core
                     fight.Destroy(column + 1);
                     fight.DestroyRandom(amount);
                 }),
-            new SkillDefinition(SkillId.ForkInTheSocket, SkillKind.Shop, CardType.Staff, 3, element: Element.Electricity, amount: 1, matchedAmount: 2, isUseful: fight => fight.HasUnlockedCard(),
+            new SkillDefinition(SkillId.ForkInTheSocket, SkillKind.Shop, CardType.Staff, 3, element: Element.Electricity, amount: 1, matchedAmount: 2,
                 effect: (fight, amount, column) => fight.MakeCardsFollow(amount)),
 
             new SkillDefinition(SkillId.Vaccine, SkillKind.Shop, CardType.Heart, 3, amount: 3,
@@ -140,7 +145,7 @@ namespace Game.Core
             new SkillDefinition(SkillId.DetoxTea, SkillKind.Shop, CardType.Heart, 3, element: Element.Poison, amount: 1, matchedAmount: 2,
                 effect: (fight, amount, column) =>
                 {
-                    fight.Heal(k_FreeHeal);
+                    fight.Heal(FreeHeal);
                     fight.DestroyRandom(amount);
                 }),
             new SkillDefinition(SkillId.JumpStart, SkillKind.Shop, CardType.Heart, 3, element: Element.Electricity, amount: 1, matchedAmount: 2,

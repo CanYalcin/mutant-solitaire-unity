@@ -2,6 +2,7 @@ using System.Linq;
 using Game.Runtime;
 using Game.Runtime.UI;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,6 +20,22 @@ namespace Game.Tests
                 Assert.That(Count<GameRoot>(scene), Is.EqualTo(1), "game root");
                 Assert.That(Count<Camera>(scene), Is.EqualTo(1), "camera");
                 Assert.That(Count<SafeAreaFitter>(scene), Is.EqualTo(1), "safe area");
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
+        public void TheGameRootHasEverythingItNeeds()
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Game.unity");
+            try
+            {
+                using var game = new SerializedObject(scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<GameRoot>(true)).First(found => found != null));
+                foreach (string name in new[] { "m_Camera", "m_Art", "m_BoldFont", "m_NormalFont" })
+                    Assert.That(game.FindProperty(name).objectReferenceValue != null, name);
             }
             finally
             {

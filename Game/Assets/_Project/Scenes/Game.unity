@@ -362,6 +362,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08da10ac538c83642a2a3fd9c4617420, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Runtime.GameRoot
+  m_Camera: {fileID: 161408860}
+  m_Art: {fileID: 11400000, guid: 5b0227e72dc25da43a6363ff65281a49, type: 2}
+  m_BoldFont: {fileID: 11400000, guid: 245df68de92f5504ab95a6595570e1b7, type: 2}
+  m_NormalFont: {fileID: 11400000, guid: 1162284250eef2f459f85fbb2fa03369, type: 2}
 --- !u!4 &926886690
 Transform:
   m_ObjectHideFlags: 0

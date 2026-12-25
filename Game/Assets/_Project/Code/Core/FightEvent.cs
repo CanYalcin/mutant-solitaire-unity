@@ -38,6 +38,7 @@ namespace Game.Core
         SkillsBanned,
         SkillsAllowed,
         ColumnLocked,
+        KeyPlaced,
         ColumnUnlocked,
         FightWon,
         FightLost
@@ -67,6 +68,8 @@ namespace Game.Core
         public int Id { get; }
 
         public CardType Type { get; }
+
+        /// <summary>For a card of the enemy the bonus its hit has now, for a key the column it opens.</summary>
         public int Amount { get; }
 
         /// <summary>The old rank of a card, or the old total of health, armor, energy or gold.</summary>

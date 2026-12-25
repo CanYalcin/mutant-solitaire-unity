@@ -1,0 +1,87 @@
+using Game.Core;
+using UnityEngine;
+
+namespace Game.Runtime
+{
+    /// <summary>Every picture of the fight by what it shows. Filled by the menu Game/Collect Art.</summary>
+    public sealed class ArtSet : ScriptableObject
+    {
+        public const int Moods = 3;
+
+        [Header("By type and rank")]
+        [SerializeField] private Sprite[] m_Cards;
+        [Header("By type")]
+        [SerializeField] private Sprite[] m_Symbols;
+        [SerializeField] private Sprite[] m_WhiteSymbols;
+        [SerializeField] private Sprite[] m_SkillFrames;
+        [Header("By id")]
+        [SerializeField] private Sprite[] m_Skills;
+        [SerializeField] private Sprite[] m_Enemies;
+        [SerializeField] private Sprite[] m_Elements;
+        [SerializeField] private Sprite[] m_ElementsOff;
+        [Header("By hero class")]
+        [SerializeField] private Sprite[] m_HeroBacks;
+        [Header("Single")]
+        [SerializeField] private Sprite m_EnemyBack;
+        [SerializeField] private Sprite m_Target;
+        [SerializeField] private Sprite m_Lock;
+        [SerializeField] private Sprite m_Key;
+        [SerializeField] private Sprite m_SkillEmpty;
+        [SerializeField] private Sprite m_Heart;
+        [SerializeField] private Sprite m_Shield;
+        [SerializeField] private Sprite m_Clock;
+        [SerializeField] private Sprite m_Pill;
+        [SerializeField] private Sprite m_Bubble;
+        [SerializeField] private Sprite m_BubbleTail;
+        [SerializeField] private Sprite m_ElementRing;
+        [SerializeField] private Sprite m_ElementQuarter;
+        [SerializeField] private Sprite m_Badge;
+        [SerializeField] private Sprite m_Background;
+        [SerializeField] private Material m_PictureMaterial;
+
+        public Sprite EnemyBack => m_EnemyBack;
+
+        /// <summary>The frame around a card that a skill can pick.</summary>
+        public Sprite Target => m_Target;
+
+        public Sprite Lock => m_Lock;
+        public Sprite Key => m_Key;
+        public Sprite SkillEmpty => m_SkillEmpty;
+        public Sprite Heart => m_Heart;
+        public Sprite Shield => m_Shield;
+        public Sprite Clock => m_Clock;
+        public Sprite Pill => m_Pill;
+        public Sprite Bubble => m_Bubble;
+
+        /// <summary>Points to the left.</summary>
+        public Sprite BubbleTail => m_BubbleTail;
+
+        public Sprite ElementRing => m_ElementRing;
+
+        /// <summary>The upper right part of the ring.</summary>
+        public Sprite ElementQuarter => m_ElementQuarter;
+
+        public Sprite Badge => m_Badge;
+        public Sprite Background => m_Background;
+
+        /// <summary>Unlit and without the SRP Batcher, so Unity joins all pictures into a few draw calls.</summary>
+        public Material PictureMaterial => m_PictureMaterial;
+
+        public Sprite Face(CardType type, int rank) => m_Cards[(int)type * Ranks.Count + rank];
+
+        public Sprite Symbol(CardType type) => m_Symbols[(int)type];
+
+        public Sprite WhiteSymbol(CardType type) => m_WhiteSymbols[(int)type];
+
+        public Sprite SkillFrame(CardType type) => m_SkillFrames[(int)type];
+
+        public Sprite Skill(SkillId id) => m_Skills[(int)id];
+
+        /// <summary>Mood 0 is normal, 1 laughs, 2 cries.</summary>
+        public Sprite Enemy(EnemyId id, int mood) => m_Enemies[(int)id * Moods + mood];
+
+        public Sprite Element(Element element, bool isCharged) => (isCharged ? m_Elements : m_ElementsOff)[(int)element - 1];
+
+        public Sprite HeroBack(HeroClass hero) => m_HeroBacks[(int)hero];
+    }
+}

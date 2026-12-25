@@ -5,11 +5,13 @@ namespace Game.Core
 {
     public sealed partial class Fight
     {
+        /// <summary>A longer chain wakes <see cref="EnemyEffect.DamageAfterLongChain"/>.</summary>
+        public const int LongChain = 5;
         private const int k_StrongHit = 4;
-        private const int k_LongChain = 5;
 
         private readonly List<EnemyCard> m_EnemyDeck = new List<EnemyCard>();
         private readonly int[] m_Locks;
+        private readonly Card[] m_Keys; // by the column they open
         private int m_Known;
         private int m_SkippedTurns;
 
@@ -29,21 +31,50 @@ namespace Game.Core
         /// <summary>The next card of the enemy that does no damage has no effect.</summary>
         public bool IsGuarded { get; private set; }
 
-        /// <summary>The next cards of the enemy, as far as the player has seen them.</summary>
-        public IReadOnlyList<EnemyCard> KnownCards => m_EnemyDeck.GetRange(0, m_Known);
+        /// <summary>So many of the enemy's next cards the player has seen.</summary>
+        public int KnownCount => m_Known;
 
-        /// <summary>Draws until the column can be used again.</summary>
+        /// <summary>Draws until the lock opens by itself. Until then no card leaves the column, everything else still reaches it.</summary>
         public int LockedFor(int column) => m_Locks[column];
+
+        /// <summary>The front card that opens the locked column when it is taken or destroyed.</summary>
+        public Card KeyOf(int column) => m_Keys[column];
+
+        public EnemyCard KnownCard(int index) => index < m_Known ? m_EnemyDeck[index] : throw new ArgumentOutOfRangeException(nameof(index));
 
         /// <summary>The whole deck is played before it is shuffled again.</summary>
         internal EnemyCard NextEnemyCard()
         {
             FillEnemyDeck(1);
+            if (HasLock)
+                PutLocksBack();
             EnemyCard next = m_EnemyDeck[0];
             m_EnemyDeck.RemoveAt(0);
             m_Known = Math.Max(0, m_Known - 1);
             return next;
         }
+
+        /// <summary>Two locks with two keys would be hard to read, so a second lock waits at a random place behind the next card and the known ones.</summary>
+        private void PutLocksBack()
+        {
+            int locks = LocksOnTop();
+            if (locks < 0)
+            {
+                FillEnemyDeck(m_EnemyDeck.Count + 1);
+                locks = LocksOnTop();
+            }
+            for (; locks > 0; locks--)
+            {
+                EnemyCard card = m_EnemyDeck[0];
+                m_EnemyDeck.RemoveAt(0);
+                m_Known = Math.Max(0, m_Known - 1);
+                int first = Math.Max(locks, m_Known);
+                m_EnemyDeck.Insert(first + Run.Random.Next(m_EnemyDeck.Count - first + 1), card);
+            }
+        }
+
+        /// <summary>-1 when there is no other card.</summary>
+        private int LocksOnTop() => m_EnemyDeck.FindIndex(card => card.Effect != EnemyEffect.LockColumn);
 
         internal void GainArmor(int amount)
         {
@@ -74,7 +105,7 @@ namespace Game.Core
             for (int i = 0; i < m_Locks.Length; i++)
             {
                 if (m_Locks[i] > 0 && --m_Locks[i] == 0)
-                    Add(new FightEvent(FightEventKind.ColumnUnlocked, i));
+                    Unlock(i);
             }
         }
 
@@ -90,7 +121,7 @@ namespace Game.Core
             if (card != null)
             {
                 ChargeTurns--;
-                Add(new FightEvent(ChargeTurns > 0 ? FightEventKind.ChargeTicked : FightEventKind.ChargeReleased, before: ChargeTurns + 1, after: ChargeTurns, enemyCard: card));
+                Add(new FightEvent(ChargeTurns > 0 ? FightEventKind.ChargeTicked : FightEventKind.ChargeReleased, amount: NextHitBonus, before: ChargeTurns + 1, after: ChargeTurns, enemyCard: card));
                 if (ChargeTurns > 0)
                     return;
                 ChargingCard = null;
@@ -98,7 +129,7 @@ namespace Game.Core
                 return;
             }
             card = NextEnemyCard();
-            Add(new FightEvent(FightEventKind.EnemyPlayed, enemyCard: card));
+            Add(new FightEvent(FightEventKind.EnemyPlayed, amount: NextHitBonus, enemyCard: card));
             int wait = WaitOf(card);
             if (wait == 0)
             {
@@ -107,7 +138,7 @@ namespace Game.Core
             }
             ChargingCard = card;
             ChargeTurns = wait;
-            Add(new FightEvent(FightEventKind.ChargeStarted, after: wait, enemyCard: card));
+            Add(new FightEvent(FightEventKind.ChargeStarted, amount: NextHitBonus, after: wait, enemyCard: card));
         }
 
         /// <summary>A strong hit is never a surprise, also when a bonus made it strong.</summary>
@@ -127,7 +158,7 @@ namespace Game.Core
                 case EnemyEffect.Damage:
                     Hurt(card);
                     break;
-                case EnemyEffect.DamageAfterLongChain when LastChain > k_LongChain:
+                case EnemyEffect.DamageAfterLongChain when LastChain > LongChain:
                     Hurt(card);
                     break;
                 case EnemyEffect.GoldOrDamage when Run.Gold < card.Amount:
@@ -234,17 +265,46 @@ namespace Game.Core
             }
         }
 
+        private bool HasLock => Array.Exists(m_Locks, draws => draws > 0);
+
+        /// <summary>One lock at a time, and not without another column for the key. So there is always a column that is not locked.</summary>
         private void LockColumn(int draws)
         {
             PickUnlocked();
-            if (m_Picks.Count == 0)
+            if (HasLock || m_Picks.Count < 2)
             {
                 Add(new FightEvent(FightEventKind.NothingHappened));
                 return;
             }
-            int column = m_Picks[Run.Random.Next(m_Picks.Count)];
+            Run.Random.Shuffle(m_Picks);
+            int column = m_Picks[0];
             m_Locks[column] = draws;
             Add(new FightEvent(FightEventKind.ColumnLocked, column, after: draws));
+            PlaceKey(column, m_Picks[1]);
+        }
+
+        private void PlaceKey(int locked, int column)
+        {
+            Card card = m_Columns[column][^1];
+            m_Keys[locked] = card;
+            Add(new FightEvent(FightEventKind.KeyPlaced, column, card.Id, amount: locked));
+        }
+
+        private void Unlock(int column)
+        {
+            m_Locks[column] = 0;
+            m_Keys[column] = null;
+            Add(new FightEvent(FightEventKind.ColumnUnlocked, column));
+        }
+
+        /// <summary>For a card that has just left the board.</summary>
+        private void UseKey(Card card)
+        {
+            for (int i = 0; i < m_Keys.Length; i++)
+            {
+                if (m_Keys[i] == card)
+                    Unlock(i);
+            }
         }
 
         internal void ChangeAllNumbers()

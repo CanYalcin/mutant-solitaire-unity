@@ -32,7 +32,7 @@ namespace Game.Tests
         [Test]
         public void AnEnemyThatFindsNothingToLockOrFillSaysSo()
         {
-            Fight locked = Boards.Fight("9M", "5S", enemy: Boards.Enemy(new EnemyCard("Lock", EnemyEffect.LockColumn, amount: 9)));
+            Fight locked = Boards.Fight("9M | 9M", "5S", enemy: Boards.Enemy(new EnemyCard("Lock", EnemyEffect.LockColumn, amount: 9)));
             locked.Draw();
             locked.Draw();
             Assert.That(Happened(locked, FightEventKind.NothingHappened), Is.True);
@@ -82,7 +82,9 @@ namespace Game.Tests
             while (fight.ChargingCard == null)
                 fight.Draw();
             int health = fight.Health, bonus = fight.NextHitBonus;
+            Assert.That((Last(fight, FightEventKind.EnemyPlayed).Amount, Last(fight, FightEventKind.ChargeStarted).Amount), Is.EqualTo((bonus, bonus)));
             fight.Draw();
+            Assert.That(Last(fight, FightEventKind.ChargeReleased).Amount, Is.EqualTo(bonus));
             Assert.That(health - fight.Health, Is.EqualTo(2 + bonus));
             Assert.That(fight.NextHitBonus, Is.Zero);
         }
@@ -175,13 +177,14 @@ namespace Game.Tests
         [Test]
         public void ALockedColumnCannotBeTakenForTwoDraws()
         {
-            Fight fight = Boards.Fight("6M", "5S", HeroClass.Rogue, enemy: Boards.Enemy(new EnemyCard("Son", EnemyEffect.LockColumn, amount: 2)));
+            Fight fight = Boards.Fight("6M | 6M", "5S", HeroClass.Rogue, enemy: Boards.Enemy(new EnemyCard("Son", EnemyEffect.LockColumn, amount: 2)));
             fight.Draw();
-            Assert.That(fight.LockedFor(0), Is.EqualTo(2));
+            int locked = fight.LockedFor(0) > 0 ? 0 : 1;
+            Assert.That(fight.LockedFor(locked), Is.EqualTo(2));
             fight.Current.Rank = 4;
-            Assert.That(fight.Take(0), Is.False);
+            Assert.That((fight.CanTake(1 - locked), fight.Take(locked)), Is.EqualTo((true, false)));
             fight.Draw();
-            Assert.That(fight.LockedFor(0), Is.EqualTo(1), "the only column is locked already");
+            Assert.That(fight.LockedFor(locked), Is.EqualTo(1));
             fight.Draw();
             Assert.That(Happened(fight, FightEventKind.ColumnUnlocked), Is.True);
         }

@@ -9,7 +9,6 @@ namespace Game.Core
     {
         public const int SkillPrice = 8;
         public const int ItemPrice = 6;
-        public const int RerollPrice = 2;
         private const int k_ItemCount = 4;
 
         private readonly Run m_Run;
@@ -45,18 +44,6 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>Offers new things for gold. False also when nothing is left to offer.</summary>
-        public bool Reroll()
-        {
-            if (!CanPay(RerollPrice))
-                return false;
-            Stock();
-            if (m_Skills.Count + m_Items.Count == 0)
-                return false;
-            m_Run.Gold -= RerollPrice;
-            return true;
-        }
-
         private bool CanPay(int price) => m_Run.Gold >= price && !m_Run.IsFighting;
 
         private void Stock()
@@ -68,10 +55,8 @@ namespace Game.Core
             SkillDefinition matching = free.Find(skill => skill.Element == m_Run.Element);
             if (matching != null && !offer.Exists(skill => skill.Element == m_Run.Element))
                 offer[offer.FindIndex(skill => skill.Type == matching.Type)] = matching;
-            m_Skills.Clear();
             m_Skills.AddRange(offer.OrderBy(skill => skill.Type).Select(skill => skill.Id));
 
-            m_Items.Clear();
             m_Items.AddRange(((ItemId[])Enum.GetValues(typeof(ItemId))).Where(item => !m_Run.Owns(item)));
             m_Run.Random.Shuffle(m_Items);
             if (m_Items.Count > k_ItemCount)

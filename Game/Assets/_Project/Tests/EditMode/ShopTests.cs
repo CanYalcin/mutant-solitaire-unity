@@ -36,7 +36,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void LeavingAndComingBackIsNoFreeReroll()
+        public void LeavingAndComingBackChangesNothing()
         {
             Run run = RunWith(8);
             Shop shop = run.OpenShop();
@@ -65,8 +65,6 @@ namespace Game.Tests
                 run.Add(item);
             Shop shop = run.OpenShop();
             Assert.That((shop.Skills.Count, shop.Items.Count), Is.EqualTo((0, 0)));
-            Assert.That(shop.Reroll(), Is.False, "gold for nothing");
-            Assert.That(run.Gold, Is.EqualTo(10));
         }
 
         [Test]
@@ -83,15 +81,15 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ItemsCostSixAndRerollingTwo()
+        public void ItemsCostSix()
         {
-            Run run = RunWith(8);
+            Run run = RunWith(6);
             Shop shop = run.OpenShop();
             ItemId item = shop.Items[0];
-            Assert.That(shop.Buy(item) && shop.Reroll(), Is.True);
+            Assert.That(shop.Buy(item), Is.True);
             Assert.That(run.Gold, Is.Zero);
             Assert.That(run.Items, Is.EqualTo(new[] { item }));
-            Assert.That(shop.Items, Has.Count.EqualTo(4).And.No.Member(item));
+            Assert.That(shop.Items, Has.Count.EqualTo(3).And.No.Member(item));
         }
 
         [Test]
@@ -100,7 +98,7 @@ namespace Game.Tests
             Run run = RunWith(1);
             Shop shop = run.OpenShop();
             SkillId[] skills = shop.Skills.ToArray();
-            Assert.That(shop.Buy(skills[0]) || shop.Buy(shop.Items[0]) || shop.Reroll(), Is.False);
+            Assert.That(shop.Buy(skills[0]) || shop.Buy(shop.Items[0]), Is.False);
             Assert.That(run.Gold, Is.EqualTo(1));
             Assert.That(shop.Skills, Is.EqualTo(skills));
         }
@@ -111,7 +109,7 @@ namespace Game.Tests
             Run run = RunWith(100);
             Shop shop = run.OpenShop();
             run.StartFight();
-            Assert.That(shop.Buy(shop.Skills[0]) || shop.Buy(shop.Items[0]) || shop.Reroll(), Is.False);
+            Assert.That(shop.Buy(shop.Skills[0]) || shop.Buy(shop.Items[0]), Is.False);
         }
 
         [Test]
