@@ -88,7 +88,7 @@ namespace Game.Tests
             Assert.That(used, Has.Count.EqualTo(Skills.All.Count));
         }
 
-        private static bool Command(Fight fight, SkillId skill, int column, int choice) => choice switch
+        internal static bool Command(Fight fight, SkillId skill, int column, int choice) => choice switch
         {
             0 => fight.Draw(),
             1 => fight.SwapSpare(),

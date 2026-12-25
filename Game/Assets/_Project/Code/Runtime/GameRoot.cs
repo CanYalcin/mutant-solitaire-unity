@@ -25,6 +25,16 @@ namespace Game.Runtime
         /// <summary>For the developer panel, which lies over the table.</summary>
         public bool IsInputOff { get; set; }
 
+        /// <summary>The last command is still being shown.</summary>
+        public bool IsBusy => m_Table.IsBusy;
+
+        /// <summary>How fast everything is shown, 1 is normal.</summary>
+        public float Speed
+        {
+            get => m_Table.Director.Speed;
+            set => m_Table.Director.Speed = value;
+        }
+
         private void Awake()
         {
             FrameRate.Apply();
@@ -58,8 +68,11 @@ namespace Game.Runtime
             m_Table.Begin(run.StartFight());
         }
 
-        /// <summary>After a change that no tap has made.</summary>
+        /// <summary>After a change of the fight that no command has made.</summary>
         public void Refresh() => m_Table.Refresh();
+
+        /// <summary>Shows a command that did not come from a tap.</summary>
+        public void ShowCommand() => m_Table.Play();
 
         public static uint NewSeed() => (uint)Random.Range(int.MinValue, int.MaxValue);
 

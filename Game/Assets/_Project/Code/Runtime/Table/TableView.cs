@@ -12,6 +12,8 @@ namespace Game.Runtime
         private const float k_LockOffset = -11; // both lie on the symbol, under the number
         private const float k_KeyOffset = -13.5f;
         private const float k_TouchMargin = 12;
+        private const float k_TapeTime = .16f;
+        private const float k_SwapBow = 26;
 
         private readonly Painter m_Painter;
         private readonly Transform m_Root;
@@ -21,12 +23,13 @@ namespace Game.Runtime
         private readonly CardView[] m_Fronts = new CardView[Fight.MaxColumns];
         private readonly CardView[] m_KeyCards = new CardView[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Locks = new SpriteRenderer[Fight.MaxColumns];
+        private readonly float[] m_LockAges = new float[Fight.MaxColumns];
         private readonly NumberView[] m_LockTurns = new NumberView[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Keys = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Targets = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Deck = new SpriteRenderer[2];
         private readonly NumberView m_SpareTurns;
-        private Fight m_Fight;
+        private ShownFight m_Fight;
 
         public TableView(Painter painter)
         {
@@ -46,8 +49,11 @@ namespace Game.Runtime
 
         internal IReadOnlyList<CardView> Views => m_Views;
 
+        /// <summary>How destroyed cards end.</summary>
+        public bool IsMelting { get; set; }
+
         /// <param name="aimed">The skill that waits for a column.</param>
-        public void Show(Fight fight, in TableLayout layout, SkillId? aimed)
+        public void Show(ShownFight fight, in TableLayout layout, SkillId? aimed)
         {
             bool isNew = fight != m_Fight;
             m_Fight = fight;
@@ -60,7 +66,7 @@ namespace Game.Runtime
             foreach (CardView view in m_Views)
             {
                 if (view.Leaving <= 0)
-                    view.Leaving = view.IsInHand ? CardView.GlideTime : -1;
+                    view.Leaving = -1;
             }
             for (int i = 0; i < Fight.MaxColumns; i++)
             {
@@ -68,14 +74,16 @@ namespace Game.Runtime
                 if (i < fight.ColumnCount)
                     ShowColumn(i, layout, isNew);
                 bool isLocked = m_Fronts[i] != null && fight.LockedFor(i) > 0;
+                if (!isLocked || isNew)
+                    m_LockAges[i] = isNew ? k_TapeTime : 0;
                 m_Locks[i].enabled = isLocked;
                 m_LockTurns[i].Show(isLocked ? fight.LockedFor(i) : 0, isLocked);
-                m_Targets[i].enabled = aimed.HasValue && i < fight.ColumnCount && fight.CanTarget(aimed.Value, i);
+                m_Targets[i].enabled = aimed.HasValue && i < fight.ColumnCount && fight.Fight.CanTarget(aimed.Value, i);
             }
             Rect deck = layout.Deck;
-            ShowInHand(fight.Current, layout.Current, Order.Hand, isNew ? layout.Current : deck);
+            ShowInHand(fight.Current, layout.Current, Order.Hand, isNew ? layout.Current : deck, k_SwapBow);
             if (fight.Spare != null)
-                ShowInHand(fight.Spare, layout.Spare, Order.Hand, layout.Spare);
+                ShowInHand(fight.Spare, layout.Spare, Order.Hand, layout.Spare, -k_SwapBow);
             m_SpareTurns.Show(fight.SpareTurns, fight.SpareTurns > 0);
             m_SpareTurns.Text.transform.localPosition = new Vector2(layout.Spare.center.x, layout.Spare.yMin - 11);
             for (int i = 0; i < Fight.MaxColumns; i++)
@@ -93,10 +101,13 @@ namespace Game.Runtime
             for (int i = m_Views.Count - 1; i >= 0; i--)
             {
                 CardView view = m_Views[i];
-                if (view.Leaving < 0)
-                    Remove(i);
-                else if (view.Leaving > 0)
-                    view.Show(view.Sprite, Order.OldHand);
+                if (view.Leaving == 0)
+                    continue;
+                if (view.Leaving < 0 && view.IsInHand)
+                    view.Leaving = CardView.GlideTime;
+                else if (view.Leaving < 0)
+                    view.Die(IsMelting);
+                view.Show(view.Sprite, Order.OldHand);
             }
             PlaceMarks();
         }
@@ -111,6 +122,26 @@ namespace Game.Runtime
             return point.y < m_Areas[column].yMax + k_TouchMargin && point.y > bottom ? column : -1;
         }
 
+        /// <summary>The middle of the upper edge of the front card, once it lies still. Without a card where it would be.</summary>
+        public Vector2 TopOfFront(int column) => new Vector2(m_Areas[column].center.x, m_Areas[column].yMin + TableLayout.CardHeight);
+
+        /// <summary>Where the front card is right now.</summary>
+        public Vector2 Front(int column) => m_Fronts[column].Position;
+
+        public Vector2 PlaceOf(int cardId)
+        {
+            foreach (CardView view in m_Views)
+            {
+                if (view.Card.Id == cardId)
+                    return view.Position;
+            }
+            return Vector2.zero;
+        }
+
+        public Vector2 LockPlace(int column) => Front(column) + new Vector2(0, k_LockOffset);
+
+        public Vector2 KeyPlace(int column) => Front(column) + new Vector2(0, k_KeyOffset);
+
         public void Shake(int column) => m_Fronts[column].Shake();
 
         public void Shake(Card card) => Find(card).Shake();
@@ -124,6 +155,8 @@ namespace Game.Runtime
                 if (view.Leaving > 0 && (view.Leaving -= seconds) <= 0)
                     Remove(i);
             }
+            for (int i = 0; i < Fight.MaxColumns; i++)
+                m_LockAges[i] += seconds;
             PlaceMarks();
         }
 
@@ -152,10 +185,14 @@ namespace Game.Runtime
             }
         }
 
-        private void ShowInHand(Card card, Rect place, int order, Rect start)
+        /// <param name="bow">For a card that changes its place in the hand.</param>
+        private void ShowInHand(Card card, Rect place, int order, Rect start, float bow)
         {
+            bool isDrawn = start != place && Find(card) == null;
             CardView view = Claim(card, start.center, start.width);
-            view.MoveTo(place.center, place.width);
+            if (isDrawn)
+                view.Show(m_Painter.Art.HeroBack(m_Fight.Run.Hero), order); // turns over on its way
+            view.MoveTo(place.center, place.width, view.IsInHand ? bow : 0);
             view.Show(Face(card), order);
             view.IsInHand = true;
         }
@@ -201,7 +238,8 @@ namespace Game.Runtime
             {
                 if (m_Fronts[i] != null)
                 {
-                    m_Locks[i].transform.localPosition = m_Fronts[i].Position + new Vector2(0, k_LockOffset);
+                    m_Locks[i].transform.localPosition = LockPlace(i);
+                    m_Locks[i].transform.localScale = new Vector3(Mathf.Clamp01(m_LockAges[i] / k_TapeTime), 1, 1);
                     m_Targets[i].transform.localPosition = m_Fronts[i].Position;
                 }
                 if (m_KeyCards[i] != null)

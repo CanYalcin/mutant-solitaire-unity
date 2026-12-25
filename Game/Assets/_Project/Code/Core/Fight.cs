@@ -147,8 +147,11 @@ namespace Game.Core
             LastChain = Chain;
             Chain = 0;
             NextFitsAnything = false;
-            if (SpareTurns > 0 && --SpareTurns == 0)
-                Add(new FightEvent(FightEventKind.SpareReady, id: Spare.Id));
+            if (SpareTurns > 0)
+            {
+                SpareTurns--;
+                Add(new FightEvent(SpareTurns > 0 ? FightEventKind.SpareTicked : FightEventKind.SpareReady, id: Spare.Id, after: SpareTurns));
+            }
             CountDownBansAndLocks();
             Current = NextOfClassDeck();
             Current.IsOpen = true;

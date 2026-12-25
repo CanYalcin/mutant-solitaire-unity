@@ -63,6 +63,8 @@ namespace Game.Tests
             {
                 ["enemy"] = layout.Enemy,
                 ["bubble"] = layout.Bubble,
+                ["known"] = layout.Known,
+                ["gold"] = layout.Gold,
                 ["element"] = layout.Element,
                 ["heart"] = layout.Heart,
                 ["spare"] = layout.Spare,

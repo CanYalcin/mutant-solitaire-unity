@@ -38,6 +38,7 @@ namespace Game.DevTools
         {
             Game.Play(new Run(HeroClass.Warrior, Element.Poison, 1) { FightIndex = Enemies.All.Count - 1 });
             Game.Fight.GainArmor(99);
+            Game.Refresh();
             m_DrawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             m_Memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             m_Time = -3; // starting the app and a fight does not count
@@ -61,7 +62,7 @@ namespace Game.DevTools
             Count();
             if (m_Time >= k_Seconds)
                 Finish();
-            else if (m_Time >= m_NextCommand)
+            else if (m_Time >= m_NextCommand && !Game.IsBusy)
                 Act();
         }
 
@@ -87,7 +88,8 @@ namespace Game.DevTools
             {
                 m_IdleMemory = System.Math.Max(m_IdleMemory, memory);
             }
-            m_HasTaken = m_HasDrawn = false;
+            m_HasTaken = false;
+            m_HasDrawn = Game.IsBusy; // its steps belong to it
         }
 
         private void Act()
@@ -99,8 +101,8 @@ namespace Game.DevTools
             if (m_HasTaken)
                 m_Taken++;
             else
-                m_HasDrawn = fight.Draw();
-            Game.Refresh();
+                m_HasDrawn = fight.UseElement() || fight.Draw();
+            Game.ShowCommand();
         }
 
         private void Finish()

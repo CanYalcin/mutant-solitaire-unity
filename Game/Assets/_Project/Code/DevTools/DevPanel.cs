@@ -84,8 +84,21 @@ namespace Game.DevTools
                 rows.Add(new (string, Action)[] { (Enemies.All[i].Id.ToString(), () => Restart(m_Hero, m_Element, index)) });
             }
             rows.Add(new (string, Action)[] { ("Win now", Win), ("Full energy", FillEnergy) });
+            rows.Add(new[] { Tempo(.75f), Tempo(1), Tempo(1.25f) });
             rows.Add(new (string, Action)[] { ("Measure 10 seconds", Measure) });
             return rows;
+        }
+
+        /// <summary>The one that is on stands in brackets.</summary>
+        private (string, Action) Tempo(float speed)
+        {
+            string label = FormattableString.Invariant($"{speed}x");
+            return (m_Game.Speed == speed ? $"[ {label} ]" : label, () =>
+            {
+                m_Game.Speed = speed;
+                m_Overlay.Rows = CreateRows();
+                Show(false);
+            });
         }
 
         private void Restart(HeroClass hero, Element element, int enemy = 0)

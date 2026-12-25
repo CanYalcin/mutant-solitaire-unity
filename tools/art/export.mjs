@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import * as enemies from './enemies.mjs';
 import { SKILLS, SYMBOLS } from './icons.mjs';
-import { COLORS, FONT, INK, PAPER, ellipse, group, line, outline, path, text } from './shapes.mjs';
+import { COLORS, FONT, INK, PAPER, ellipse, flat, group, line, outline, path, text } from './shapes.mjs';
 
 const project = fileURLToPath(new URL('../../Game/Assets/_Project/', import.meta.url));
 const font = { fontFiles: [`${project}Fonts/Baloo2-ExtraBold.ttf`], loadSystemFonts: false, defaultFontFamily: FONT };
@@ -115,6 +115,17 @@ for (const [id, [color, picture]] of Object.entries(ELEMENTS)) {
 const at = (turn, r = 24) => `${r * Math.sin((turn * Math.PI) / 2)} ${-r * Math.cos((turn * Math.PI) / 2)}`;
 ui('ElementRing', [-32, -32, 64, 64], `<circle r="29" fill="${INK}"/>`);
 ui('ElementQuarter', [0, -32, 32, 32], `<path d="M${at(0.09)}A24 24 0 0 1 ${at(0.91)}" fill="none" stroke="#fff" stroke-width="5.5"/>`);
+ui('Coin', [-12, -12, 24, 24], ellipse(0, 0, 10.2, 10.2, '#ffc83d', 2.8) + '<circle r="6.2" fill="none" stroke="#e39a1c" stroke-width="2"/>' + line('M0 -2.5V2.5', 2.6), 20);
+// comes down on the player
+ui(
+  'Fist',
+  [-22, -22, 44, 44],
+  path('M-12 -7Q-17 3 -14 10Q-10 19 1 19Q14 19 15 8Q16 -2 11 -7Z', '#e4525e', 3) +
+    path('M-10 -5Q-20 -4 -19 4Q-17 11 -10 9Q-6 7 -7 1Z', '#e4525e', 3) +
+    `<rect x="-12" y="-19" width="24" height="12" rx="4" fill="${PAPER}" ${outline(3)}/>` +
+    flat(5, 11, 5, 3, '#fff', 0.35),
+  38,
+);
 ui('Badge', [-13, -13, 26, 26], ellipse(0, 0, 11, 11, PAPER, 3));
 
 // ---- enemies and background

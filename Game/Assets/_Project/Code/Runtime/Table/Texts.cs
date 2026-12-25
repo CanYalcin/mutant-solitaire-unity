@@ -8,7 +8,6 @@ namespace Game.Runtime
     {
         public const string Skips = "Skips this turn";
         public const string NothingHappens = "Nothing happens.";
-        public const string Next = "Next";
         public const string GoOn = "Tap to go on";
 
         public static string Outcome(Run run) =>

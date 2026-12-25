@@ -1,3 +1,4 @@
+using Game.Core;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -7,12 +8,15 @@ namespace Game.Runtime
     {
         public const float CardWidth = 44;
         public const float CardHeight = CardWidth * 74 / 52;
+        internal static readonly Vector2 CoinOnGold = new Vector2(-10.5f, 0);
+        internal static readonly Vector2 ShieldOnHeart = new Vector2(27, -18);
         private const float k_Pitch = 48.4f;
         private const float k_BoardTop = 188;
         private const float k_BoardBottom = 333; // from the bottom, just above the element button
         private const float k_ClosedStep = 11;
         private const float k_OpenStep = 38; // enough to tell a covered Q from an O
         private const float k_MinTouch = 48;
+        private const float k_EnergySymbol = -15; // from the middle of its box
 
         private readonly float m_Height;
         private readonly int m_Columns;
@@ -29,7 +33,9 @@ namespace Game.Runtime
         public Rect Bubble => FromTop(158, 52, 184, 132);
 
         /// <summary>The next cards of the enemy, when the player knows them.</summary>
-        public Rect Known => FromTop(158, 4, 184, 45);
+        public Rect Known => FromTop(158, 4, 140, 45);
+
+        public Rect Gold => FromTop(301, 10, 45, 28);
 
         public Rect Element => FromBottom(143, 268, 64, 64);
         public Rect Heart => FromBottom(6, 168, 68, 68);
@@ -38,6 +44,15 @@ namespace Game.Runtime
         public Rect Deck => FromBottom(252, 149, 68, 68 * 74 / 52f);
 
         public Rect Energy(int type) => FromBottom(8 + type * 85.25f, 90, 78.25f, 32);
+
+        public Vector2 Shield => Heart.center + ShieldOnHeart;
+
+        /// <summary>Where the enemy hits from and where it puts what it takes.</summary>
+        public Vector2 EnemyHand => Enemy.center + new Vector2(24, -28);
+
+        public Vector2 Coin => Gold.center + CoinOnGold;
+
+        public Vector2 EnergySymbol(CardType type) => Energy((int)type).center + new Vector2(k_EnergySymbol, 0);
 
         public Rect Skill(int slot) => FromBottom(8 + slot * 56.7f, 10, 50.6f, 68);
 

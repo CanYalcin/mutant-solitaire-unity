@@ -84,8 +84,9 @@ namespace Game.Editor
             target.FindProperty("m_Background").objectReferenceValue = Load("Background/Street");
             foreach (string name in new[] { "Target", "Lock", "Key" })
                 target.FindProperty("m_" + name).objectReferenceValue = Load("Cards/" + name);
-            foreach (string name in new[] { "SkillEmpty", "Heart", "Shield", "Clock", "Pill", "Bubble", "BubbleTail", "ElementRing", "ElementQuarter", "Badge" })
+            foreach (string name in new[] { "SkillEmpty", "Heart", "Shield", "Clock", "Pill", "Bubble", "BubbleTail", "ElementRing", "ElementQuarter", "Badge", "Coin", "Fist" })
                 target.FindProperty("m_" + name).objectReferenceValue = Load("Ui/" + name);
+            target.FindProperty("m_OutlinedFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Fonts/Baloo2-ExtraBold Outline.mat");
             target.FindProperty("m_PictureMaterial").objectReferenceValue = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
             target.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssetIfDirty(set);
