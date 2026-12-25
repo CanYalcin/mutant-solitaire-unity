@@ -111,6 +111,12 @@ namespace Game.Runtime
             return point.y < m_Areas[column].yMax + k_TouchMargin && point.y > bottom ? column : -1;
         }
 
+        /// <summary>The middle of the upper edge of the front card, once it lies still. Without a card where it would be.</summary>
+        public Vector2 TopOfFront(int column) => new Vector2(m_Areas[column].center.x, m_Areas[column].yMin + TableLayout.CardHeight);
+
+        /// <summary>Where the front card is right now.</summary>
+        public Vector2 Front(int column) => m_Fronts[column].Position;
+
         public void Shake(int column) => m_Fronts[column].Shake();
 
         public void Shake(Card card) => Find(card).Shake();

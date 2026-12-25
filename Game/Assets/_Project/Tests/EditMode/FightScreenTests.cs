@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools.Constraints;
 using Is = NUnit.Framework.Is;
@@ -73,7 +75,7 @@ namespace Game.Tests
         {
             Begin("9H | 6H", "5S");
             DoubleTap(Skill(SkillId.Smash));
-            Assert.That(m_Screen.Aimed, Is.EqualTo(SkillId.Smash));
+            Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.Smash));
         }
 
         [Test]
@@ -83,7 +85,7 @@ namespace Game.Tests
             Card current = Fight.Current;
             Tap(Skill(SkillId.Smash));
             DoubleTap(m_Screen.Layout.Deck.center);
-            Assert.That(m_Screen.Aimed, Is.Null);
+            Assert.That(m_Screen.Director.Aimed, Is.Null);
             Assert.That(Fight.Current, Is.EqualTo(current));
         }
 
@@ -135,7 +137,7 @@ namespace Game.Tests
             Rect next = m_Screen.Layout.Skill(1);
             Tap(new Vector2(smash.xMax - 1, smash.center.y));
             Tap(new Vector2(next.xMin + 1, next.center.y));
-            Assert.That(m_Screen.Aimed, Is.Null, "the second skill was used");
+            Assert.That(m_Screen.Director.Aimed, Is.Null, "the second skill was used");
         }
 
         [Test]
@@ -144,8 +146,8 @@ namespace Game.Tests
             const string nine = "9H 9H 9H 9H 9H 9H 9H 9H 9H";
             Begin($"9H | 9H | 9H | {nine} | 9H | 9H | 9H", "8S");
             Rect element = m_Screen.Layout.Element;
-            Assert.That(m_Screen.Table.ColumnAt(new Vector2(0, element.yMax - 1), m_Screen.Layout), Is.EqualTo(-1));
-            Assert.That(m_Screen.Table.ColumnAt(new Vector2(0, element.yMax + 1), m_Screen.Layout), Is.EqualTo(3));
+            Assert.That(m_Screen.Director.Table.ColumnAt(new Vector2(0, element.yMax - 1), m_Screen.Layout), Is.EqualTo(-1));
+            Assert.That(m_Screen.Director.Table.ColumnAt(new Vector2(0, element.yMax + 1), m_Screen.Layout), Is.EqualTo(3));
         }
 
         [Test]
@@ -209,12 +211,12 @@ namespace Game.Tests
         {
             Begin("9H | 6H", "5S");
             Tap(Skill(SkillId.Smash));
-            Assert.That(m_Screen.Aimed, Is.EqualTo(SkillId.Smash));
+            Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.Smash));
             Tap(Column(1));
             Wait();
             Assert.That(Boards.Show(Fight), Is.EqualTo("9H | "));
             Assert.That(Boards.Show(Fight.Current), Is.EqualTo("5S"), "destroyed, not taken");
-            Assert.That(m_Screen.Aimed, Is.Null);
+            Assert.That(m_Screen.Director.Aimed, Is.Null);
         }
 
         [Test]
@@ -233,7 +235,7 @@ namespace Game.Tests
                 "element" => m_Screen.Layout.Element.center,
                 _ => s_Nowhere
             });
-            Assert.That(m_Screen.Aimed, Is.Null);
+            Assert.That(m_Screen.Director.Aimed, Is.Null);
             Assert.That(Fight.Energy(CardType.Sword), Is.EqualTo(energy));
             Assert.That(Fight.Current, Is.EqualTo(current), "the same tap must not draw a card");
         }
@@ -244,7 +246,7 @@ namespace Game.Tests
             Begin("9H | 6H 6H", "5S");
             Tap(Skill(SkillId.BackDoor));
             Tap(Column(0));
-            Assert.That(m_Screen.Aimed, Is.EqualTo(SkillId.BackDoor));
+            Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.BackDoor));
         }
 
         [Test]
@@ -253,7 +255,7 @@ namespace Game.Tests
             Begin("9H | 6H 6H", "5S");
             Tap(Skill(SkillId.Smash));
             Tap(Skill(SkillId.BackDoor));
-            Assert.That(m_Screen.Aimed, Is.EqualTo(SkillId.BackDoor));
+            Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.BackDoor));
         }
 
         [Test]
@@ -294,9 +296,9 @@ namespace Game.Tests
             m_Screen.Tick(FightScreen.HoldTime + .01f);
             Begin("9S", "5S");
             m_Screen.Tick(.01f);
-            Assert.That(m_Screen.Aimed, Is.Null);
+            Assert.That(m_Screen.Director.Aimed, Is.Null);
             Assert.That(m_Screen.Hint.Bubble.IsVisible, Is.False);
-            Assert.That(m_Screen.Table.Views.Select(view => view.Card.Id), Is.EquivalentTo(new[] { Fight.Current.Id, Fight.Column(0)[0].Id }));
+            Assert.That(m_Screen.Director.Table.Views.Select(view => view.Card.Id), Is.EquivalentTo(new[] { Fight.Current.Id, Fight.Column(0)[0].Id }));
             m_Screen.Release(Skill(SkillId.Headbutt));
             Assert.That(Fight.CardsLeft, Is.EqualTo(1));
         }
@@ -317,11 +319,11 @@ namespace Game.Tests
         public void TheEnemySaysItsLastCard()
         {
             Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1)));
-            Assert.That(m_Screen.Enemy.Bubble.IsVisible, Is.False);
+            Assert.That(m_Screen.Director.Enemy.Bubble.IsVisible, Is.False);
             Tap(m_Screen.Layout.Deck.center);
             Wait();
-            Assert.That(m_Screen.Enemy.Bubble.Title, Is.EqualTo("Red light"));
-            Assert.That(m_Screen.Enemy.Bubble.Text, Is.EqualTo("No skills for 1 turn"));
+            Assert.That(m_Screen.Director.Enemy.Bubble.Title, Is.EqualTo("Red light"));
+            Assert.That(m_Screen.Director.Enemy.Bubble.Text, Is.EqualTo("No skills for 1 turn"));
         }
 
         [Test]
@@ -330,7 +332,7 @@ namespace Game.Tests
             Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2)));
             Tap(m_Screen.Layout.Deck.center);
             Wait();
-            Assert.That(m_Screen.Enemy.Bubble.Text, Does.EndWith(Texts.NothingHappens));
+            Assert.That(m_Screen.Director.Enemy.Bubble.Text, Does.EndWith(Texts.NothingHappens));
         }
 
         [Test]
@@ -339,11 +341,11 @@ namespace Game.Tests
             Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1), new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
             Tap(Skill(SkillId.CoffeeFortune));
             Wait();
-            Assert.That(m_Screen.Enemy.Known.text.Split('\n').Length, Is.EqualTo(3));
+            Assert.That(m_Screen.Director.Enemy.Known.text.Split('\n').Length, Is.EqualTo(3));
             Wait();
             Tap(m_Screen.Layout.Deck.center);
             Wait();
-            Assert.That(m_Screen.Enemy.Known.text.Split('\n').Length, Is.EqualTo(2));
+            Assert.That(m_Screen.Director.Enemy.Known.text.Split('\n').Length, Is.EqualTo(2));
         }
 
         [Test]
@@ -356,8 +358,8 @@ namespace Game.Tests
             Wait();
             m_Screen.Resize(760);
             m_Screen.Tick(1);
-            Assert.That(m_Screen.Enemy.Bubble.Area.yMax, Is.EqualTo(m_Screen.Layout.Bubble.yMax).Within(.01f));
-            Assert.That(m_Screen.Enemy.Known.transform.localPosition.y, Is.EqualTo(m_Screen.Layout.Known.center.y).Within(.01f));
+            Assert.That(m_Screen.Director.Enemy.Bubble.Area.yMax, Is.EqualTo(m_Screen.Layout.Bubble.yMax).Within(.01f));
+            Assert.That(m_Screen.Director.Enemy.Known.transform.localPosition.y, Is.EqualTo(m_Screen.Layout.Known.center.y).Within(.01f));
         }
 
         [Test]
@@ -369,7 +371,7 @@ namespace Game.Tests
             Tap(Column(1));
             Assert.That(() =>
             {
-                m_Screen.Draw();
+                m_Screen.Director.Draw();
                 m_Screen.Tick(.016f);
             }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
         }
@@ -379,9 +381,9 @@ namespace Game.Tests
         {
             Begin("9H | 9H", "5S");
             Tap(m_Screen.Layout.Deck.center);
-            Assert.That((Fight.Health, m_Screen.Shown.Health), Is.EqualTo((9, 10)), "the fist is still on its way");
+            Assert.That((Fight.Health, m_Screen.Director.Shown.Health), Is.EqualTo((9, 10)), "the fist is still on its way");
             Wait();
-            Assert.That(m_Screen.Shown.Health, Is.EqualTo(9));
+            Assert.That(m_Screen.Director.Shown.Health, Is.EqualTo(9));
         }
 
         [Test]
@@ -441,7 +443,7 @@ namespace Game.Tests
             Tap(Skill(SkillId.Smash));
             Tap(Column(0));
             m_Screen.Tick(FightScreen.DoubleTapTime);
-            Assert.That(m_Screen.Shown.Column(0).Count, Is.EqualTo(3), "the skill is still on its way");
+            Assert.That(m_Screen.Director.Shown.Column(0).Count, Is.EqualTo(3), "the skill is still on its way");
             Tap(Column(0));
             Wait();
             Assert.That(Fight.CardsLeft, Is.EqualTo(3));
@@ -453,9 +455,9 @@ namespace Game.Tests
             Begin("9H 6H 9H | 9H", "5S"); // the middle card would fit
             Tap(Skill(SkillId.Smash));
             Tap(Column(0));
-            while (m_Screen.Shown.Column(0).Count == 3)
+            while (m_Screen.Director.Shown.Column(0).Count == 3)
                 m_Screen.Tick(.016f);
-            Assert.That(m_Screen.Shown.Column(0)[^1].IsOpen, Is.False);
+            Assert.That(m_Screen.Director.Shown.Column(0)[^1].IsOpen, Is.False);
             Tap(Column(0));
             Wait();
             Assert.That(Fight.CardsLeft, Is.EqualTo(3));
@@ -470,7 +472,20 @@ namespace Game.Tests
             Tap(Skill(SkillId.Smash));
             Tap(Column(0));
             Wait();
-            Assert.That((Fight.CardsLeft, m_Screen.Aimed), Is.EqualTo((2, (SkillId?)SkillId.Smash)));
+            Assert.That((Fight.CardsLeft, m_Screen.Director.Aimed), Is.EqualTo((2, (SkillId?)SkillId.Smash)));
+        }
+
+        [Test]
+        public void NothingFliesIntoAnotherFight()
+        {
+            Begin("9H 5H 6H", "5S");
+            Tap(Column(0));
+            Fight.LetNextFit();
+            Tap(Column(0));
+            Tap(Column(0));
+            Assert.That((m_Screen.Director.Flights.Count, Rising().Count()), Is.Not.EqualTo((0, 0)));
+            m_Screen.Begin(Boards.Fight("6H | 4H", "5S"));
+            Assert.That((m_Screen.Director.Flights.Count, Rising().Count()), Is.EqualTo((0, 0)));
         }
 
         [Test]
@@ -482,7 +497,7 @@ namespace Game.Tests
             m_Screen.Begin(Boards.Fight("6H | 4H", "5S"));
             Assert.That(m_Screen.IsBusy, Is.False);
             m_Screen.Tick(1);
-            Assert.That((m_Screen.Shown.Health, Fight.CardsLeft), Is.EqualTo((10, 2)));
+            Assert.That((m_Screen.Director.Shown.Health, Fight.CardsLeft), Is.EqualTo((10, 2)));
         }
 
         [Test]
@@ -496,15 +511,59 @@ namespace Game.Tests
                     Wait();
                 m_Screen.Tick(FightScreen.DoubleTapTime);
             }
-            Assert.That(m_Screen.Shown.Outcome, Is.EqualTo(Outcome.None));
+            Assert.That(m_Screen.Director.Shown.Outcome, Is.EqualTo(Outcome.None));
             Tap(s_Nowhere);
             Wait();
-            Assert.That(m_Screen.Shown.Outcome, Is.EqualTo(Outcome.Lost));
+            Assert.That(m_Screen.Director.Shown.Outcome, Is.EqualTo(Outcome.Lost));
             Tap(s_Nowhere);
             Assert.That(m_Screen.IsDone, Is.False);
             m_Screen.Tick(FightScreen.EndTime + FightScreen.ResultTime);
             Tap(s_Nowhere);
             Assert.That(m_Screen.IsDone);
+        }
+
+        [Test]
+        public void TheChainRisesFromTheSecondCardOnAndShinesAtEveryFourth()
+        {
+            Begin("9H 5H 4H 5H 4H | 9H", "5S");
+            var seen = new List<string>();
+            for (int i = 0; i < 4; i++)
+            {
+                Tap(Column(0));
+                seen.Add(string.Join(" ", Rising().Select(text => text.text + (text.color.b < .5f ? "!" : ""))));
+                if (i > 0)
+                    Assert.That(Bottom(Rising().Single()), Is.GreaterThan(m_Screen.Layout.Column(0, 3 - i, 0).yMin + TableLayout.CardHeight), "the new front card stays free");
+                m_Screen.Tick(FightScreen.DoubleTapTime); // the last number is still there
+            }
+            m_Screen.Tick(1);
+            Assert.That(seen, Is.EqualTo(new[] { "", "x2", "x3", "x4!" }));
+            Assert.That(Rising(), Is.Empty);
+        }
+
+        [Test]
+        public void EnergyCountsWhenItArrives()
+        {
+            Begin("9H | 6H 6H", "5S");
+            TextMeshPro hearts = m_Root.GetComponentsInChildren<TextMeshPro>().Where(text => text.transform.parent.name == "Energy").ElementAt((int)CardType.Heart);
+            Tap(Column(1));
+            Assert.That((hearts.text, m_Screen.Director.Shown.Energy(CardType.Heart)), Is.EqualTo(("9", 10)));
+            m_Screen.Tick(.4f);
+            m_Screen.Tick(0);
+            Assert.That(hearts.text, Is.EqualTo("10"));
+            Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
+        }
+
+        [Test]
+        public void FlyingPicturesAllocateNothing()
+        {
+            Begin("9H | 9H", "5S");
+            Assert.That(() =>
+            {
+                for (int i = 0; i < 8; i++)
+                    m_Screen.Director.Flights.LaunchEnergy(CardType.Heart, 1, Vector2.zero, Vector2.one, .2f);
+                m_Screen.Director.Flights.Tick(.1f);
+                m_Screen.Director.Flights.Clear();
+            }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
         }
 
         /// <summary>A player who taps everywhere all the time ends where the fight itself is, and nothing is lost on the way.</summary>
@@ -531,7 +590,7 @@ namespace Game.Tests
                 }
                 Wait();
                 m_Screen.Tick(1);
-                Assert.That(ShownFightTests.Describe(m_Screen.Shown), Is.EqualTo(ShownFightTests.Describe(new ShownFight(fight))));
+                Assert.That(ShownFightTests.Describe(m_Screen.Director.Shown), Is.EqualTo(ShownFightTests.Describe(new ShownFight(fight))));
             }
         }
 
@@ -544,6 +603,14 @@ namespace Game.Tests
             m_Screen.Begin(fight);
             m_Screen.Tick(1);
         }
+
+        private static float Bottom(TextMeshPro text)
+        {
+            text.ForceMeshUpdate();
+            return text.transform.TransformPoint(text.textBounds.min).y;
+        }
+
+        private IEnumerable<TextMeshPro> Rising() => m_Root.GetComponentsInChildren<TextMeshPro>().Where(text => text.transform.parent.name == "Rising Numbers" && text.enabled);
 
         private void DoubleTap(Vector2 point)
         {

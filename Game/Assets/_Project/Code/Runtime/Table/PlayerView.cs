@@ -30,10 +30,17 @@ namespace Game.Runtime
         private readonly TextMeshPro m_Ban;
         private readonly SpriteRenderer m_AnyBadge;
         private readonly TextMeshPro m_Any;
+        private readonly SpriteRenderer m_GoldPanel;
+        private readonly NumberView m_Gold;
+        private readonly Flights m_Flights;
+        private ShownFight m_Fight;
+        private Pulse m_ElementPulse;
         private int m_BanTurns;
 
-        public PlayerView(Painter painter)
+        /// <param name="flights">Energy that still flies does not count yet.</param>
+        public PlayerView(Painter painter, Flights flights)
         {
+            m_Flights = flights;
             m_Art = painter.Art;
             Transform root = painter.Group("Player");
             m_Heart = painter.Picture("Heart", m_Art.Heart, Order.Panel, root);
@@ -75,11 +82,21 @@ namespace Game.Runtime
             m_AnyBadge.transform.localScale = Vector3.one * 1.4f;
             m_Any = painter.Text("Question Mark", 17, Order.Text, m_AnyBadge.transform);
             m_Any.text = "?";
+
+            m_GoldPanel = painter.Picture("Gold", m_Art.Pill, Order.Panel, root);
+            m_GoldPanel.drawMode = SpriteDrawMode.Sliced;
+            painter.Picture("Coin", m_Art.Coin, Order.Icon, m_GoldPanel.transform).transform.localPosition = new Vector3(-13, 0);
+            m_Gold = painter.Number("Amount", 17, m_GoldPanel.transform);
+            m_Gold.Text.transform.localPosition = new Vector3(9, 0);
         }
 
         /// <param name="isSettled">Everything has been shown. Until then the skills do not tell what is coming.</param>
         public void Show(ShownFight fight, in TableLayout layout, SkillId? aimed, bool isSettled)
         {
+            m_Fight = fight;
+            m_GoldPanel.size = layout.Gold.size;
+            m_GoldPanel.transform.localPosition = layout.Gold.center;
+            m_Gold.Show(fight.Gold);
             m_Heart.transform.localPosition = layout.Heart.center;
             m_Health.Show(fight.Health);
             m_Shield.enabled = fight.Armor > 0 || fight.IsGuarded;
@@ -90,8 +107,8 @@ namespace Game.Runtime
                 Rect area = layout.Energy(i);
                 m_EnergyPills[i].size = area.size;
                 m_EnergyPills[i].transform.localPosition = area.center;
-                m_Energy[i].Show(fight.Energy((CardType)i));
             }
+            ShowEnergy();
 
             m_Element.localPosition = layout.Element.center;
             m_ElementPicture.sprite = m_Art.Element(fight.Run.Element, fight.Charges > 0);
@@ -119,12 +136,24 @@ namespace Game.Runtime
             m_AnyBadge.transform.localPosition = layout.Current.max - new Vector2(4, 4);
         }
 
+        /// <summary>It has got another charge or gives them away.</summary>
+        public void HopElement() => m_ElementPulse.Start();
+
         public void ShakeSkill(int slot) => m_Skills[slot].Shake();
 
         public void Tick(float seconds)
         {
             foreach (SkillSlot slot in m_Skills)
                 slot.Tick(seconds);
+            m_ElementPulse.Tick(seconds);
+            m_Element.localScale = Vector3.one * m_ElementPulse.Scale;
+            ShowEnergy();
+        }
+
+        private void ShowEnergy()
+        {
+            for (int i = 0; i < k_Types; i++)
+                m_Energy[i].Show(Mathf.Max(0, m_Fight.Energy((CardType)i) - m_Flights.EnergyOnItsWay((CardType)i)));
         }
 
         private sealed class SkillSlot

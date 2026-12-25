@@ -33,17 +33,11 @@ namespace Game.Runtime
         /// <summary>The end of the fight can be seen for a moment before the result covers it.</summary>
         public const float EndTime = .5f;
 
-        private readonly TableView m_Table;
-        private readonly EnemyView m_Enemy;
-        private readonly PlayerView m_Player;
+        private readonly Director m_Director;
         private readonly HintView m_Hint;
-        private readonly StepPlayer m_Steps;
         private readonly SpriteRenderer m_ResultPanel;
         private readonly TextMeshPro m_Result;
-        private ShownFight m_Shown;
-        private TableLayout m_Layout;
         private float m_StageHeight;
-        private SkillId? m_Aimed;
         private int m_Held = -1; // the skill slot under the finger
         private float m_HeldTime;
         private float m_ResultAge;
@@ -59,11 +53,8 @@ namespace Game.Runtime
 
         public FightScreen(Painter painter)
         {
-            m_Table = new TableView(painter);
-            m_Enemy = new EnemyView(painter);
-            m_Player = new PlayerView(painter);
+            m_Director = new Director(painter);
             m_Hint = new HintView(painter);
-            m_Steps = new StepPlayer(Start, Land, Draw);
             m_ResultPanel = painter.Picture("Result", painter.Art.Bubble, Order.Hint);
             m_ResultPanel.drawMode = SpriteDrawMode.Sliced;
             m_ResultPanel.size = new Vector2(250, 96);
@@ -77,29 +68,22 @@ namespace Game.Runtime
         public bool IsDone { get; private set; }
 
         /// <summary>The last command is still being shown.</summary>
-        public bool IsBusy => m_Steps.IsBusy;
+        public bool IsBusy => m_Director.IsBusy;
 
-        /// <summary>The skill that waits for a column.</summary>
-        internal SkillId? Aimed => m_Aimed;
-
-        internal ShownFight Shown => m_Shown;
         internal HintView Hint => m_Hint;
-        internal TableView Table => m_Table;
-        internal EnemyView Enemy => m_Enemy;
-        internal TableLayout Layout => m_Layout;
+        internal Director Director => m_Director;
+        internal TableLayout Layout => m_Director.Layout;
 
         public void Begin(Fight fight)
         {
-            if (fight.Run != Fight?.Run)
-                m_Steps.Forget();
             Fight = fight;
             IsDone = false;
-            m_Aimed = null;
+            m_Director.Aimed = null;
             m_Age = m_SinceTap = 0;
             m_LastSpot = Spot.Nothing;
             m_NewColumn = -1;
             LetGo();
-            m_Layout = new TableLayout(m_StageHeight, fight.ColumnCount);
+            m_Director.Layout = new TableLayout(m_StageHeight, fight.ColumnCount);
             Refresh();
         }
 
@@ -110,59 +94,35 @@ namespace Game.Runtime
             if (Fight == null)
                 return;
             LetGo();
-            m_Layout = new TableLayout(stageHeight, Fight.ColumnCount);
-            Draw();
+            m_Director.Layout = new TableLayout(stageHeight, Fight.ColumnCount);
+            m_Director.Draw();
+            ShowResult();
         }
 
         /// <summary>After a change of the fight that no command has made.</summary>
         public void Refresh()
         {
-            m_Steps.Clear();
             m_WaitingSpot = Spot.Nothing;
             m_ResultAge = 0;
-            m_Shown = new ShownFight(Fight);
-            Draw();
+            m_Director.Begin(Fight);
+            ShowResult();
         }
 
-        /// <summary>Shows what the last command did. Taking and swapping cards never makes anybody wait.</summary>
-        public void Play()
-        {
-            if (Fight.Events[0].Kind != FightEventKind.CardTaken && Fight.Events[0].Kind != FightEventKind.SpareSwapped)
-            {
-                m_Steps.Play(Fight.Events);
-                return;
-            }
-            for (int i = 0; i < Fight.Events.Count; i++)
-                m_Shown.Apply(Fight.Events[i]);
-            Draw();
-        }
+        /// <summary>Shows what the last command did.</summary>
+        public void Play() => m_Director.Play();
 
-        private void Start(FightEvent happened, float lead) => m_Enemy.Hear(happened, m_Layout);
-
-        private void Land(FightEvent happened)
+        private void ShowResult()
         {
-            m_Shown.Apply(happened);
-            Draw();
-        }
-
-        internal void Draw()
-        {
-            m_Table.Show(m_Shown, m_Layout, m_Aimed);
-            m_Enemy.Show(m_Shown, m_Layout);
-            m_Player.Show(m_Shown, m_Layout, m_Aimed, !IsBusy);
             bool isOver = m_ResultAge >= EndTime;
             if (isOver && !m_ResultPanel.enabled)
                 m_Result.text = $"{Texts.Outcome(Fight.Run)}\n{Texts.GoOn}";
             m_ResultPanel.enabled = m_Result.enabled = isOver;
-            m_ResultPanel.transform.localPosition = new Vector2(0, m_Layout.Element.yMax + 60);
+            m_ResultPanel.transform.localPosition = new Vector2(0, Layout.Element.yMax + 60);
         }
 
         public void Tick(float seconds)
         {
-            float shownSeconds = seconds * m_Steps.Speed;
-            m_Steps.Tick(shownSeconds);
-            m_Table.Tick(shownSeconds);
-            m_Player.Tick(shownSeconds);
+            m_Director.Tick(seconds);
             m_Age += seconds;
             m_SinceTap += seconds;
             if (!IsBusy)
@@ -172,7 +132,7 @@ namespace Game.Runtime
             bool wasTap = m_HeldTime < HoldTime;
             m_HeldTime += seconds;
             if (wasTap && m_HeldTime >= HoldTime)
-                m_Hint.Show(Fight, m_Layout, m_Held);
+                m_Hint.Show(Fight, Layout, m_Held);
         }
 
         public void Press(Vector2 point)
@@ -185,7 +145,7 @@ namespace Game.Runtime
             // quick taps on cards are normal play, but nobody can want a card that was closed or covered a moment ago
             if (isDoubleTap && spot != Spot.Nothing && (spot != Spot.Column || index == m_NewColumn))
                 return;
-            m_Steps.Hurry();
+            m_Director.Hurry();
             if (Fight.Outcome != Outcome.None)
             {
                 IsDone = m_ResultAge >= EndTime + ResultTime;
@@ -232,13 +192,13 @@ namespace Game.Runtime
                     return; // it was meant as the target, taking the card instead would be wrong
                 m_WaitingSpot = spot;
                 m_WaitingIndex = index;
-                m_WaitingCard = spot == Spot.Column ? m_Shown.Column(index)[^1] : null;
+                m_WaitingCard = spot == Spot.Column ? m_Director.Shown.Column(index)[^1] : null;
                 m_WaitingRank = m_WaitingCard is { IsOpen: true } ? m_WaitingCard.Rank : 0; // nobody can want a closed card
                 return;
             }
             if (spot == Spot.Skill)
                 Use(index);
-            else if (m_Aimed.HasValue)
+            else if (m_Director.Aimed.HasValue)
                 Aim(index);
             else
                 Act(spot, index);
@@ -252,7 +212,7 @@ namespace Game.Runtime
                 bool wasOver = m_ResultAge >= EndTime;
                 m_ResultAge += seconds;
                 if (!wasOver && m_ResultAge >= EndTime)
-                    Draw();
+                    ShowResult();
                 return;
             }
             Spot spot = m_WaitingSpot;
@@ -262,7 +222,7 @@ namespace Game.Runtime
             if (spot == Spot.Column)
             {
                 // nobody can want a card that was not there yet when the finger came down
-                IReadOnlyList<Card> cards = m_Shown.Column(m_WaitingIndex);
+                IReadOnlyList<Card> cards = m_Director.Shown.Column(m_WaitingIndex);
                 if (cards.Count == 0 || cards[^1] != m_WaitingCard || m_WaitingCard.Rank != m_WaitingRank)
                     return;
             }
@@ -281,14 +241,14 @@ namespace Game.Runtime
             int slot = SkillAt(point);
             if (slot >= 0)
                 return (Spot.Skill, slot);
-            int column = m_Table.ColumnAt(point, m_Layout);
+            int column = m_Director.Table.ColumnAt(point, Layout);
             if (column >= 0)
                 return (Spot.Column, column);
-            if (TableLayout.Touch(m_Layout.Deck).Contains(point))
+            if (TableLayout.Touch(Layout.Deck).Contains(point))
                 return (Spot.Deck, -1);
-            if (TableLayout.Touch(m_Layout.Element).Contains(point))
+            if (TableLayout.Touch(Layout.Element).Contains(point))
                 return (Spot.Element, -1);
-            bool isSpare = Fight.Spare != null && TableLayout.Touch(m_Layout.Spare).Contains(point);
+            bool isSpare = Fight.Spare != null && TableLayout.Touch(Layout.Spare).Contains(point);
             return (isSpare ? Spot.Spare : Spot.Nothing, -1);
         }
 
@@ -310,11 +270,11 @@ namespace Game.Runtime
             }
             else if (spot == Spot.Column)
             {
-                m_Table.Shake(column);
+                m_Director.Table.Shake(column);
             }
             else if (spot == Spot.Spare)
             {
-                m_Table.Shake(m_Shown.Spare);
+                m_Director.Table.Shake(m_Director.Shown.Spare);
             }
         }
 
@@ -322,7 +282,7 @@ namespace Game.Runtime
         {
             for (int i = 0; i < Fight.Run.Skills.Count; i++)
             {
-                if (m_Layout.Skill(i).Contains(point))
+                if (Layout.Skill(i).Contains(point))
                     return i;
             }
             return -1;
@@ -331,36 +291,36 @@ namespace Game.Runtime
         private void Use(int slot)
         {
             SkillId id = Fight.Run.Skills[slot];
-            bool wasAimed = m_Aimed == id;
-            m_Aimed = null;
+            bool wasAimed = m_Director.Aimed == id;
+            m_Director.Aimed = null;
             if (!wasAimed)
             {
                 if (!Fight.CanCast(id))
-                    m_Player.ShakeSkill(slot);
+                    m_Director.Player.ShakeSkill(slot);
                 else if (Skills.Get(id).NeedsTarget)
-                    m_Aimed = id;
+                    m_Director.Aimed = id;
                 else if (Fight.Cast(id))
                     Play();
             }
-            Draw();
+            m_Director.Draw();
         }
 
         /// <summary>A tap beside the cards takes the skill back.</summary>
         private void Aim(int column)
         {
-            if (column >= 0 && !Fight.CanTarget(m_Aimed.Value, column))
+            if (column >= 0 && !Fight.CanTarget(m_Director.Aimed.Value, column))
             {
-                m_Table.Shake(column);
+                m_Director.Table.Shake(column);
                 return;
             }
             if (column >= 0)
             {
-                Fight.Cast(m_Aimed.Value, column);
+                Fight.Cast(m_Director.Aimed.Value, column);
                 Play();
                 m_NewColumn = column;
             }
-            m_Aimed = null;
-            Draw();
+            m_Director.Aimed = null;
+            m_Director.Draw();
         }
 
         /// <summary>Whether the last command has turned a card of this column over.</summary>

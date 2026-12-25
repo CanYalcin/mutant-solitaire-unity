@@ -36,8 +36,11 @@ namespace Game.Runtime
         [SerializeField] private Sprite m_ElementRing;
         [SerializeField] private Sprite m_ElementQuarter;
         [SerializeField] private Sprite m_Badge;
+        [SerializeField] private Sprite m_Coin;
+        [SerializeField] private Sprite m_Fist;
         [SerializeField] private Sprite m_Background;
         [SerializeField] private Material m_PictureMaterial;
+        [SerializeField] private Material m_OutlinedFont;
 
         public Sprite EnemyBack => m_EnemyBack;
 
@@ -62,10 +65,18 @@ namespace Game.Runtime
         public Sprite ElementQuarter => m_ElementQuarter;
 
         public Sprite Badge => m_Badge;
+        public Sprite Coin => m_Coin;
+
+        /// <summary>Comes from above.</summary>
+        public Sprite Fist => m_Fist;
+
         public Sprite Background => m_Background;
 
         /// <summary>Unlit and without the SRP Batcher, so Unity joins all pictures into a few draw calls.</summary>
         public Material PictureMaterial => m_PictureMaterial;
+
+        /// <summary>The bold font in any colour with a dark outline.</summary>
+        public Material OutlinedFont => m_OutlinedFont;
 
         public Sprite Face(CardType type, int rank) => m_Cards[(int)type * Ranks.Count + rank];
 

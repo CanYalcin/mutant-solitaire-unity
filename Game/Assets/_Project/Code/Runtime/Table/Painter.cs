@@ -70,6 +70,8 @@ namespace Game.Runtime
         public const int Hand = 120;
         public const int CardMark = 130;
         public const int Text = 200;
+        public const int Flight = 250;
+        public const int Rising = 260;
         public const int Hint = 300;
         public const int HintText = 310;
     }

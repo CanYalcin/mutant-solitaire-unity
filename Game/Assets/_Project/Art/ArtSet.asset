@@ -138,5 +138,8 @@ MonoBehaviour:
   m_ElementRing: {fileID: 21300000, guid: 7f8bb69b52e00134db43f97beef5f42f, type: 3}
   m_ElementQuarter: {fileID: 21300000, guid: 0d01a497d6fa27347b9deb401e40378a, type: 3}
   m_Badge: {fileID: 21300000, guid: cea0d2da4e018604c9553145c2aebfcd, type: 3}
+  m_Coin: {fileID: 21300000, guid: e769dd01f035dee48b7116c12f449d0a, type: 3}
+  m_Fist: {fileID: 21300000, guid: 534e6ddf3c29496468ff25b0ff5e5ddb, type: 3}
   m_Background: {fileID: 21300000, guid: 0a212024a1bc4e046b99137449639ddd, type: 3}
   m_PictureMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_OutlinedFont: {fileID: 2100000, guid: 13981fa36950608488d05eb2a6f40d8e, type: 2}

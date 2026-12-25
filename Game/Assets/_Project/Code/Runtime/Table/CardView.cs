@@ -9,6 +9,7 @@ namespace Game.Runtime
         public const float GlideTime = .17f;
         public const float ShakeTime = .25f;
         private const float k_ShakeWidth = 4;
+        private const float k_FlipTime = .14f;
 
         private readonly SpriteRenderer m_Picture;
         private readonly Transform m_Transform;
@@ -20,6 +21,8 @@ namespace Game.Runtime
         private float m_PlaceWidth;
         private float m_Glide = GlideTime; // the time since it left
         private float m_Shake;
+        private Sprite m_Sprite;
+        private float m_Flip; // seconds until it lies flat again
 
         public CardView(SpriteRenderer picture)
         {
@@ -32,7 +35,8 @@ namespace Game.Runtime
         /// <summary>Where it is now, while it still moves.</summary>
         public Vector2 Position => m_Transform.localPosition;
 
-        public Sprite Sprite => m_Picture.sprite;
+        /// <summary>Its face or back, also while it still turns over.</summary>
+        public Sprite Sprite => m_Sprite;
 
         /// <summary>Is or was the card of the player.</summary>
         public bool IsInHand { get; set; }
@@ -45,7 +49,8 @@ namespace Game.Runtime
             Card = card;
             IsInHand = false;
             Leaving = 0;
-            m_Shake = 0;
+            m_Shake = m_Flip = 0;
+            m_Sprite = null;
             m_Glide = GlideTime;
             m_Place = m_Position = position;
             m_PlaceWidth = m_Width = width;
@@ -61,8 +66,14 @@ namespace Game.Runtime
 
         public void Show(Sprite sprite, int order)
         {
-            m_Picture.sprite = sprite;
             m_Picture.sortingOrder = order;
+            if (sprite == m_Sprite)
+                return;
+            if (m_Sprite == null)
+                m_Picture.sprite = sprite;
+            else
+                m_Flip = k_FlipTime;
+            m_Sprite = sprite;
         }
 
         public void MoveTo(Vector2 place, float width)
@@ -80,10 +91,13 @@ namespace Game.Runtime
 
         public void Tick(float seconds)
         {
-            if (m_Glide >= GlideTime && m_Shake <= 0)
+            if (m_Glide >= GlideTime && m_Shake <= 0 && m_Flip <= 0)
                 return;
             m_Glide += seconds;
             m_Shake -= seconds;
+            m_Flip -= seconds;
+            if (m_Flip < k_FlipTime / 2)
+                m_Picture.sprite = m_Sprite;
             float left = 1 - Mathf.Clamp01(m_Glide / GlideTime);
             float way = 1 - left * left;
             m_Position = m_Glide >= GlideTime ? m_Place : Vector2.Lerp(m_From, m_Place, way);
@@ -97,7 +111,8 @@ namespace Game.Runtime
         private void Draw()
         {
             m_Transform.localPosition = new Vector3(m_Position.x + ShakeOffset(m_Shake), m_Position.y);
-            m_Transform.localScale = Vector3.one * (m_Width / TableLayout.CardWidth);
+            float size = m_Width / TableLayout.CardWidth;
+            m_Transform.localScale = new Vector3(m_Flip > 0 ? size * Mathf.Abs(1 - 2 * m_Flip / k_FlipTime) : size, size, 1);
         }
     }
 }

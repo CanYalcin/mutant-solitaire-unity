@@ -35,7 +35,21 @@ namespace Game.Editor
                 AssetDatabase.AddObjectToAsset(baked.material, baked);
                 AssetDatabase.AddObjectToAsset(baked.atlasTexture, baked);
             }
+            Outline();
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>A second material for the bold font. Its colour comes from the text.</summary>
+        private static void Outline()
+        {
+            const string path = k_Fonts + "Baloo2-ExtraBold Outline.mat";
+            var material = new Material(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(k_Fonts + "Baloo2-ExtraBold SDF.asset").material);
+            material.EnableKeyword("OUTLINE_ON");
+            material.SetFloat("_OutlineWidth", .32f);
+            material.SetFloat("_FaceDilate", .32f);
+            material.SetColor("_OutlineColor", new Color32(0x2a, 0x20, 0x36, 0xff));
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(material, path);
         }
     }
 }

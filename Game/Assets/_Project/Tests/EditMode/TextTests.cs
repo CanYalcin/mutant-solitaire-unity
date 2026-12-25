@@ -90,6 +90,27 @@ namespace Game.Tests
             }
         }
 
+        [Test]
+        public void TheLongestNamesFitTheListOfKnownCards()
+        {
+            var layout = new TableLayout(Stage.MinHeight, 7);
+            var enemy = new EnemyView(TableViewTests.PainterFor(m_Root));
+            foreach (EnemyCard card in Cards)
+            {
+                Fight fight = Boards.Fight("9H | 9H", "5S", enemy: Boards.Enemy(card));
+                fight.ShowFuture(3);
+                enemy.Show(new ShownFight(fight), layout);
+                enemy.Known.ForceMeshUpdate();
+                Bounds bounds = enemy.Known.bounds;
+                Vector2 place = enemy.Known.transform.localPosition;
+                Assert.That(enemy.Known.fontSize, Is.GreaterThan(10.4f), card.Id);
+                Assert.That(enemy.Known.text, Does.StartWith("1. " + Texts.Name(card)));
+                Assert.That(bounds.size.x, Is.LessThanOrEqualTo(layout.Known.width - 11), card.Id);
+                Assert.That(place.y + bounds.max.y, Is.LessThan(layout.Known.yMax - 2), card.Id);
+                Assert.That(place.y + bounds.min.y, Is.GreaterThan(layout.Known.yMin + 2), card.Id);
+            }
+        }
+
         private void AssertThatNothingIsCut(string id)
         {
             foreach (TextMeshPro text in m_Root.GetComponentsInChildren<TextMeshPro>())

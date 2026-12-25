@@ -8,6 +8,7 @@ namespace Game.Runtime
     /// <summary>The enemy, what it says and what the player knows about its next cards.</summary>
     internal sealed class EnemyView
     {
+        private const float k_KnownSize = 12;
         private const int k_Laughs = 1;
         private const int k_Cries = 2;
 
@@ -33,9 +34,12 @@ namespace Game.Runtime
             m_ClockTurns.Text.transform.localPosition = new Vector3(11, 0);
             m_KnownPanel = painter.Picture("Known", painter.Art.Pill, Order.Panel, root);
             m_KnownPanel.drawMode = SpriteDrawMode.Sliced;
-            m_Known = painter.Text("Known Cards", 12, Order.Text, root, isBold: false);
+            m_Known = painter.Text("Known Cards", k_KnownSize, Order.Text, root, isBold: false);
             m_Known.alignment = TextAlignmentOptions.Left;
             m_Known.lineSpacing = -30;
+            m_Known.enableAutoSizing = true; // some names are long
+            m_Known.fontSizeMax = k_KnownSize;
+            m_Known.fontSizeMin = 8;
         }
 
         internal BubbleView Bubble => m_Bubble;
@@ -100,11 +104,11 @@ namespace Game.Runtime
 
         private void ShowKnown(ShownFight fight, Rect area)
         {
-            var lines = new StringBuilder(Texts.Next);
+            var lines = new StringBuilder();
             for (int i = 0; i < fight.KnownCount; i++)
-                lines.Append(i == 0 ? ": " : "\n").Append(Texts.Name(fight.KnownCard(i)));
+                lines.Append(i == 0 ? "" : "\n").Append(i + 1).Append(". ").Append(Texts.Name(fight.KnownCard(i)));
             m_Known.text = lines.ToString();
-            m_Known.rectTransform.sizeDelta = new Vector2(area.width - 14, area.height);
+            m_Known.rectTransform.sizeDelta = new Vector2(area.width - 11, area.height);
             m_Known.transform.localPosition = area.center;
             m_KnownPanel.size = area.size;
             m_KnownPanel.transform.localPosition = area.center;
