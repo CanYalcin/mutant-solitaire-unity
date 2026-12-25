@@ -9,7 +9,7 @@ namespace Game.Tests
         private static Fight With(ItemId item)
         {
             var run = new Run(HeroClass.Rogue, Element.Poison, 1);
-            run.PutOn(item);
+            run.Add(item);
             return new Fight(run, Enemies.All[0]);
         }
 

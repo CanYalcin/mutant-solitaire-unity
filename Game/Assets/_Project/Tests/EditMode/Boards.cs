@@ -18,6 +18,11 @@ namespace Game.Tests
         public static Fight Fight(Run run, string columns, string current, EnemyDefinition enemy = null)
         {
             List<Card>[] cards = columns.Split('|').Select(column => column.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Card).ToList()).ToArray();
+            foreach (SkillDefinition skill in Skills.All)
+            {
+                if (!run.Wears(skill.Id))
+                    run.Wear(skill.Id); // every test can cast every skill
+            }
             return new Fight(run, enemy ?? Enemy(new EnemyCard("Poke", EnemyEffect.Damage, damage: 1)), cards, Card(current));
         }
 

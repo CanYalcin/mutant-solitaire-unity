@@ -34,7 +34,7 @@ namespace Game.Core
         public bool CanCast(SkillId id)
         {
             SkillDefinition skill = Skills.Get(id);
-            if (Outcome != Outcome.None || SkillBan > 0 || Energy(skill.Type) < skill.Cost)
+            if (Outcome != Outcome.None || SkillBan > 0 || !Run.Wears(id) || Energy(skill.Type) < skill.Cost)
                 return false;
             if (!skill.NeedsTarget)
                 return skill.IsUseful == null || skill.IsUseful(this);
