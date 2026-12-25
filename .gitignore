@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------
+# Local notes
+# ---------------------------------------------------------------
+_private/
+
+# ---------------------------------------------------------------
+# Signing keys and credentials: never committed
+# ---------------------------------------------------------------
+*.keystore
+*.jks
+*.p12
+*.pem
+google-services.json
+.env
+.env.*
+
+# ---------------------------------------------------------------
+# Player builds: never committed
+# ---------------------------------------------------------------
+*.apk
+*.aab
+*.symbols.zip
+
+# IDE and tool caches
+.vs/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---------------------------------------------------------------
+# Unity (based on github/gitignore Unity.gitignore), anchored to Game/
+# ---------------------------------------------------------------
+/Game/[Ll]ibrary/
+/Game/[Tt]emp/
+/Game/[Oo]bj/
+/Game/[Bb]uild/
+/Game/[Bb]uilds/
+/Game/[Ll]ogs/
+/Game/[Uu]ser[Ss]ettings/
+/Game/[Mm]emoryCaptures/
+/Game/[Rr]ecordings/
+/Game/.utmp/
+
+# Generated IDE projects
+*.csproj
+*.sln
+*.slnx
+*.user
+
+# Debug symbols, crash dumps, packages and test scenes
+*.pdb
+*.pdb.meta
+*.mdb
+*.mdb.meta
+sysinfo.txt
+mono_crash.*
+*.unitypackage
+*.unitypackage.meta
+/Game/[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# Local tool files
+.claude/
