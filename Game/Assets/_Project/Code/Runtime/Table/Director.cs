@@ -52,6 +52,9 @@ namespace Game.Runtime
         /// <summary>The skill that waits for a column.</summary>
         public SkillId? Aimed { get; set; }
 
+        /// <summary>How fast everything is shown. Taps keep their own time.</summary>
+        public float Speed { get; set; } = 1;
+
         /// <summary>The last command is still being shown.</summary>
         public bool IsBusy => m_Steps.IsBusy;
 
@@ -100,7 +103,7 @@ namespace Game.Runtime
 
         public void Tick(float seconds)
         {
-            seconds *= m_Steps.Speed;
+            seconds *= Speed * m_Steps.Speed;
             m_Flights.Tick(seconds); // before the steps, so that nothing lands before it counts
             m_Steps.Tick(seconds);
             Table.Tick(seconds);

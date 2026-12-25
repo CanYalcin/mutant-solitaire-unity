@@ -25,6 +25,16 @@ namespace Game.Runtime
         /// <summary>For the developer panel, which lies over the table.</summary>
         public bool IsInputOff { get; set; }
 
+        /// <summary>The last command is still being shown.</summary>
+        public bool IsBusy => m_Table.IsBusy;
+
+        /// <summary>How fast everything is shown, 1 is normal.</summary>
+        public float Speed
+        {
+            get => m_Table.Director.Speed;
+            set => m_Table.Director.Speed = value;
+        }
+
         private void Awake()
         {
             FrameRate.Apply();
