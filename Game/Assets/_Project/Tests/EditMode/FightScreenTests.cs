@@ -54,6 +54,7 @@ namespace Game.Tests
             Begin("9H | 9H", "5S");
             DoubleTap(m_Screen.Layout.Deck.center);
             Assert.That(Fight.Health, Is.EqualTo(9), "one turn of the enemy");
+            Wait();
             m_Screen.Tick(FightScreen.DoubleTapTime);
             Tap(m_Screen.Layout.Deck.center);
             Assert.That(Fight.Health, Is.EqualTo(8), "a second tap on purpose");
@@ -94,6 +95,7 @@ namespace Game.Tests
                 Tap(Skill(SkillId.Smash));
             DoubleTap(Column(0));
             Assert.That(Fight.CardsLeft, Is.EqualTo(3));
+            Wait();
             m_Screen.Tick(FightScreen.DoubleTapTime);
             Fight.LetNextFit();
             Tap(Column(0));
@@ -161,7 +163,7 @@ namespace Game.Tests
         {
             Begin("6H", "5S");
             Tap(Column(0));
-            m_Screen.Tick(FightScreen.ResultTime);
+            m_Screen.Tick(FightScreen.EndTime + FightScreen.ResultTime);
             Tap(m_Screen.Layout.Deck.center);
             Assert.That(m_Screen.IsDone);
             m_Screen.Begin(Boards.Fight("9H", "5S"));
@@ -182,9 +184,11 @@ namespace Game.Tests
             Assert.That(Fight.Charges, Is.EqualTo(1));
             Tap(m_Screen.Layout.Element.center);
             Assert.That(Fight.Charges, Is.Zero);
+            Wait();
             Card spare = Fight.Spare;
             Tap(m_Screen.Layout.Spare.center);
             Assert.That(Fight.Current, Is.EqualTo(spare));
+            Wait();
             m_Screen.Tick(FightScreen.DoubleTapTime);
             Tap(m_Screen.Layout.Spare.center);
             Assert.That(Fight.Current, Is.EqualTo(spare), "not again so soon");
@@ -207,6 +211,7 @@ namespace Game.Tests
             Tap(Skill(SkillId.Smash));
             Assert.That(m_Screen.Aimed, Is.EqualTo(SkillId.Smash));
             Tap(Column(1));
+            Wait();
             Assert.That(Boards.Show(Fight), Is.EqualTo("9H | "));
             Assert.That(Boards.Show(Fight.Current), Is.EqualTo("5S"), "destroyed, not taken");
             Assert.That(m_Screen.Aimed, Is.Null);
@@ -219,6 +224,7 @@ namespace Game.Tests
             Card current = Fight.Current;
             int energy = Fight.Energy(CardType.Sword);
             Tap(Skill(SkillId.Smash));
+            Wait();
             m_Screen.Tick(FightScreen.DoubleTapTime);
             Tap(where switch
             {
@@ -302,7 +308,7 @@ namespace Game.Tests
             Tap(Column(0));
             Tap(Column(0));
             Assert.That(m_Screen.IsDone, Is.False, "a tap of the fight that came too late");
-            m_Screen.Tick(FightScreen.ResultTime);
+            m_Screen.Tick(FightScreen.EndTime + FightScreen.ResultTime);
             Tap(s_Nowhere);
             Assert.That(m_Screen.IsDone);
         }
@@ -313,6 +319,7 @@ namespace Game.Tests
             Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1)));
             Assert.That(m_Screen.Enemy.Bubble.IsVisible, Is.False);
             Tap(m_Screen.Layout.Deck.center);
+            Wait();
             Assert.That(m_Screen.Enemy.Bubble.Title, Is.EqualTo("Red light"));
             Assert.That(m_Screen.Enemy.Bubble.Text, Is.EqualTo("No skills for 1 turn"));
         }
@@ -322,6 +329,7 @@ namespace Game.Tests
         {
             Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2)));
             Tap(m_Screen.Layout.Deck.center);
+            Wait();
             Assert.That(m_Screen.Enemy.Bubble.Text, Does.EndWith(Texts.NothingHappens));
         }
 
@@ -330,8 +338,11 @@ namespace Game.Tests
         {
             Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1), new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
             Tap(Skill(SkillId.CoffeeFortune));
+            Wait();
             Assert.That(m_Screen.Enemy.Known.text.Split('\n').Length, Is.EqualTo(3));
+            Wait();
             Tap(m_Screen.Layout.Deck.center);
+            Wait();
             Assert.That(m_Screen.Enemy.Known.text.Split('\n').Length, Is.EqualTo(2));
         }
 
@@ -340,7 +351,9 @@ namespace Game.Tests
         {
             Begin("9H | 9H", "5S");
             Tap(Skill(SkillId.CoffeeFortune));
+            Wait();
             Tap(m_Screen.Layout.Deck.center);
+            Wait();
             m_Screen.Resize(760);
             m_Screen.Tick(1);
             Assert.That(m_Screen.Enemy.Bubble.Area.yMax, Is.EqualTo(m_Screen.Layout.Bubble.yMax).Within(.01f));
@@ -359,6 +372,167 @@ namespace Game.Tests
                 m_Screen.Draw();
                 m_Screen.Tick(.016f);
             }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void TheScreenDoesNotKnowTheEndBeforeItIsShown()
+        {
+            Begin("9H | 9H", "5S");
+            Tap(m_Screen.Layout.Deck.center);
+            Assert.That((Fight.Health, m_Screen.Shown.Health), Is.EqualTo((9, 10)), "the fist is still on its way");
+            Wait();
+            Assert.That(m_Screen.Shown.Health, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void ATapDuringTheTurnOfTheEnemyIsCarriedOutAfterIt()
+        {
+            Begin("9H | 9H", "5S");
+            Tap(m_Screen.Layout.Deck.center);
+            Fight.LetNextFit(); // so that the tap takes the card, whatever was drawn
+            Tap(Column(0));
+            Assert.That(Fight.CardsLeft, Is.EqualTo(2));
+            float seconds = 0;
+            while (Fight.CardsLeft == 2 && seconds < 1)
+            {
+                m_Screen.Tick(.016f);
+                seconds += .016f;
+            }
+            Assert.That(seconds, Is.LessThan(.25f));
+            Wait();
+            Assert.That(Fight.CardsLeft, Is.EqualTo(1), "only once");
+        }
+
+        [Test]
+        public void ATapOnACardThatChangesMeanwhileIsForgotten()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("ExchangeThis", EnemyEffect.NewNumbers)));
+            Tap(m_Screen.Layout.Deck.center);
+            Fight.LetNextFit();
+            bool isChanged = Fight.Column(0)[0].Rank != 8;
+            Tap(Column(0));
+            Wait();
+            Assert.That(Fight.CardsLeft, Is.EqualTo(isChanged ? 2 : 1));
+        }
+
+        [Test]
+        public void ADoubleTapOnTheDeckDoesNotWaitForItsSecondTurn()
+        {
+            Begin("9H | 9H", "5S");
+            DoubleTap(m_Screen.Layout.Deck.center);
+            Wait();
+            Wait();
+            Assert.That(Fight.Health, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void TheIgnoredTapOfADoubleTapDoesNotHurryTheTurn()
+        {
+            Begin("9H | 9H", "5S");
+            DoubleTap(m_Screen.Layout.Deck.center);
+            m_Screen.Tick(.3f);
+            Assert.That(m_Screen.IsBusy);
+        }
+
+        [Test]
+        public void ATapOnACardThatIsDestroyedMeanwhileIsForgotten()
+        {
+            Begin("9H 6H 9H | 9H", "5S"); // the middle card would fit
+            Tap(Skill(SkillId.Smash));
+            Tap(Column(0));
+            m_Screen.Tick(FightScreen.DoubleTapTime);
+            Assert.That(m_Screen.Shown.Column(0).Count, Is.EqualTo(3), "the skill is still on its way");
+            Tap(Column(0));
+            Wait();
+            Assert.That(Fight.CardsLeft, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ATapOnACardThatIsStillClosedIsForgotten()
+        {
+            Begin("9H 6H 9H | 9H", "5S"); // the middle card would fit
+            Tap(Skill(SkillId.Smash));
+            Tap(Column(0));
+            while (m_Screen.Shown.Column(0).Count == 3)
+                m_Screen.Tick(.016f);
+            Assert.That(m_Screen.Shown.Column(0)[^1].IsOpen, Is.False);
+            Tap(Column(0));
+            Wait();
+            Assert.That(Fight.CardsLeft, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ASkillThatWaitsForTheTurnKeepsItsTargetFromBeingTaken()
+        {
+            Begin("9H | 9H", "5S");
+            Tap(m_Screen.Layout.Deck.center);
+            Fight.LetNextFit();
+            Tap(Skill(SkillId.Smash));
+            Tap(Column(0));
+            Wait();
+            Assert.That((Fight.CardsLeft, m_Screen.Aimed), Is.EqualTo((2, (SkillId?)SkillId.Smash)));
+        }
+
+        [Test]
+        public void AnotherFightInTheMiddleOfATurnForgetsTheRest()
+        {
+            Begin("9H | 9H", "5S");
+            Tap(m_Screen.Layout.Deck.center);
+            Tap(Column(1));
+            m_Screen.Begin(Boards.Fight("6H | 4H", "5S"));
+            Assert.That(m_Screen.IsBusy, Is.False);
+            m_Screen.Tick(1);
+            Assert.That((m_Screen.Shown.Health, Fight.CardsLeft), Is.EqualTo((10, 2)));
+        }
+
+        [Test]
+        public void TheLastHitIsSeenBeforeTheResult()
+        {
+            Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 3)));
+            while (Fight.Outcome == Outcome.None)
+            {
+                Tap(m_Screen.Layout.Deck.center);
+                if (Fight.Outcome == Outcome.None)
+                    Wait();
+                m_Screen.Tick(FightScreen.DoubleTapTime);
+            }
+            Assert.That(m_Screen.Shown.Outcome, Is.EqualTo(Outcome.None));
+            Tap(s_Nowhere);
+            Wait();
+            Assert.That(m_Screen.Shown.Outcome, Is.EqualTo(Outcome.Lost));
+            Tap(s_Nowhere);
+            Assert.That(m_Screen.IsDone, Is.False);
+            m_Screen.Tick(FightScreen.EndTime + FightScreen.ResultTime);
+            Tap(s_Nowhere);
+            Assert.That(m_Screen.IsDone);
+        }
+
+        /// <summary>A player who taps everywhere all the time ends where the fight itself is, and nothing is lost on the way.</summary>
+        [Test]
+        public void WildTappingNeverBreaksThePicture([Values] HeroClass hero)
+        {
+            var random = new GameRandom(9);
+            for (uint seed = 0; seed < 5; seed++)
+            {
+                var run = new Run(hero, Element.Electricity, seed);
+                Fight fight = new Fight(run, Enemies.All[(int)seed]);
+                m_Screen.Begin(fight);
+                for (int i = 0; i < 600 && fight.Outcome == Outcome.None; i++)
+                {
+                    Tap(random.Next(8) switch
+                    {
+                        0 => m_Screen.Layout.Deck.center,
+                        1 => m_Screen.Layout.Element.center,
+                        2 => m_Screen.Layout.Spare.center,
+                        3 => m_Screen.Layout.Skill(random.Next(4)).center,
+                        _ => m_Screen.Layout.Column(random.Next(fight.ColumnCount), 0, 0).center
+                    });
+                    m_Screen.Tick(random.Next(30) * .01f);
+                }
+                Wait();
+                m_Screen.Tick(1);
+                Assert.That(ShownFightTests.Describe(m_Screen.Shown), Is.EqualTo(ShownFightTests.Describe(new ShownFight(fight))));
+            }
         }
 
         /// <summary>The first six skills of the table have a slot, with energy for all of them.</summary>
@@ -383,6 +557,14 @@ namespace Game.Tests
             m_Screen.Press(point);
             m_Screen.Tick(.016f);
             m_Screen.Release(point);
+        }
+
+        /// <summary>Until everything has been shown and a waiting tap is carried out.</summary>
+        private void Wait()
+        {
+            do
+                m_Screen.Tick(.016f);
+            while (m_Screen.IsBusy);
         }
 
         private Vector2 Column(int column) => m_Screen.Layout.Column(column, 0, 0).center;

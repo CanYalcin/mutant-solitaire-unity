@@ -78,7 +78,7 @@ namespace Game.Tests
             }
         }
 
-        private static string Describe(ShownFight fight)
+        internal static string Describe(ShownFight fight)
         {
             string Show(Card card) => card == null ? "-" : $"{card.Id}:{Boards.Show(card)}{(card.IsOpen ? "" : "?")}";
             IEnumerable<int> columns = Enumerable.Range(0, fight.ColumnCount);

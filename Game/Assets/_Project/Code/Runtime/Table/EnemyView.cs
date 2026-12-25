@@ -62,7 +62,6 @@ namespace Game.Runtime
             m_BubbleTop = layout.Bubble.yMax;
             if (isMoved && m_Bubble.IsVisible)
                 Say(m_Bubble.Title, m_Bubble.Text, layout.Bubble);
-            Listen(fight.Fight, layout.Bubble);
 
             bool isCharging = fight.ChargingCard != null;
             m_Clock.enabled = isCharging;
@@ -77,38 +76,24 @@ namespace Game.Runtime
         }
 
         /// <summary>The bubble keeps the last card of the enemy until the next one.</summary>
-        private void Listen(Fight fight, Rect area)
+        public void Hear(in FightEvent happened, in TableLayout layout)
         {
-            EnemyCard card = null;
-            int bonus = 0;
-            bool isSkipped = false;
-            bool isUseless = false;
-            for (int i = 0; i < fight.Events.Count; i++)
+            switch (happened.Kind)
             {
-                FightEvent happened = fight.Events[i];
-                switch (happened.Kind)
-                {
-                    case FightEventKind.EnemyPlayed:
-                    case FightEventKind.ChargeStarted:
-                    case FightEventKind.ChargeTicked:
-                    case FightEventKind.ChargeReleased:
-                        card = happened.EnemyCard;
-                        bonus = happened.Amount;
-                        break;
-                    case FightEventKind.EnemySkipped:
-                        isSkipped = true;
-                        break;
-                    case FightEventKind.NothingHappened:
-                    case FightEventKind.GuardUsed:
-                        isUseless = true;
-                        break;
-                }
+                case FightEventKind.EnemyPlayed:
+                case FightEventKind.ChargeStarted:
+                case FightEventKind.ChargeTicked:
+                case FightEventKind.ChargeReleased:
+                    Say(Texts.Name(happened.EnemyCard), Texts.Effect(happened.EnemyCard, happened.Amount), layout.Bubble);
+                    break;
+                case FightEventKind.EnemySkipped:
+                    Say("…", Texts.Skips, layout.Bubble);
+                    break;
+                case FightEventKind.NothingHappened:
+                case FightEventKind.GuardUsed:
+                    Say(m_Bubble.Title, $"{m_Bubble.Text}. {Texts.NothingHappens}", layout.Bubble);
+                    break;
             }
-            if (card == null && !isSkipped)
-                return;
-            string title = isSkipped ? "…" : Texts.Name(card);
-            string text = isSkipped ? Texts.Skips : isUseless ? $"{Texts.Effect(card, bonus)}. {Texts.NothingHappens}" : Texts.Effect(card, bonus);
-            Say(title, text, area);
         }
 
         private void Say(string title, string text, Rect area) => m_Bubble.Show(new Vector2(area.xMin, area.yMax), area.yMax - 30, title, text);

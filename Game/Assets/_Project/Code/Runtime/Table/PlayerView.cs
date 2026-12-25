@@ -77,7 +77,8 @@ namespace Game.Runtime
             m_Any.text = "?";
         }
 
-        public void Show(ShownFight fight, in TableLayout layout, SkillId? aimed)
+        /// <param name="isSettled">Everything has been shown. Until then the skills do not tell what is coming.</param>
+        public void Show(ShownFight fight, in TableLayout layout, SkillId? aimed, bool isSettled)
         {
             m_Heart.transform.localPosition = layout.Heart.center;
             m_Health.Show(fight.Health);
@@ -103,7 +104,7 @@ namespace Game.Runtime
             for (int i = 0; i < m_Skills.Length; i++)
             {
                 if (i < fight.Run.Skills.Count)
-                    m_Skills[i].Show(m_Art, layout.Skill(i), fight.Run.Skills[i], fight.Fight.CanCast(fight.Run.Skills[i]), fight.Run.Skills[i] == aimed);
+                    m_Skills[i].Show(m_Art, layout.Skill(i), fight.Run.Skills[i], isSettled ? fight.Fight.CanCast(fight.Run.Skills[i]) : m_Skills[i].IsReady, fight.Run.Skills[i] == aimed);
                 else
                     m_Skills[i].ShowEmpty(m_Art, layout.Skill(i));
             }
@@ -148,8 +149,11 @@ namespace Game.Runtime
                 m_Cost.Text.transform.localPosition = new Vector3(-8, -20.5f);
             }
 
+            public bool IsReady { get; private set; }
+
             public void Show(ArtSet art, Rect area, SkillId id, bool canCast, bool isAimed)
             {
+                IsReady = canCast;
                 SkillDefinition skill = Skills.Get(id);
                 Put(area, isAimed);
                 m_Frame.sprite = art.SkillFrame(skill.Type);
