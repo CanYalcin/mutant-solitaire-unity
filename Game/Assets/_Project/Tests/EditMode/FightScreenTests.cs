@@ -318,37 +318,201 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TheEnemySaysItsLastCard()
+        public void TheLastCardOfTheEnemyStaysOpen()
         {
             Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1)));
-            Assert.That(m_Screen.Director.Enemy.Bubble.IsVisible, Is.False);
+            Assert.That(m_Screen.Director.Enemy.Open.IsVisible, Is.False);
             Tap(m_Screen.Layout.Deck.center);
             Wait();
-            Assert.That(m_Screen.Director.Enemy.Bubble.Title, Is.EqualTo("Red light"));
-            Assert.That(m_Screen.Director.Enemy.Bubble.Text, Is.EqualTo("No skills for 1 turn"));
+            Assert.That(m_Screen.Director.Enemy.Open.Title, Is.EqualTo("Red light"));
+            Assert.That(m_Screen.Director.Enemy.Open.Text, Is.EqualTo("No skills for 1 turn"));
         }
 
         [Test]
-        public void TheEnemySaysWhenItsCardDoesNothing()
+        public void ItSaysWhenACardOfTheEnemyDoesNothing()
         {
             Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2)));
             Tap(m_Screen.Layout.Deck.center);
             Wait();
-            Assert.That(m_Screen.Director.Enemy.Bubble.Text, Does.EndWith(Texts.NothingHappens));
+            Assert.That(m_Screen.Director.Enemy.Open.Text, Does.EndWith(Texts.NothingHappens));
         }
 
         [Test]
-        public void TheSeenCardsOfTheEnemyAreListedUntilTheyArePlayed()
+        public void TheSeenCardsOfTheEnemyStayUntilTheyArePlayed()
         {
             Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1), new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
+            Assert.That(KnownCards(), Is.Empty);
             Tap(Skill(SkillId.CoffeeFortune));
             Wait();
-            Assert.That(m_Screen.Director.Enemy.Known.text.Split('\n').Length, Is.EqualTo(3));
-            Wait();
+            string[] seen = KnownCards();
+            Assert.That(seen, Is.EqualTo(Enumerable.Range(0, 3).Select(i => "Action_" + Fight.KnownCard(i).Id)));
             Tap(m_Screen.Layout.Deck.center);
             Wait();
-            Assert.That(m_Screen.Director.Enemy.Known.text.Split('\n').Length, Is.EqualTo(2));
+            Assert.That(PlayedCard(), Is.EqualTo(seen[0]));
+            Assert.That(KnownCards(), Is.EqualTo(seen.Skip(1)));
         }
+
+        [Test]
+        public void EveryCardOfTheEnemyShowsItsPicture()
+        {
+            foreach (EnemyCard card in Enemies.All.SelectMany(enemy => enemy.Deck))
+            {
+                Begin("9H | 9H", "5S", enemy: Boards.Enemy(card));
+                Assert.That(PlayedCard(), Is.Null, "a new fight");
+                Tap(m_Screen.Layout.Deck.center);
+                m_Screen.Tick(.2f);
+                Assert.That(PlayedCard(), Is.EqualTo("Action_" + card.Id));
+                Wait();
+                Assert.That(PlayedCard(), Is.EqualTo("Action_" + card.Id), "until the next card");
+            }
+        }
+
+        [Test]
+        public void EveryCardIsTurnedOverFromTheDeckOfTheEnemy()
+        {
+            Begin("9H | 9H", "5S");
+            for (int i = 0; i < 2; i++) // also when the same card comes again
+            {
+                Tap(m_Screen.Layout.Deck.center);
+                TickUntilTheEnemyPlays();
+                Transform card = m_Screen.Director.Enemy.Open.Front;
+                Assert.That(card.localPosition.x, Is.EqualTo(m_Screen.Layout.Known(0).center.x).Within(5), "it starts at the deck");
+                Assert.That(card.localScale.x, Is.Zero, "with its back up");
+                SpriteRenderer back = m_Root.transform.Find("EnemyCardBack").GetComponent<SpriteRenderer>();
+                Assert.That(back.enabled && back.transform.localScale.x > .5f);
+                Wait();
+                m_Screen.Tick(1);
+                Assert.That((Vector2)card.localPosition, Is.EqualTo(m_Screen.Director.Enemy.Open.Area.center));
+                Assert.That(card.localScale, Is.EqualTo(Vector3.one));
+                Assert.That(back.enabled, Is.False);
+            }
+        }
+
+        [Test]
+        public void ACardThePlayerKnowsIsNeverClosedAgain()
+        {
+            Begin("9H | 9H", "5S");
+            Fight.ShowFuture(3);
+            m_Screen.Refresh();
+            Tap(m_Screen.Layout.Deck.center);
+            for (int i = 0; i < 20; i++)
+            {
+                m_Screen.Tick(.016f);
+                Assert.That(m_Screen.Director.Enemy.Open.Front.localScale.x, Is.GreaterThan(.2f));
+            }
+        }
+
+        [Test]
+        public void ACardThePlayerDoesNotKnowIsTurnedOverAlsoBesideKnownOnes()
+        {
+            Begin("9H | 9H", "5S");
+            Fight.ShowFuture(1);
+            m_Screen.Refresh();
+            // the known one was a second lock and went back into the deck
+            m_Screen.Director.Enemy.Hear(new FightEvent(FightEventKind.EnemyPlayed, enemyCard: new EnemyCard("RentDay", EnemyEffect.TakeGold, amount: 1)));
+            Assert.That(m_Screen.Director.Enemy.Open.Front.localScale.x, Is.Zero);
+        }
+
+        [Test]
+        public void TwoKnownCardsCanGoAtOnce()
+        {
+            Begin("9H | 9H", "5S");
+            Fight.ShowFuture(3);
+            m_Screen.Refresh();
+            m_Screen.Director.Shown.Apply(new FightEvent(FightEventKind.EnemyPlayed, after: 1, enemyCard: Fight.KnownCard(1)));
+            m_Screen.Director.Draw();
+            m_Screen.Tick(1);
+            Assert.That(KnownCards().Length, Is.EqualTo(1));
+            Assert.That((Vector2)m_Screen.Director.Enemy.Deck.Known[0].transform.position, Is.EqualTo(m_Screen.Layout.Known(0).center));
+        }
+
+        [Test]
+        public void TheHourglassCountsTheTurnsUntilTheHit()
+        {
+            Begin("9H 9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("Ticket", EnemyEffect.Damage, damage: 4, wait: 2)));
+            Assert.That(Hourglass(), Is.Null);
+            Draw();
+            Assert.That(Hourglass(), Is.EqualTo("2"));
+            Draw();
+            Assert.That(Hourglass(), Is.EqualTo("1"));
+            Tap(Skill(SkillId.ThrownSlipper));
+            Tap(Column(0));
+            Wait();
+            Assert.That(Hourglass(), Is.EqualTo(Fight.ChargeTurns.ToString()).And.Not.EqualTo("1"), "it waits longer");
+            while (Fight.ChargingCard != null)
+                Draw();
+            Assert.That(Hourglass(), Is.Null);
+            Assert.That(PlayedCard(), Is.EqualTo("Action_Ticket"));
+
+            void Draw()
+            {
+                Tap(m_Screen.Layout.Deck.center);
+                Wait();
+                m_Screen.Tick(1);
+            }
+
+            string Hourglass()
+            {
+                Transform clock = m_Root.transform.Find("EnemyCard/Clock");
+                return clock.GetComponent<SpriteRenderer>().enabled ? clock.GetComponentInChildren<TextMeshPro>().text : null;
+            }
+        }
+
+        [Test]
+        public void AFightThatIsShownAnewHasNoHourglassWithoutItsCard()
+        {
+            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("Ticket", EnemyEffect.Damage, damage: 4, wait: 2)));
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            m_Screen.Refresh();
+            Assert.That(m_Screen.Director.Enemy.Open.IsVisible, Is.EqualTo(m_Root.transform.Find("EnemyCard/Clock").GetComponent<SpriteRenderer>().enabled));
+        }
+
+        [Test]
+        public void TheKnownCardsMoveUpWhenOneIsPlayed()
+        {
+            Begin("9H | 9H", "5S");
+            Fight.ShowFuture(3);
+            m_Screen.Refresh();
+            Transform second = m_Screen.Director.Enemy.Deck.Known[1].transform;
+            Vector3 place = second.position;
+            Tap(m_Screen.Layout.Deck.center);
+            TickUntilTheEnemyPlays();
+            Transform next = m_Screen.Director.Enemy.Deck.Known[0].transform;
+            Assert.That(next.position.y, Is.EqualTo(place.y).Within(1), "from the place behind");
+            Wait();
+            m_Screen.Tick(1);
+            Assert.That((Vector2)next.position, Is.EqualTo(m_Screen.Layout.Known(0).center));
+        }
+
+        [Test]
+        public void ASkippedTurnShowsWhy()
+        {
+            var run = new Run(HeroClass.Warrior, Element.Poison, 1);
+            run.Add(ItemId.DoNotDisturbSign);
+            m_Screen.Begin(Boards.Fight(run, "9H | 9H", "5S"));
+            m_Screen.Tick(1);
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            Assert.That(PlayedCard(), Is.EqualTo("Item_DoNotDisturbSign"));
+            Assert.That(m_Screen.Director.Enemy.Open.Text, Is.EqualTo(Texts.Skips));
+        }
+
+        private void TickUntilTheEnemyPlays()
+        {
+            float lean = 0;
+            for (int i = 0; i < 100 && lean == 0; i++)
+            {
+                m_Screen.Tick(.002f);
+                lean = m_Root.transform.Find("Enemy/Picture").localRotation.z;
+            }
+        }
+
+        private string PlayedCard() => NameOf(m_Screen.Director.Enemy.Open.Picture);
+
+        private string[] KnownCards() => m_Screen.Director.Enemy.Deck.Known.Select(NameOf).Where(name => name != null).ToArray();
+
+        private static string NameOf(SpriteRenderer picture) => picture.enabled ? picture.sprite.name : null;
 
         [Test]
         public void EverythingMovesWithALateSafeArea()
@@ -360,17 +524,23 @@ namespace Game.Tests
             Wait();
             m_Screen.Resize(760);
             m_Screen.Tick(1);
-            Assert.That(m_Screen.Director.Enemy.Bubble.Area.yMax, Is.EqualTo(m_Screen.Layout.Bubble.yMax).Within(.01f));
-            Assert.That(m_Screen.Director.Enemy.Known.transform.localPosition.y, Is.EqualTo(m_Screen.Layout.Known.center.y).Within(.01f));
+            Assert.That(m_Screen.Director.Enemy.Open.Area.yMax, Is.EqualTo(m_Screen.Layout.EnemyCard.yMax).Within(.01f));
+            Assert.That(m_Screen.Director.Enemy.Open.Front.localPosition.y, Is.EqualTo(m_Screen.Director.Enemy.Open.Area.center.y).Within(.01f));
+            Assert.That(m_Screen.Director.Enemy.Deck.Known[0].transform.localPosition.y, Is.EqualTo(m_Screen.Layout.Known(0).center.y).Within(.01f));
         }
 
         [Test]
         public void ShowingTheFightAgainAllocatesNothing()
         {
             // a changed number does in the editor, where TextMeshPro also keeps it as a string; the phone tells for the rest
-            Begin("9H 6H 4H | 5S 5S", "5S");
-            Tap(Column(0));
-            Tap(Column(1));
+            Begin("9H 6H 4H | 5S 5S", "5S", enemy: Enemies.All[4]);
+            Fight.ShowFuture(3);
+            m_Screen.Refresh();
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            m_Screen.Tick(1);
+            Assert.That(PlayedCard(), Is.Not.Null);
+            Assert.That(KnownCards().Length, Is.EqualTo(2));
             Assert.That(() =>
             {
                 m_Screen.Director.Draw();

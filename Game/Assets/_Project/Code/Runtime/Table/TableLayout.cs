@@ -6,6 +6,9 @@ namespace Game.Runtime
     /// <summary>Where everything is on a stage of this height. The enemy and its cards hang from the top, the rest stands on the bottom.</summary>
     public readonly struct TableLayout
     {
+        public const int KnownCards = 3;
+        public const int ClosedCards = 2; // that can be seen of the deck of the enemy
+        public const float EnemyCardWidth = 124;
         public const float CardWidth = 44;
         public const float CardHeight = CardWidth * 74 / 52;
         internal static readonly Vector2 CoinOnGold = new Vector2(-10.5f, 0);
@@ -14,6 +17,8 @@ namespace Game.Runtime
         private const float k_BoardTop = 188;
         private const float k_BoardBottom = 333; // from the bottom, just above the element button
         private const float k_ClosedStep = 11;
+        private const float k_KnownStep = 35;
+        private const float k_BackStep = 5;
         private const float k_OpenStep = 38; // enough to tell a covered Q from an O
         private const float k_MinTouch = 48;
         private const float k_EnergySymbol = -15; // from the middle of its box
@@ -29,11 +34,19 @@ namespace Game.Runtime
 
         public Rect Enemy => FromTop(4, 8, 140, 160);
 
-        /// <summary>The most room the speech bubble can have.</summary>
-        public Rect Bubble => FromTop(158, 52, 184, 132);
+        /// <summary>The most room the open card of the enemy can have.</summary>
+        public Rect EnemyCard => FromTop(150, 8, EnemyCardWidth, 176);
 
-        /// <summary>The next cards of the enemy, when the player knows them.</summary>
-        public Rect Known => FromTop(158, 4, 140, 45);
+        /// <summary>The next cards of the enemy. The first one comes first and lies in front.</summary>
+        public Rect Known(int index) => FromTop(292, 130 - index * k_KnownStep, 40, 40 * 52 / 44f);
+
+        /// <summary>The closed cards of the enemy, behind the known ones.</summary>
+        public Rect Closed(int known, int index)
+        {
+            Rect place = Known(Mathf.Max(0, known - 1));
+            place.y += k_BackStep * (known > 0 ? index + 1 : index);
+            return place;
+        }
 
         public Rect Gold => FromTop(301, 10, 45, 28);
 

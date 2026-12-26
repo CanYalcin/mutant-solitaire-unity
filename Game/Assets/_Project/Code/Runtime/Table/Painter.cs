@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -7,6 +8,7 @@ namespace Game.Runtime
     internal sealed class Painter
     {
         private static readonly Color s_Ink = new Color32(0x2a, 0x20, 0x36, 0xff);
+        private static readonly string s_Longest = string.Concat(Enumerable.Repeat("88 ", 40));
 
         private readonly TMP_FontAsset m_Bold;
         private readonly TMP_FontAsset m_Normal;
@@ -52,6 +54,30 @@ namespace Game.Runtime
             text.richText = false;
             text.sortingOrder = order;
             return text;
+        }
+
+        /// <summary>A text of more than one line. It starts hidden.</summary>
+        public TextMeshPro Lines(string name, float size, int order, Transform parent, TextAlignmentOptions alignment, bool isBold)
+        {
+            TextMeshPro text = Text(name, size, order, parent, isBold);
+            text.alignment = alignment;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.rectTransform.pivot = new Vector2(.5f, 1);
+            text.lineSpacing = isBold ? -60 : -25; // the font has much air between its lines
+            // the first long text costs a late frame, better now than in the first turn of the enemy
+            Fill(text, s_Longest, 100);
+            text.ForceMeshUpdate();
+            text.enabled = false;
+            return text;
+        }
+
+        /// <summary>Returns the height the words need.</summary>
+        public static float Fill(TextMeshPro text, string words, float width)
+        {
+            text.text = words;
+            float height = text.GetPreferredValues(words, width, 0).y;
+            text.rectTransform.sizeDelta = new Vector2(width, height);
+            return height;
         }
 
         public NumberView Number(string name, float size, Transform parent) => new NumberView(Text(name, size, Order.Text, parent));

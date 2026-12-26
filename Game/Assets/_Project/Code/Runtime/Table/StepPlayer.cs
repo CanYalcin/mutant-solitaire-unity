@@ -12,7 +12,7 @@ namespace Game.Runtime
     {
         private const float k_HurryFactor = 6;
 
-        /// <summary>To read what the enemy says. Twice as long for a card that is new to the player.</summary>
+        /// <summary>To read the card of the enemy. Twice as long for a card that is new to the player.</summary>
         private const float k_ReadTime = .35f;
 
         private const float k_BurstTime = .9f; // for many equal steps in a row

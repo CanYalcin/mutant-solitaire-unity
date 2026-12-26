@@ -70,20 +70,19 @@ namespace Game.Tests
         }
 
         [Test]
-        public void EveryTextFitsItsBubble()
+        public void EveryTextFitsItsPlace()
         {
             Painter painter = TableViewTests.PainterFor(m_Root);
             var layout = new TableLayout(Stage.MinHeight, 7);
-            var bubble = new BubbleView(painter, "Bubble", layout.Bubble.width, isHint: false);
+            var open = new OpenCardView(painter);
             foreach (EnemyCard card in Cards)
             {
-                bubble.Show(new Vector2(layout.Bubble.xMin, layout.Bubble.yMax), 0, Texts.Name(card), $"{Texts.Effect(card, 2)}. {Texts.NothingHappens}");
-                Assert.That(bubble.Area.yMin, Is.GreaterThanOrEqualTo(layout.Bubble.yMin), card.Id);
+                open.Show(painter.Art.Action(card), Texts.Name(card), $"{Texts.Effect(card, 2)}. {Texts.NothingHappens}");
+                open.Place(layout);
+                Assert.That(open.Area.yMin, Is.GreaterThanOrEqualTo(layout.EnemyCard.yMin), card.Id);
                 AssertThatNothingIsCut(card.Id);
-                bubble.Show(new Vector2(layout.Bubble.xMin, layout.Bubble.yMax), 0, Texts.Name(card), Texts.Effect(card, 2), EnemyView.ClockRoom);
-                Assert.That(bubble.Area.yMin, Is.GreaterThanOrEqualTo(layout.Bubble.yMin), card.Id);
             }
-            var hint = new BubbleView(painter, "Hint", HintView.Width, isHint: true);
+            var hint = new BubbleView(painter, "Hint", HintView.Width);
             foreach (SkillId id in Ids)
             {
                 hint.Show(Vector2.zero, 0, Texts.Name(id), Texts.Effect(id, Skills.Get(id).MatchedAmount));
@@ -92,49 +91,30 @@ namespace Game.Tests
             }
         }
 
+        /// <summary>The eye goes from the text over the hourglass to the player's own cards.</summary>
         [Test]
-        public void TheHourglassCoversNoText()
+        public void TheHourglassHangsBetweenTheTextAndTheColumns()
         {
             var layout = new TableLayout(Stage.MinHeight, 7);
-            var enemy = new EnemyView(TableViewTests.PainterFor(m_Root));
-            foreach (EnemyCard card in Cards)
+            Painter painter = TableViewTests.PainterFor(m_Root);
+            var open = new OpenCardView(painter);
+            foreach (EnemyCard card in Cards.Where(card => card.Wait > 0 || card.Damage > 0)) // a hit that has become strong waits too
             {
-                Fight fight = Boards.Fight("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard(card.Id, card.Effect, card.Amount, card.Damage, wait: 1)));
-                Assert.That(fight.Draw());
-                var shown = new ShownFight(fight);
-                enemy.Show(shown, layout);
-                foreach (FightEvent happened in fight.Events)
-                    enemy.Hear(happened, layout);
-                enemy.Show(shown, layout);
-                enemy.Tick(1);
-                Transform clock = m_Root.transform.Find("Enemy/Clock");
-                TextMeshPro text = m_Root.transform.Find("Bubble/Text").GetComponent<TextMeshPro>();
+                open.Show(painter.Art.Action(card), Texts.Name(card), Texts.Effect(card, 2));
+                open.ShowClock(2, true);
+                open.Place(layout);
+                TextMeshPro text = m_Root.transform.Find("EnemyCard/Text").GetComponent<TextMeshPro>();
                 text.ForceMeshUpdate();
-                float bottom = text.transform.TransformPoint(text.textBounds.min).y;
-                Assert.That(clock.GetComponent<SpriteRenderer>().bounds.max.y, Is.LessThan(bottom + 2), card.Id);
+                Bounds clock = m_Root.transform.Find("EnemyCard/Clock").GetComponent<SpriteRenderer>().bounds;
+                Assert.That(clock.max.y, Is.LessThan(text.transform.TransformPoint(text.textBounds.min).y), card.Id + ": its text");
+                Assert.That(clock.min.y, Is.GreaterThan(layout.Column(0, 0, 0).yMax), card.Id + ": the columns");
+                Assert.That(clock.center.x, Is.EqualTo(layout.EnemyCard.center.x).Within(.01f));
             }
         }
 
         [Test]
-        public void TheLongestNamesFitTheListOfKnownCards()
-        {
-            var layout = new TableLayout(Stage.MinHeight, 7);
-            var enemy = new EnemyView(TableViewTests.PainterFor(m_Root));
-            foreach (EnemyCard card in Cards)
-            {
-                Fight fight = Boards.Fight("9H | 9H", "5S", enemy: Boards.Enemy(card));
-                fight.ShowFuture(3);
-                enemy.Show(new ShownFight(fight), layout);
-                enemy.Known.ForceMeshUpdate();
-                Bounds bounds = enemy.Known.bounds;
-                Vector2 place = enemy.Known.transform.localPosition;
-                Assert.That(enemy.Known.fontSize, Is.GreaterThan(10.4f), card.Id);
-                Assert.That(enemy.Known.text, Does.StartWith("1. " + Texts.Name(card)));
-                Assert.That(bounds.size.x, Is.LessThanOrEqualTo(layout.Known.width - 11), card.Id);
-                Assert.That(place.y + bounds.max.y, Is.LessThan(layout.Known.yMax - 2), card.Id);
-                Assert.That(place.y + bounds.min.y, Is.GreaterThan(layout.Known.yMin + 2), card.Id);
-            }
-        }
+        public void ThereIsRoomForEveryCardTheFortuneShows() =>
+            Assert.That(Skills.Get(SkillId.CoffeeFortune).Amount, Is.LessThanOrEqualTo(TableLayout.KnownCards));
 
         private void AssertThatNothingIsCut(string id)
         {
