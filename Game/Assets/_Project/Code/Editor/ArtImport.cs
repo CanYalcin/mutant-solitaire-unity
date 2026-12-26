@@ -76,6 +76,8 @@ namespace Game.Editor
             Fill(target, "m_WhiteSymbols", types.Select(type => $"Ui/SymbolWhite_{type}"));
             Fill(target, "m_SkillFrames", types.Select(type => $"Ui/SkillFrame_{type}"));
             Fill(target, "m_Skills", Enum.GetNames(typeof(SkillId)).Select(id => $"Ui/Skill_{id}"));
+            Fill(target, "m_Items", Enum.GetNames(typeof(ItemId)).Select(id => $"Ui/Item_{id}"));
+            Fill(target, "m_Actions", Enemies.CardIds.Select(id => $"Ui/Action_{id}"));
             Fill(target, "m_Enemies", Enum.GetNames(typeof(EnemyId)).SelectMany(id => Enumerable.Range(0, ArtSet.Moods).Select(mood => $"Enemies/Enemy_{id}_{mood}")));
             Fill(target, "m_Elements", elements.Select(element => $"Ui/Element_{element}"));
             Fill(target, "m_ElementsOff", elements.Select(element => $"Ui/ElementOff_{element}"));
@@ -84,7 +86,7 @@ namespace Game.Editor
             target.FindProperty("m_Background").objectReferenceValue = Load("Background/Street");
             foreach (string name in new[] { "Target", "Lock", "Key" })
                 target.FindProperty("m_" + name).objectReferenceValue = Load("Cards/" + name);
-            foreach (string name in new[] { "SkillEmpty", "Heart", "Shield", "Clock", "Pill", "Bubble", "BubbleTail", "ElementRing", "ElementQuarter", "Badge", "Coin", "Fist" })
+            foreach (string name in new[] { "SkillEmpty", "Heart", "Shield", "Clock", "Pill", "Bubble", "BubbleTail", "ElementRing", "ElementQuarter", "Badge", "Coin", "Fist", "ActionFront", "ActionBack" })
                 target.FindProperty("m_" + name).objectReferenceValue = Load("Ui/" + name);
             target.FindProperty("m_OutlinedFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Fonts/Baloo2-ExtraBold Outline.mat");
             target.FindProperty("m_PictureMaterial").objectReferenceValue = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
