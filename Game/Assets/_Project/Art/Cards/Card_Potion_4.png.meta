@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: d021f306ba9263349bc0ddce32666d82
+guid: 18c7fc1dc76275a469b02e7799588535
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1401387449526332979
-    second: Card_Heart_7_0
+      213: -1577328805254546902
+    second: Card_Potion_4_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -141,7 +141,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Card_Heart_7_0
+      name: Card_Potion_4_0
       rect:
         serializedVersion: 2
         x: 0
@@ -156,8 +156,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: dc1da4e1a854d8ce0800000000000000
-      internalID: -1401387449526332979
+      spriteID: a2abfc40fc33c1ae0800000000000000
+      internalID: -1577328805254546902
       vertices: []
       indices: 
       edges: []
@@ -176,7 +176,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Card_Heart_7_0: -1401387449526332979
+      Card_Potion_4_0: -1577328805254546902
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

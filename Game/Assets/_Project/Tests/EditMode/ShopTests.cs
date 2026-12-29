@@ -17,7 +17,7 @@ namespace Game.Tests
                 Run run = RunWith(0, seed);
                 run.Add(ItemId.LastToiletRoll);
                 Shop shop = run.OpenShop();
-                Assert.That(shop.Skills.Select(id => Skills.Get(id).Type), Is.EqualTo(new[] { CardType.Sword, CardType.Staff, CardType.Heart, CardType.Mask }));
+                Assert.That(shop.Skills.Select(id => Skills.Get(id).Type), Is.EqualTo(new[] { CardType.Sword, CardType.Staff, CardType.Potion, CardType.Mask }));
                 Assert.That(shop.Skills.Any(id => run.Skills.Contains(id) || Skills.Get(id).Kind == SkillKind.Class), Is.False);
                 Assert.That(shop.Items, Has.Count.EqualTo(4).And.Unique.And.No.Member(ItemId.LastToiletRoll));
             }
@@ -52,7 +52,7 @@ namespace Game.Tests
             Run run = RunWith(0);
             foreach (SkillDefinition skill in Skills.All.Where(s => s.Type == CardType.Sword && s.Kind != SkillKind.Class))
                 run.Add(skill.Id);
-            Assert.That(run.OpenShop().Skills.Select(id => Skills.Get(id).Type), Is.EqualTo(new[] { CardType.Staff, CardType.Heart, CardType.Mask }));
+            Assert.That(run.OpenShop().Skills.Select(id => Skills.Get(id).Type), Is.EqualTo(new[] { CardType.Staff, CardType.Potion, CardType.Mask }));
         }
 
         [Test]

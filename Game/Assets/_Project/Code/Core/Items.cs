@@ -5,7 +5,7 @@ namespace Game.Core
     {
         BluntBreadKnife,
         BrokenSelfieStick,
-        HalfEatenChocolateHeart,
+        LastSipOfCoughSyrup,
         WornOutShoe,
         LastToiletRoll,
         DoNotDisturbSign
@@ -27,8 +27,8 @@ namespace Game.Core
                 case ItemId.BrokenSelfieStick:
                     GainEnergy(CardType.Staff, ItemEnergy);
                     break;
-                case ItemId.HalfEatenChocolateHeart:
-                    GainEnergy(CardType.Heart, ItemEnergy);
+                case ItemId.LastSipOfCoughSyrup:
+                    GainEnergy(CardType.Potion, ItemEnergy);
                     break;
                 case ItemId.WornOutShoe:
                     GainEnergy(CardType.Mask, ItemEnergy);

@@ -2,7 +2,7 @@
 export const INK = '#2a2036';
 export const PAPER = '#fffdf5';
 export const FONT = 'Baloo 2 ExtraBold';
-export const COLORS = { sword: '#3f69a8', staff: '#7f4fc4', heart: '#d23a55', mask: '#23845a' };
+export const COLORS = { sword: '#3f69a8', staff: '#7f4fc4', potion: '#d23a55', mask: '#23845a' };
 
 export const outline = (width = 5) => `stroke="${INK}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"`;
 export const path = (d, fill, width) => `<path d="${d}" fill="${fill}" ${outline(width)}/>`;

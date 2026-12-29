@@ -9,14 +9,14 @@ namespace Game.Tests
     public class BalanceTests
     {
         // measured over 8000 runs; a planned change of the rules changes them too
-        [TestCase(HeroClass.Warrior, Element.Poison, true, 23)]
-        [TestCase(HeroClass.Warrior, Element.Electricity, true, 56)]
-        [TestCase(HeroClass.Rogue, Element.Poison, true, 77)]
+        [TestCase(HeroClass.Warrior, Element.Poison, true, 27)]
+        [TestCase(HeroClass.Warrior, Element.Electricity, true, 58)]
+        [TestCase(HeroClass.Rogue, Element.Poison, true, 76)]
         [TestCase(HeroClass.Rogue, Element.Electricity, true, 98)]
         [TestCase(HeroClass.Warrior, Element.Poison, false, 6)]
         [TestCase(HeroClass.Warrior, Element.Electricity, false, 18)]
-        [TestCase(HeroClass.Rogue, Element.Poison, false, 58)]
-        [TestCase(HeroClass.Rogue, Element.Electricity, false, 82)]
+        [TestCase(HeroClass.Rogue, Element.Poison, false, 59)]
+        [TestCase(HeroClass.Rogue, Element.Electricity, false, 83)]
         public void WinRatesStayWhereTheyWereMeasured(HeroClass hero, Element element, bool isCareful, double percent) =>
             Assert.That(BalanceReport.Play(hero, element, isCareful, 2000, 1).WinRate * 100, Is.EqualTo(percent).Within(3));
 
@@ -99,7 +99,7 @@ namespace Game.Tests
 
         private static string State(Fight fight) =>
             $"{Boards.Show(fight)}, {fight.Current.Id} {fight.Spare?.Id} {fight.SpareTurns}, health {fight.Health} {fight.Armor}, " +
-            $"energy {fight.Energy(CardType.Sword)} {fight.Energy(CardType.Staff)} {fight.Energy(CardType.Heart)} {fight.Energy(CardType.Mask)}, " +
+            $"energy {fight.Energy(CardType.Sword)} {fight.Energy(CardType.Staff)} {fight.Energy(CardType.Potion)} {fight.Energy(CardType.Mask)}, " +
             $"chain {fight.Chain} {fight.Charges} {fight.NextFitsAnything}, enemy {fight.ChargeTurns} {fight.NextHitBonus} {fight.SkillBan} {fight.IsGuarded} {fight.KnownCount}, gold {fight.Run.Gold}";
 
         // plain ifs, because this runs after every command of thousands of fights
@@ -113,8 +113,8 @@ namespace Game.Tests
                 Assert.Fail($"armor {fight.Armor}, gold {fight.Run.Gold}, charges {fight.Charges}, spare {fight.SpareTurns}");
             for (int type = 0; type < 4; type++)
             {
-                if (fight.Energy((CardType)type) < 0)
-                    Assert.Fail($"negative {(CardType)type} energy");
+                if (fight.Energy((CardType)type) < 0 || fight.Energy((CardType)type) > Fight.MaxEnergy)
+                    Assert.Fail($"{fight.Energy((CardType)type)} {(CardType)type} energy");
             }
             bool isFree = fight.Outcome != Outcome.None;
             int locks = 0;

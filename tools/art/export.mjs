@@ -89,7 +89,7 @@ const small = (fill) => rect(-20.5, -24.5, 41, 49, 8, fill, 3);
 ui('ActionFront', [-22, -26, 44, 52], small(PAPER));
 ui('ActionBack', [-22, -26, 44, 52], small('#5b4a86') + '<rect x="-16.5" y="-20.5" width="33" height="41" rx="4.5" fill="none" stroke="#7d6cab" stroke-width="2.5"/>' + text('!', 0, 10, 29, '#ffd34d'));
 
-ui('Heart', [-4, 0, 76, 68], path('M34 62C-14 28 2 2 20 5Q31 7 34 18Q37 7 48 5C66 2 82 28 34 62Z', COLORS.heart, 4));
+ui('Heart', [-4, 0, 76, 68], path('M34 62C-14 28 2 2 20 5Q31 7 34 18Q37 7 48 5C66 2 82 28 34 62Z', '#d23a55', 4));
 ui('Shield', [-17, -18, 34, 40], path('M-14 -15H14V1Q12 13 0 18Q-12 13 -14 1Z', '#c3cfdf', 3.5));
 ui(
   'Clock',

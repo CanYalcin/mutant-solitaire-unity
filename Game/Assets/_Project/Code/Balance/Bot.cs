@@ -36,7 +36,8 @@ namespace Game.Balance
                 return fight.SwapSpare();
             if (fight.CanUseElement)
                 return fight.UseElement();
-            foreach (SkillId id in fight.Run.Skills)
+            // the class skill, then the basic ones, then the bought ones in any order, however they are laid out
+            foreach (SkillId id in fight.Run.Skills.OrderBy(id => Skills.Get(id).Kind).ThenBy(_ => m_Random.Next(1000)))
             {
                 if (!fight.CanCast(id) || !IsWorthIt(fight, id))
                     continue;

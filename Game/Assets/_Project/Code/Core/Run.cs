@@ -90,6 +90,7 @@ namespace Game.Core
             if (IsFighting || IsWon || IsLost)
                 throw new InvalidOperationException("The run is over or its fight is still going on.");
             FightIndex = NextIndex;
+            m_Skills.Sort(CompareForFight);
             m_Shop = null;
             return m_Fight = new Fight(this, Enemies.All[FightIndex]);
         }
@@ -121,6 +122,13 @@ namespace Game.Core
         internal void Add(SkillId id) => (m_Skills.Count < SkillSlots ? m_Skills : m_SkillBag).Add(id);
 
         internal void Add(ItemId id) => (m_Items.Count < ItemSlots ? m_Items : m_ItemBag).Add(id);
+
+        /// <summary>By type like the energy above them, and the cheap ones first. So a skill is easy to find in every fight.</summary>
+        private static int CompareForFight(SkillId left, SkillId right)
+        {
+            (SkillDefinition a, SkillDefinition b) = (Core.Skills.Get(left), Core.Skills.Get(right));
+            return (a.Type, a.Cost, a.Id).CompareTo((b.Type, b.Cost, b.Id));
+        }
 
         private bool Toggle<T>(List<T> slots, List<T> bag, int max, T id)
         {

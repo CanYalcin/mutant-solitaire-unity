@@ -11,6 +11,7 @@ namespace Game.Runtime
         private const float k_SlamTime = .14f;
         private static readonly Color s_Off = new Color(.5f, .5f, .55f);
         private static readonly Color s_Guarded = new Color(.6f, 1, .7f);
+        private static readonly Color s_Full = new Color32(0xff, 0xd3, 0x4d, 0xff); // more of it is lost
 
         private readonly SpriteRenderer m_Heart;
         private readonly NumberView m_Health;
@@ -55,9 +56,12 @@ namespace Game.Runtime
             {
                 m_EnergyPills[i] = painter.Picture("Energy", art.Pill, Order.Panel, root);
                 m_EnergyPills[i].drawMode = SpriteDrawMode.Sliced;
-                painter.Picture("Symbol", art.Symbol((CardType)i), Order.Icon, m_EnergyPills[i].transform).transform.localPosition = new Vector3(-15, 0);
+                painter.Picture("Symbol", art.Symbol((CardType)i), Order.Icon, m_EnergyPills[i].transform).transform.localPosition = new Vector3(TableLayout.SymbolOnEnergy, 0);
                 m_Energy[i] = painter.Number("Amount", 21, m_EnergyPills[i].transform);
-                m_Energy[i].Text.transform.localPosition = new Vector3(13, 0);
+                PlaceOnLine(m_Energy[i].Text, TextAlignmentOptions.BaselineRight, 1);
+                TextMeshPro most = painter.Text("Most", 13, Order.Text, m_EnergyPills[i].transform);
+                most.text = $"/{Fight.MaxEnergy}";
+                PlaceOnLine(most, TextAlignmentOptions.BaselineLeft, 0);
             }
 
             m_Ring = new ElementRing(painter, root);
@@ -160,10 +164,22 @@ namespace Game.Runtime
             ShowEnergy();
         }
 
+        /// <summary>The amount ends where its limit begins, so nothing moves when it gets a second digit.</summary>
+        private static void PlaceOnLine(TextMeshPro text, TextAlignmentOptions alignment, float pivot)
+        {
+            text.alignment = alignment;
+            text.rectTransform.pivot = new Vector2(pivot, .5f);
+            text.transform.localPosition = new Vector3(16, -6.5f);
+        }
+
         private void ShowEnergy()
         {
             for (int i = 0; i < k_Types; i++)
-                m_Energy[i].Show(Mathf.Max(0, m_Fight.Energy((CardType)i) - m_Flights.EnergyOnItsWay((CardType)i)));
+            {
+                int energy = Mathf.Max(0, m_Fight.Energy((CardType)i) - m_Flights.EnergyOnItsWay((CardType)i));
+                m_Energy[i].Show(energy);
+                m_EnergyPills[i].color = energy == Fight.MaxEnergy ? s_Full : Color.white;
+            }
         }
 
         private sealed class SkillSlot

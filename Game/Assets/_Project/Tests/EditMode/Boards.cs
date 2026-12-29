@@ -5,7 +5,7 @@ using Game.Core;
 
 namespace Game.Tests
 {
-    /// <summary>Writes a fight as text: columns split by |, the front card last, letters S (sword), T (staff), H (heart), M (mask).</summary>
+    /// <summary>Writes a fight as text: columns split by |, the front card last, letters S (sword), T (staff), P (potion), M (mask).</summary>
     internal static class Boards
     {
         private static readonly string[] s_Ranks = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" };
@@ -31,12 +31,12 @@ namespace Game.Tests
 
         public static EnemyDefinition Enemy(params EnemyCard[] deck) => new EnemyDefinition(EnemyId.QueueCutter, 5, 20, deck);
 
-        public static string Show(Card card) => s_Ranks[card.Rank] + "STHM"[(int)card.Type];
+        public static string Show(Card card) => s_Ranks[card.Rank] + "STPM"[(int)card.Type];
 
         public static string Show(Fight fight) =>
             string.Join(" | ", Enumerable.Range(0, fight.ColumnCount).Select(i => string.Join(" ", fight.Column(i).Select(Show))));
 
         private static Card Card(string text) =>
-            new Card(s_NextId++, Array.IndexOf(s_Ranks, text[..^1]), (CardType)"STHM".IndexOf(text[^1]));
+            new Card(s_NextId++, Array.IndexOf(s_Ranks, text[..^1]), (CardType)"STPM".IndexOf(text[^1]));
     }
 }

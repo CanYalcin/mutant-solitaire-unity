@@ -45,11 +45,11 @@ namespace Game.Tests
         [Test]
         public void TheCopyDoesNotFollowTheFightByItself()
         {
-            Fight fight = Boards.Fight("6H 7H | 9H", "5S");
+            Fight fight = Boards.Fight("6P 7P | 9P", "5S");
             var shown = new ShownFight(fight);
             fight.Take(0);
             fight.ChangeAllNumbers();
-            Assert.That(shown.Column(0).Select(Boards.Show), Is.EqualTo(new[] { "6H", "7H" }));
+            Assert.That(shown.Column(0).Select(Boards.Show), Is.EqualTo(new[] { "6P", "7P" }));
             Assert.That((Boards.Show(shown.Current), shown.Chain), Is.EqualTo(("5S", 0)));
         }
 
