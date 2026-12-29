@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { ACTIONS } from './actions.mjs';
 import * as enemies from './enemies.mjs';
+import { KING, KING_CUT, RAYS } from './icon.mjs';
 import { SKILLS, SYMBOLS } from './icons.mjs';
 import { ITEMS } from './items.mjs';
 import { HEROES, SHOPKEEPER } from './people.mjs';
@@ -185,6 +186,9 @@ save(
     bush(34, 486) +
     bush(300, 468),
 );
+
+// ---- app icon: 432 pixels are 108 units on the sharpest phones
+for (const [name, layer] of Object.entries({ Background: RAYS, Foreground: KING, Monochrome: KING_CUT })) save(`Icon/${name}`, [0, 0, 108, 108], 432, layer);
 
 // pictures that are no longer drawn
 for (const file of readdirSync(`${project}Art`, { recursive: true }).map((f) => f.replaceAll('\\', '/')))
