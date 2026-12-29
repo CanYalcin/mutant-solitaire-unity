@@ -20,6 +20,10 @@ namespace Game.Runtime
         }
 
         public Action Tapped { get; }
+
+        /// <summary>For the second of two quick taps, which does nothing without it.</summary>
+        public Action DoubleTapped { get; set; }
+
         public Rect Area { get; protected set; }
 
         public virtual bool CanTap => IsShown && Tapped != null;

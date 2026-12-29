@@ -13,6 +13,7 @@ namespace Game.Runtime
         private Tappable m_Pressed;
         private Tappable m_LastTapped;
         private float m_SinceTap;
+        private bool m_IsSecondTap;
         private float m_Age;
 
         protected MenuScreen(Painter painter)
@@ -67,8 +68,11 @@ namespace Game.Runtime
             if (IsDeaf)
                 return;
             Tappable pressed = Find(point);
-            if (pressed == null || pressed == m_LastTapped && m_SinceTap < FightScreen.DoubleTapTime)
-                return; // the second tap would undo the first one where a button now does the opposite
+            bool isQuick = pressed == m_LastTapped && m_SinceTap < FightScreen.DoubleTapTime;
+            // the second tap would undo the first one where a button now does the opposite, and a third one is never meant
+            if (pressed == null || isQuick && (m_IsSecondTap || pressed.DoubleTapped == null))
+                return;
+            m_IsSecondTap = isQuick;
             m_Pressed = pressed;
             m_Pressed.IsPressed = true;
         }
@@ -88,7 +92,10 @@ namespace Game.Runtime
                 return;
             m_LastTapped = pressed;
             m_SinceTap = 0;
-            pressed.Tapped();
+            if (m_IsSecondTap)
+                pressed.DoubleTapped();
+            else
+                pressed.Tapped();
         }
 
         /// <summary>Puts everything in its place with its words.</summary>

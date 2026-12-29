@@ -21,6 +21,7 @@ namespace Game.Runtime
         private readonly TextMeshPro m_BagLabel;
         private readonly TextMeshPro m_Nothing;
         private bool m_IsSwapping; // the next tap on a slot tells what goes out
+        private bool m_HasSwapped; // with the last tap
 
         public ThingsScreen(Painter painter, Page page, Action<Page> open, Action done) : base(painter, page, open, done)
         {
@@ -29,14 +30,14 @@ namespace Game.Runtime
             for (int i = 0; i < m_Slots.Length; i++)
             {
                 int slot = i;
-                m_Slots[i] = Add(new ThingView(painter, "Slot " + i, m_IsSkill, () => TapSlot(slot)));
+                m_Slots[i] = Add(new ThingView(painter, "Slot " + i, m_IsSkill, () => TapSlot(slot)) { DoubleTapped = MoveTapped });
             }
             // a run can own every skill but the one of the other class, and all of it can be put away
             m_Bag = new ThingView[m_IsSkill ? Skills.All.Count - 1 : Enum.GetValues(typeof(ItemId)).Length];
             for (int i = 0; i < m_Bag.Length; i++)
             {
                 int place = i;
-                m_Bag[i] = Add(new ThingView(painter, "Bag " + i, m_IsSkill, () => Pick(m_Bag[place].Thing)));
+                m_Bag[i] = Add(new ThingView(painter, "Bag " + i, m_IsSkill, () => Pick(m_Bag[place].Thing)) { DoubleTapped = MoveTapped });
             }
             m_Box = new BoxView(painter, "About", 18, 14, isCentered: false);
             m_Move = Add(new ButtonView(painter, "Move", ButtonView.Good, 16, "", MovePicked, painter.Art.Arrow, Order.Mark));
@@ -110,7 +111,7 @@ namespace Game.Runtime
         private void Pick(Thing? thing)
         {
             Picked = thing;
-            m_IsSwapping = false;
+            m_IsSwapping = m_HasSwapped = false;
             Draw();
         }
 
@@ -125,6 +126,14 @@ namespace Game.Runtime
             worn.SwapFor(Picked.Value, Run);
             m_Slots[slot].Hop();
             Pick(Picked);
+            m_HasSwapped = true;
+        }
+
+        /// <summary>The second tap on a thing moves it, but it never throws something else out.</summary>
+        private void MoveTapped()
+        {
+            if (!m_HasSwapped && (IsWorn(Picked.Value) || Thing.HasFreeSlot(Run, m_IsSkill)))
+                MovePicked();
         }
 
         private void MovePicked()

@@ -22,7 +22,7 @@ namespace Game.Runtime
         public const string NothingYet = "Nothing yet";
         public const string YourSkills = "Your skills";
         public const string YourItems = "Your items";
-        public const string OnlySlotsWork = "Only what is in a slot works in a fight.";
+        public const string OnlySlotsWork = "Only what is in a slot works in a fight. Tap something twice to move it.";
         public const string TakeAlong = "Take along";
         public const string PutAway = "Put away";
         public const string Swap = "Swap";

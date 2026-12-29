@@ -41,6 +41,51 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ADoubleTapPutsAwayAndTakesAlong()
+        {
+            Open("Skills", SkillId.Headbutt);
+            SkillId moved = Run.Skills[1];
+            DoubleTap("Slot 1");
+            Assert.That(Run.SkillBag, Is.EqualTo(new[] { moved }));
+            Assert.That(Words("About"), Does.StartWith(Texts.Name(moved)));
+            DoubleTap("Bag 0");
+            Assert.That((Run.Skills.Last(), Run.SkillBag.Count), Is.EqualTo((moved, 0)));
+        }
+
+        [Test]
+        public void MoreThanTwoQuickTapsCountAsTwo()
+        {
+            Open("Skills", s_Bought);
+            Vector2 slot = Place("Slot 0");
+            for (int i = 0; i < 4; i++)
+            {
+                Tap(slot);
+                Flow.Tick(.1f);
+            }
+            Assert.That(Run.SkillBag.Count, Is.EqualTo(3), "one more than before");
+        }
+
+        [Test]
+        public void WithFullSlotsADoubleTapOnTheBagOnlyReads()
+        {
+            Open("Skills", s_Bought);
+            SkillId[] before = Run.Skills.ToArray();
+            DoubleTap("Bag 1");
+            Assert.That(Run.Skills, Is.EqualTo(before));
+            Assert.That(Words("Move"), Is.EqualTo("Swap"));
+        }
+
+        [Test]
+        public void ADoubleTapOnTheSlotToSwapDoesNotPutTheNewOneAway()
+        {
+            Open("Skills", s_Bought);
+            Tap("Bag 1");
+            Tap("Move");
+            DoubleTap("Slot 2");
+            Assert.That(Run.Skills[2], Is.EqualTo(SkillId.JumpStart));
+        }
+
+        [Test]
         public void EverythingCanBePutAway([Values("Skills", "Items")] string page)
         {
             var run = new Run(HeroClass.Warrior, Element.Poison, 1);
@@ -127,6 +172,7 @@ namespace Game.Tests
             foreach (ItemId item in Enum.GetValues(typeof(ItemId)))
                 run.Add(item);
             Open(page, run);
+            AssertThatEverythingFits("nothing picked", height);
             int owned = page == "Skills" ? run.Skills.Count + run.SkillBag.Count : run.Items.Count + run.ItemBag.Count;
             int seen = 0;
             foreach (string place in new[] { "Slot ", "Bag " })
