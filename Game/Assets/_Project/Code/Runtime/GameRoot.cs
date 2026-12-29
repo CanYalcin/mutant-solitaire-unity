@@ -2,6 +2,8 @@ using Game.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace Game.Runtime
 {
@@ -18,6 +20,7 @@ namespace Game.Runtime
         private const string k_Saved = "Progress";
 
         private Flow m_Flow;
+        private NewestFinger m_Fingers;
         private SpriteRenderer m_Background;
         private Stage m_Stage;
         private Vector2 m_ScreenSize;
@@ -50,8 +53,12 @@ namespace Game.Runtime
             m_Background = painter.Picture("Background", m_Art.Background, Order.Background);
             Language phone = Application.systemLanguage == SystemLanguage.Turkish ? Language.Turkish : Language.English;
             m_Flow = new Flow(painter, phone, PlayerPrefs.GetString(k_Saved), Save, m_Sounds, m_Voice.PlayOneShot, new TouchFeedback().Play);
+            m_Fingers = new NewestFinger(m_Flow);
+            EnhancedTouchSupport.Enable();
             FitScreen();
         }
+
+        private void OnDestroy() => EnhancedTouchSupport.Disable();
 
         private void Update()
         {
@@ -105,9 +112,11 @@ namespace Game.Runtime
             Pointer pointer = Pointer.current;
             if (pointer == null)
                 return;
-            if (pointer is Touchscreen screen && screen.primaryTouch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
+            if (pointer is Touchscreen)
             {
-                m_Flow.Current.Move(Vector2.negativeInfinity); // the phone took it for a gesture of its own
+                // the pointer itself stays with the first finger until all of them have left
+                foreach (Touch touch in Touch.activeTouches)
+                    m_Fingers.Follow(touch.touchId, touch.phase, m_Stage.FromScreen(touch.screenPosition));
                 return;
             }
             Vector2 point = m_Stage.FromScreen(pointer.position.ReadValue());

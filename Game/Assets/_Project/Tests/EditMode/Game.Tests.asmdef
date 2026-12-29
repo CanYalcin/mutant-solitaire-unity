@@ -7,6 +7,7 @@
         "Game.Core",
         "Game.Balance",
         "Game.Runtime",
+        "Unity.InputSystem",
         "Unity.TextMeshPro",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
