@@ -163,8 +163,9 @@ namespace Game.Tests
         }
 
         [Test]
-        public void EverythingARunCanOwnFits([Values] HeroClass hero, [Values("Skills", "Items")] string page, [Values(Stage.MinHeight, 760)] float height)
+        public void EverythingARunCanOwnFits([Values] HeroClass hero, [Values("Skills", "Items")] string page, [Values(Stage.MinHeight, 760)] float height, [Values] Language language)
         {
+            Phone = language;
             Start(null, height);
             var run = new Run(hero, Element.Poison, 1) { Gold = 88 };
             foreach (SkillDefinition skill in Skills.All.Where(skill => skill.Kind != SkillKind.Class && !run.Skills.Contains(skill.Id)))

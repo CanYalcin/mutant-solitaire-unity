@@ -9,8 +9,9 @@ namespace Game.Tests
     public class SettingsTests : MenuTest
     {
         [Test]
-        public void TheWholeLicenceOfTheFontCanBeRead([Values(Stage.MinHeight, 760)] float height)
+        public void TheWholeLicenceOfTheFontCanBeRead([Values(Stage.MinHeight, 760)] float height, [Values] Language language)
         {
+            Phone = language;
             Start(null, height);
             Tap("Settings");
             AssertThatEverythingFits("settings", height);
@@ -35,8 +36,10 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TheCreditsFitOnOnePage()
+        public void TheCreditsFitOnOnePage([Values] Language language)
         {
+            Phone = language;
+            Start(null);
             Tap("Settings");
             Tap("Credits");
             Assert.That((IsThere("Next"), Look("Number").GetComponent<TextMeshPro>().enabled), Is.EqualTo((false, false)));

@@ -29,7 +29,7 @@ namespace Game.Runtime
             m_Title = Title(Texts.Name(page));
             m_Gold = new GoldView(painter);
             for (int i = 0; i < m_Tabs.Length; i++)
-                m_Tabs[i] = Add(CreateButton(painter, (Page)i, 12.5f, open).TextAt(new Vector2(0, -18)).PictureAt(new Vector2(0, 8), .62f));
+                m_Tabs[i] = Add(CreateButton(painter, (Page)i, 12, open).TextAt(new Vector2(0, -16)).PictureAt(new Vector2(0, 9), .62f));
             m_Tabs[(int)page].Color = ButtonView.Plain;
             m_Done = Add(new ButtonView(painter, "Done", ButtonView.Main, 21, Texts.Done, done));
         }
@@ -63,7 +63,7 @@ namespace Game.Runtime
             m_Title.transform.localPosition = Place(1, 187, 2, 0, 40).center;
             m_Gold.Show(Run.Gold, Place(1, 301, 10, 45, 28));
             for (int i = 0; i < m_Tabs.Length; i++)
-                m_Tabs[i].Place(Bar(22 + i * 57, 54));
+                m_Tabs[i].Place(Bar(22 + i * 58, 55));
             m_Done.Place(Bar(234, 94)); // far from the tabs, so that the right hand does not leave by accident
         }
 
