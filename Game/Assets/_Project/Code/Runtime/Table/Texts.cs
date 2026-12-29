@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using Game.Core;
 
 namespace Game.Runtime
@@ -31,6 +32,20 @@ namespace Game.Runtime
         public const string Again = "Again!";
         public const string AnotherHero = "Another hero";
         public const string LongestRunEver = "Longest run!";
+
+        public const string Settings = "Settings";
+        public const string Licences = "Licences";
+        public const string Credits = "Credits";
+        public const string Back = "Back";
+        public const string CreditsText =
+            "Game, ideas and decisions\nMuhammed Can Yalçın\n\nFont\nBaloo 2 by The Baloo 2 Project Authors";
+
+        /// <param name="page">From 1.</param>
+        public static string PageNumber(int page, int count) => $"{page} / {count}";
+
+        /// <summary>Joins the lines of a text file to paragraphs. Headings in capitals and rulers stay alone.</summary>
+        public static string Paragraphs(string file) =>
+            Regex.Replace(file.Replace("\r", ""), @"(?<=[^\n-])(?<!^[A-Z &]{1,30})\n(?=[^\n-])", " ", RegexOptions.Multiline);
 
         private static readonly string[] s_Jokes =
         {

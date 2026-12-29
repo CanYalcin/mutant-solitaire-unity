@@ -14,6 +14,9 @@ namespace Game.Runtime
         private readonly NextEnemyScreen m_Next;
         private readonly PageScreen[] m_Pages;
         private readonly EndScreen m_End;
+        private readonly SettingsScreen m_Settings;
+        private readonly TextScreen m_Licences;
+        private readonly TextScreen m_Credits;
         private readonly IScreen[] m_All;
         private int m_LongestBefore; // this run
 
@@ -23,16 +26,19 @@ namespace Game.Runtime
             m_Progress = Progress.FromJson(saved);
             m_Save = save;
             Table = new FightScreen(painter.On("Table"));
-            m_Heroes = new HeroScreen(painter.On("Heroes"), m_Progress, StartRun);
+            m_Heroes = new HeroScreen(painter.On("Heroes"), m_Progress, StartRun, () => Show(m_Settings));
             m_Next = new NextEnemyScreen(painter.On("Next Enemy"), Open, () => Play(Run));
             m_Pages = new PageScreen[]
             {
-                new ShopScreen(painter.On("Shop Page"), Open, LeavePages, thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
-                new ThingsScreen(painter.On("Skills Page"), Page.Skills, Open, LeavePages),
-                new ThingsScreen(painter.On("Items Page"), Page.Items, Open, LeavePages)
+                new ShopScreen(painter.On("Shop Page"), Open, () => Show(m_Next), thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
+                new ThingsScreen(painter.On("Skills Page"), Page.Skills, Open, () => Show(m_Next)),
+                new ThingsScreen(painter.On("Items Page"), Page.Items, Open, () => Show(m_Next))
             };
             m_End = new EndScreen(painter.On("End"), StartRun, () => Show(m_Heroes));
-            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End }).ToArray();
+            m_Settings = new SettingsScreen(painter.On("Settings Page"), () => Show(m_Licences), () => Show(m_Credits), () => Show(m_Heroes));
+            m_Licences = new TextScreen(painter.On("Licences Page"), Texts.Licences, Texts.Paragraphs(painter.Art.FontLicence), 13, isCentered: false, () => Show(m_Settings));
+            m_Credits = new TextScreen(painter.On("Credits Page"), Texts.Credits, Texts.CreditsText, 18, isCentered: true, () => Show(m_Settings));
+            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End, m_Settings, m_Licences, m_Credits }).ToArray();
             Table.IsShown = false;
             Show(m_Heroes);
         }
@@ -55,6 +61,23 @@ namespace Game.Runtime
             Current.Tick(seconds);
             if (Current == Table && Table.IsDone)
                 LeaveTable();
+        }
+
+        /// <summary>The back button of the phone. Returns whether the game is to be left.</summary>
+        public bool GoBack()
+        {
+            if (Current == m_Heroes)
+            {
+                Save();
+                return true;
+            }
+            if (Current is PageScreen)
+                Show(m_Next);
+            else if (Current is TextScreen)
+                Show(m_Settings);
+            else if (Current == m_Settings || Current == m_End)
+                Show(m_Heroes);
+            return false; // a run is only left by losing or winning it
         }
 
         /// <summary>The finger will not come back, and the game may be closed.</summary>
@@ -99,8 +122,6 @@ namespace Game.Runtime
             m_Next.IsShopNew = true;
             Show(m_Next);
         }
-
-        private void LeavePages() => Show(m_Next);
 
         private void Open(Page page) => Open(page, null);
 

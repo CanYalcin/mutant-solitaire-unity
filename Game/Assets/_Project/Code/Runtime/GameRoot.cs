@@ -55,6 +55,8 @@ namespace Game.Runtime
             FitScreen();
             if (!IsInputOff)
                 ReadPointer();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && m_Flow.GoBack()) // Android's back button
+                Application.Quit();
             m_Flow.Tick(Time.deltaTime);
         }
 

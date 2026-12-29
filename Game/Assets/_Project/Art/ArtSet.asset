@@ -190,3 +190,4 @@ MonoBehaviour:
   m_Background: {fileID: 21300000, guid: 0a212024a1bc4e046b99137449639ddd, type: 3}
   m_PictureMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
   m_OutlinedFont: {fileID: 2100000, guid: 13981fa36950608488d05eb2a6f40d8e, type: 2}
+  m_FontLicence: {fileID: 4900000, guid: 4c436a5dd4e653c4397a1623bc32cc68, type: 3}

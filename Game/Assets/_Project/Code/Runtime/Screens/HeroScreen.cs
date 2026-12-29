@@ -29,11 +29,12 @@ namespace Game.Runtime
         private readonly SpriteRenderer m_Picked;
         private readonly ElementDemo m_Demo;
         private readonly ButtonView m_Go;
+        private readonly ButtonView m_Settings;
         private float? m_SwipeStart;
         private float m_Offset; // of the hero from its place
 
         /// <param name="progress">Keeps the choice.</param>
-        public HeroScreen(Painter painter, Progress progress, Action go) : base(painter)
+        public HeroScreen(Painter painter, Progress progress, Action go, Action settings) : base(painter)
         {
             m_Progress = progress;
             m_Title = Title(Texts.WhoGoesOut);
@@ -52,6 +53,7 @@ namespace Game.Runtime
             m_Picked = painter.Box("Picked", painter.Art.Picked, Order.Mark);
             m_Demo = new ElementDemo(painter);
             m_Go = Add(new ButtonView(painter, "Go", ButtonView.Main, 26, Texts.GoOut, go));
+            m_Settings = Add(new ButtonView(painter, "Settings", ButtonView.Plain, 0, "", settings, painter.Art.Gear));
         }
 
         internal ElementDemo Demo => m_Demo;
@@ -79,6 +81,7 @@ namespace Game.Runtime
             m_Picked.transform.localPosition = picked.center;
             m_Demo.Show(m_Progress.Element, Place(.4f, 10, 412, 330, 124));
             m_Go.Place(Place(0, 75, 586, 200, 66));
+            m_Settings.Place(Place(0, 292, 602, 50, 50));
         }
 
         public override void Tick(float seconds)

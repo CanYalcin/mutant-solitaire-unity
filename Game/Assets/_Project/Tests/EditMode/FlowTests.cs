@@ -24,6 +24,17 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ADoubleTapThatClosesTheSettingsDoesNotStartARun()
+        {
+            Tap("Settings");
+            Vector2 done = Place("Done");
+            Tap(done);
+            Flow.Tick(.2f);
+            Tap(done);
+            Assert.That(Flow.Current, Is.SameAs(Flow.Heroes));
+        }
+
+        [Test]
         public void TheLongestRunIsKeptWhenTheGameIsClosedDuringAFight()
         {
             Tap("Go");
@@ -33,6 +44,19 @@ namespace Game.Tests
             Tap("Fight");
             Start(Saved);
             Assert.That(Words("Longest Run"), Is.EqualTo("Longest run: Fight 2 of 5"));
+        }
+
+        [Test]
+        public void TheChoiceIsKeptWithoutARun([Values] bool isBack)
+        {
+            Tap("Next");
+            Tap("Electricity");
+            if (isBack)
+                Assert.That(Flow.GoBack(), Is.True);
+            else
+                Flow.LoseFocus();
+            Start(Saved);
+            Assert.That((Flow.Progress.Hero, Flow.Progress.Element), Is.EqualTo((HeroClass.Rogue, Element.Electricity)));
         }
 
         [Test]

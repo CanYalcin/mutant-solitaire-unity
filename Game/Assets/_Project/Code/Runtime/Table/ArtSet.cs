@@ -58,6 +58,7 @@ namespace Game.Runtime
         [SerializeField] private Sprite m_Background;
         [SerializeField] private Material m_PictureMaterial;
         [SerializeField] private Material m_OutlinedFont;
+        [SerializeField] private TextAsset m_FontLicence;
 
         public Sprite EnemyBack => m_EnemyBack;
 
@@ -117,6 +118,9 @@ namespace Game.Runtime
 
         /// <summary>The bold font in any colour with a dark outline.</summary>
         public Material OutlinedFont => m_OutlinedFont;
+
+        /// <summary>It has to come with the font.</summary>
+        public string FontLicence => m_FontLicence.text;
 
         public Sprite Face(CardType type, int rank) => m_Cards[(int)type * Ranks.Count + rank];
 
