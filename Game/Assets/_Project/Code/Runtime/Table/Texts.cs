@@ -110,6 +110,15 @@ namespace Game.Runtime
 
         public static string HowFar(Run run) => run.IsWon ? In($"All {Enemies.All.Count} fights!", $"{Enemies.All.Count} dövüş, {Enemies.All.Count} galibiyet!") : FightNumber(run.FightIndex);
 
+        public static string Say(Tip tip) => tip switch
+        {
+            Tip.OneHigherOrLower => In("One higher or\none lower fits.", "Bir büyüğü ya da\nbir küçüğü uyar."),
+            Tip.Draw => In("Nothing fits?\nDraw a card.", "Uyan yok mu?\nKart çek."),
+            Tip.ReadSkill => In("What is it? Hold to read.", "Ne yapar? Basılı tut, oku."),
+            Tip.UseSkill => In("Tap to use it.", "Kullanmak için dokun."),
+            _ => throw new ArgumentOutOfRangeException(nameof(tip), tip, null)
+        };
+
         public static string SkillBan(int turns) => In($"No skills for {Count(turns, "turn")}", $"{turns} el boyunca yetenek yok");
 
         public static string WhoGoesOut => In("Who goes out?", "Sokağa kim çıkıyor?");

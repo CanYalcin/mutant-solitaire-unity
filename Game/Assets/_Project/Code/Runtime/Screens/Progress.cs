@@ -11,6 +11,7 @@ namespace Game.Runtime
         [SerializeField] private HeroClass m_Hero;
         [SerializeField] private Element m_Element = Element.Poison;
         [SerializeField] private int[] m_LongestRuns = new int[0]; // by hero
+        [SerializeField] private int m_KnownTips; // one bit for each
         [SerializeField] private Language m_Language;
         [SerializeField] private bool m_HasSound = true;
         [SerializeField] private bool m_HasVibration = true;
@@ -77,6 +78,14 @@ namespace Game.Runtime
 
         /// <summary>The number of the last fight, one more when that was won too, 0 before the first run.</summary>
         public int LongestRun(HeroClass hero) => m_LongestRuns[(int)hero];
+
+        /// <summary>No hero has ever gone out.</summary>
+        public bool IsNew => Array.TrueForAll(m_LongestRuns, run => run <= 0);
+
+        /// <summary>It has been followed once and is never shown again.</summary>
+        public bool Knows(Tip tip) => (m_KnownTips & 1 << (int)tip) != 0;
+
+        public void Learn(Tip tip) => m_KnownTips |= 1 << (int)tip;
 
         /// <summary>Keeps how far this run has come, if none has come further.</summary>
         public void Reach(Run run) => m_LongestRuns[(int)run.Hero] = Mathf.Max(LongestRun(run.Hero), run.FightIndex + (run.IsWon ? 2 : 1));

@@ -173,5 +173,55 @@ namespace Game.Tests
                 AssertThatEverythingFits("won " + i, height);
             }
         }
+
+        [Test]
+        public void OnlyTheFirstFightOfTheFirstRunExplainsAWrongCard([Values] bool isNewLanguage)
+        {
+            Tap("Go");
+            if (isNewLanguage)
+            {
+                Tap("Settings");
+                Tap("Turkish");
+                Tap("Done");
+            }
+            Assert.That(ExplainsAWrongCard(), "the first fight");
+            End(Outcome.Won);
+            Tap(new Vector2(0, 300));
+            Wait();
+            Tap("Fight");
+            Assert.That(ExplainsAWrongCard(), Is.False, "the second fight");
+            End(Outcome.Lost);
+            Tap("Again");
+            Assert.That(ExplainsAWrongCard(), Is.False, "the second run");
+        }
+
+        private bool ExplainsAWrongCard()
+        {
+            Fight fight = Flow.Table.Fight;
+            for (int draws = 0; draws < 5; draws++)
+            {
+                for (int i = 0; i < fight.ColumnCount; i++)
+                {
+                    if (fight.CanTake(i) || fight.LockedFor(i) > 0 || !CanTakeAny(fight))
+                        continue;
+                    Tap(Flow.Table.Layout.Column(i, 0, 0).center);
+                    Wait(.1f);
+                    return Flow.Table.TipView.Shown == Tip.OneHigherOrLower;
+                }
+                Tap(Flow.Table.Layout.Deck.center);
+                Wait(4);
+            }
+            throw new AssertionException("no wrong card beside a right one");
+        }
+
+        private static bool CanTakeAny(Fight fight)
+        {
+            for (int i = 0; i < fight.ColumnCount; i++)
+            {
+                if (fight.CanTake(i))
+                    return true;
+            }
+            return false;
+        }
     }
 }

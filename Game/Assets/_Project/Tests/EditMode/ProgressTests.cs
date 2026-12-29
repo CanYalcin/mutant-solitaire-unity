@@ -58,5 +58,14 @@ namespace Game.Tests
             Assert.That((progress.Hero, progress.Element), Is.EqualTo((HeroClass.Warrior, Element.Poison)));
             Assert.That(() => Texts.LongestRun(progress.LongestRun(HeroClass.Warrior)) + progress.LongestRun(HeroClass.Rogue), Does.StartWith("No run yet"));
         }
+
+        [Test]
+        public void ItRemembersWhichTipsWereFollowed()
+        {
+            Progress progress = Progress.FromJson("", Language.English);
+            progress.Learn(Tip.Draw);
+            progress = Progress.FromJson(progress.ToJson(), Language.English);
+            Assert.That((progress.Knows(Tip.Draw), progress.Knows(Tip.OneHigherOrLower), progress.Knows(Tip.UseSkill)), Is.EqualTo((true, false, false)));
+        }
     }
 }

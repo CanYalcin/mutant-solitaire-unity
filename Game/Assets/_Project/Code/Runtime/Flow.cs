@@ -25,6 +25,7 @@ namespace Game.Runtime
         private IScreen m_Behind; // the settings
         private float m_StageHeight = Stage.MinHeight;
         private int m_LongestBefore; // this run
+        private bool m_IsFirstRun;
 
         /// <param name="phone">The language of the first start.</param>
         /// <param name="saved">What the last call of <paramref name="save"/> got, or nothing.</param>
@@ -89,19 +90,21 @@ namespace Game.Runtime
         public void Play(Run run)
         {
             if (run != Run)
-                m_LongestBefore = m_Progress.LongestRun(run.Hero);
+                (m_LongestBefore, m_IsFirstRun) = (m_Progress.LongestRun(run.Hero), m_Progress.IsNew);
             Run = run;
             Show(Table);
-            Table.Begin(run.StartFight());
+            Begin(run.StartFight());
             KeepProgress(); // the game may be closed during the fight
         }
+
+        private void Begin(Fight fight) => Table.Begin(fight, m_IsFirstRun && Run.FightIndex == 0);
 
         private void CreateScreens()
         {
             Texts.Language = m_Progress.Language;
             m_Screens = m_Painter.On("Screens");
             Painter painter = m_Screens;
-            Table = new FightScreen(painter.On("Table"), m_Feedback, OpenSettings);
+            Table = new FightScreen(painter.On("Table"), m_Feedback, m_Progress, OpenSettings);
             m_Heroes = new HeroScreen(painter.On("Heroes"), m_Feedback, m_Progress, StartRun, OpenSettings);
             m_Next = new NextEnemyScreen(painter.On("Next Enemy"), m_Feedback, Open, () => Play(Run), OpenSettings);
             m_Pages = new PageScreen[]
@@ -140,7 +143,7 @@ namespace Game.Runtime
             (m_Behind as PageScreen)?.Enter(Run, picked);
             if (table.Fight != null)
             {
-                Table.Begin(table.Fight);
+                Begin(table.Fight);
                 Table.Director.TakeOver(table.Director);
             }
             Show(m_Settings);
