@@ -174,7 +174,7 @@ namespace Game.Runtime
 
         public static string Name(EnemyId id) => id switch
         {
-            EnemyId.QueueCutter => In("Queue Cutter", "Kaynakçı"),
+            EnemyId.QueueJumper => In("Queue Jumper", "Kaynakçı"),
             EnemyId.SalesStaff => In("Sales Staff", "Tezgâhtar"),
             EnemyId.Landlord => In("Landlord", "Ev Sahibi"),
             EnemyId.TrafficOfficer => In("Traffic Officer", "Trafik Polisi"),
@@ -185,7 +185,7 @@ namespace Game.Runtime
         /// <summary>What there is to know before the fight.</summary>
         public static string About(EnemyId id) => id switch
         {
-            EnemyId.QueueCutter => In("Was here first. Always.", "İlk o gelmişti. Her zaman."),
+            EnemyId.QueueJumper => In("Was here first. Always.", "İlk o gelmişti. Her zaman."),
             EnemyId.SalesStaff => In("Can I help you? Can I? Can I?", "Yardımcı olayım mı? Olayım mı?"),
             EnemyId.Landlord => In("The rent is due. Again.", "Kiranın günü geldi. Yine."),
             EnemyId.TrafficOfficer => In("You were going too fast.", "Çok hızlı gidiyordun."),
@@ -196,7 +196,7 @@ namespace Game.Runtime
         /// <summary>What the enemy says about the end of the run.</summary>
         public static string LastWord(EnemyId id, bool isBeaten) => isBeaten ? In("I want a refund!", "Paramı geri verin!") : id switch
         {
-            EnemyId.QueueCutter => In("Get in line!", "Sıraya gir!"),
+            EnemyId.QueueJumper => In("Get in line!", "Sıraya gir!"),
             EnemyId.SalesStaff => In("Please come again!", "Yine bekleriz!"),
             EnemyId.Landlord => In("The rent was due!", "Kira günüydü!"),
             EnemyId.TrafficOfficer => In("Nothing to see here!", "Dağılın, bir şey yok!"),

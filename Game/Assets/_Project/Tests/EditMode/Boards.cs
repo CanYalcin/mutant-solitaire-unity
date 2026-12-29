@@ -29,7 +29,7 @@ namespace Game.Tests
         /// <summary>With the cards the enemy deals.</summary>
         public static Fight NewFight(EnemyDefinition enemy) => new Fight(new Run(HeroClass.Warrior, Element.Poison, 1), enemy);
 
-        public static EnemyDefinition Enemy(params EnemyCard[] deck) => new EnemyDefinition(EnemyId.QueueCutter, 5, 20, deck);
+        public static EnemyDefinition Enemy(params EnemyCard[] deck) => new EnemyDefinition(EnemyId.QueueJumper, 5, 20, deck);
 
         public static string Show(Card card) => s_Ranks[card.Rank] + "STPM"[(int)card.Type];
 

@@ -233,7 +233,7 @@ namespace Game.Tests
         {
             Assert.That(Enemies.All.Select(enemy => (enemy.Id, enemy.Columns, enemy.Cards, enemy.Deck.Sum(card => card.Copies))), Is.EqualTo(new[]
             {
-                (EnemyId.QueueCutter, 5, 20, 4),
+                (EnemyId.QueueJumper, 5, 20, 4),
                 (EnemyId.SalesStaff, 6, 27, 5),
                 (EnemyId.Landlord, 6, 30, 6),
                 (EnemyId.TrafficOfficer, 7, 38, 7),

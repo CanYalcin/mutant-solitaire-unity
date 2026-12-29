@@ -17,7 +17,7 @@ const burst = (r1, r2, n, fill) =>
   );
 
 export const ACTIONS = {
-  // Queue Cutter
+  // Queue Jumper
   QuickQuestion: bubble(PAPER) + text('?', 0, 6, 27, '#d23a55'),
   HereFirst: group('rotate(-10)', path('M-9 20V2Q-9 -3 -4 -3V-17Q-4 -21 0 -21Q4 -21 4 -17V-3Q12 -3 12 4V20Z', '#ffd34d', 2.5) + text('1', 1.5, 15, 15)),
   SavedMyPlace:
