@@ -189,7 +189,7 @@ namespace Game.Tests
             Assert.That(Words("Result"), Does.StartWith("Kazandın!"));
             Tap(new UnityEngine.Vector2(0, 300));
             Wait();
-            Assert.That(Words("Title"), Does.StartWith("Savaş 2"));
+            Assert.That(Words("Title"), Does.StartWith("Dövüş 2"));
         }
 
         [Test]
