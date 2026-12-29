@@ -1,5 +1,5 @@
 // The items, by their id. Canvas -24 to 24.
-import { PAPER, ellipse, flat, group, line, outline, path, rect } from './shapes.mjs';
+import { INK, PAPER, ellipse, flat, group, line, outline, path, rect } from './shapes.mjs';
 
 const slice = path('M-9 9V-3Q-14 -5 -12 -10Q-9 -15 0 -15Q9 -15 12 -10Q14 -5 9 -3V9Z', '#f6dfae', 2.5);
 const handle = (x, y, w) =>
@@ -28,12 +28,18 @@ export const ITEMS = {
     line('M-9 1L2 -8', 3, '#b98cf0') +
     group('translate(9 -10) rotate(20)', rect(-8, -12, 16, 23, 3, '#33406b') + rect(-5, -9, 10, 15, 1, '#a9dcf5', 1.5) + line('M-4 -8L1 -2L-2 1L4 6', 1.8)) +
     line('M-14 -1L-19 -4M-11 -6L-13 -12', 2.5),
-  HalfEatenChocolateHeart:
-    path('M0 19C-29 0 -19 -19 -9 -18C-4 -17 -1 -14 0 -10C1 -14 3 -16.5 7 -17.5Q6 -12 11 -11Q9 -5 15 -4Q13 2 18 4C15 10 8 14 0 19Z', '#8a4f2d', 2.5) +
-    line('M-14 -8Q-13 -12 -9 -12.5', 3, '#c98a5b') +
-    path('M-13 6L-7 1L0 5L-1 18L-3 17Q-9 13 -13 6Z', '#e4525e', 2) +
-    flat(17, 13, 1.8, 1.8, '#8a4f2d') +
-    flat(21, 8, 1.3, 1.3, '#8a4f2d'),
+  LastSipOfCoughSyrup: group(
+    'rotate(12) scale(1.05)',
+    path('M-6 -14H6V-9Q13 -6 13 1V16Q13 20 9 20H-9Q-13 20 -13 16V1Q-13 -6 -6 -9Z', '#c98a5b', 2.5) +
+      '<path d="M-11.6 13H11.6V16Q11.6 18.6 9 18.6H-9Q-11.6 18.6 -11.6 16Z" fill="#d23a55"/>' +
+      rect(-8, -19.5, 16, 6, 2, PAPER, 2.5) +
+      path('M-9 -4H9V9H-9Z', PAPER, 2) +
+      flat(-3.2, 0.5, 1.4, 1.7, INK) +
+      flat(3.2, 0.5, 1.4, 1.7, INK) +
+      ellipse(0, 5, 2, 1.8, '#d23a55', 1.5) +
+      // it has run down from the cap and dried there
+      path('M1 -13.5H6.5V-5.5a2.75 2.75 0 0 1 -5.5 0Z', '#d23a55', 2),
+  ),
   WornOutShoe:
     path('M-19 -13H-3Q-1 -5 6 -3L14 0Q20 2 20 9V11H-19Z', '#2f8f62', 2.5) +
     rect(-21, 10, 40, 7, 3, PAPER) +

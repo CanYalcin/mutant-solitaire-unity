@@ -63,7 +63,7 @@ namespace Game.Tests
         [Test]
         public void TheOldCardStaysUntilTheNewOneCoversIt()
         {
-            Fight fight = Boards.Fight("4H | 6H", "5S");
+            Fight fight = Boards.Fight("4P | 6P", "5S");
             Show(fight, s_Seven, null);
             Card old = fight.Current;
             Assert.That(fight.Take(0));
@@ -76,7 +76,7 @@ namespace Game.Tests
         [Test]
         public void ADestroyedCardIsGoneAfterAMoment([Values] bool melts)
         {
-            Fight fight = Boards.Fight("9H | 9S | 9M", "5S");
+            Fight fight = Boards.Fight("9P | 9S | 9M", "5S");
             Show(fight, s_Seven, null);
             m_Table.IsMelting = melts;
             fight.Destroy(1);
@@ -91,7 +91,7 @@ namespace Game.Tests
         [Test]
         public void NoCardOfAnotherFightStays()
         {
-            Fight first = Boards.Fight("4H 4H 4H | 6H | 9S", "5S");
+            Fight first = Boards.Fight("4P 4P 4P | 6P | 9S", "5S");
             Show(first, s_Seven, null);
             Assert.That(first.Take(0));
             Show(first, s_Seven, null);
@@ -103,7 +103,7 @@ namespace Game.Tests
         [Test]
         public void TheLockAndItsKeyLieOnTheRightCards()
         {
-            Fight fight = Boards.Fight("9H | 9S", "5S", enemy: Boards.Enemy(new EnemyCard("Lock", EnemyEffect.LockColumn, amount: 2)));
+            Fight fight = Boards.Fight("9P | 9S", "5S", enemy: Boards.Enemy(new EnemyCard("Lock", EnemyEffect.LockColumn, amount: 2)));
             Show(fight, s_Seven, null);
             Assert.That(Visible("Lock").Concat(Visible("Key")), Is.Empty);
             Assert.That(fight.Draw());
@@ -118,7 +118,7 @@ namespace Game.Tests
         [Test]
         public void ASkillFramesTheCardsItCanPick()
         {
-            Fight fight = Boards.Fight("9H 9H | 9S | 9M 9M", "5S");
+            Fight fight = Boards.Fight("9P 9P | 9S | 9M 9M", "5S");
             Show(fight, s_Seven, SkillId.BackDoor);
             Assert.That(Visible("Target").Count(), Is.EqualTo(2));
             Show(fight, s_Seven, null);
@@ -128,7 +128,7 @@ namespace Game.Tests
         [Test]
         public void AllPicturesAreDrawnTogether()
         {
-            Show(Boards.Fight("9H | 9S", "5S"), s_Seven, null);
+            Show(Boards.Fight("9P | 9S", "5S"), s_Seven, null);
             foreach (SpriteRenderer picture in m_Root.GetComponentsInChildren<SpriteRenderer>())
                 Assert.That(picture.sharedMaterial.shader.name, Is.EqualTo("Sprites/Default"), "the materials of the render pipeline need one draw call for every picture");
         }
@@ -136,7 +136,7 @@ namespace Game.Tests
         [Test]
         public void TakingCardsAllocatesNothing()
         {
-            Fight fight = Boards.Fight("6H 5H 6H 4H | 4S 5S 4S 5S", "5S");
+            Fight fight = Boards.Fight("6P 5P 6P 4P | 4S 5S 4S 5S", "5S");
             Show(fight, s_Seven, null);
             for (int i = 0; i < 2; i++)
             {

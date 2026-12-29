@@ -12,7 +12,7 @@ namespace Game.Tests
         [Test]
         public void TheNoteRisesWithTheChainAndTheFullRingIsHeard()
         {
-            Begin("9H 5S 4S | 7H 6H 6H", "5H");
+            Begin("9P 5S 4S | 7P 6P 6P", "5P");
             Take(0); // 4
             Take(0); // 5
             Take(1); // 6
@@ -25,7 +25,7 @@ namespace Game.Tests
         [Test]
         public void TheFullRingIsHeardWithItsCard()
         {
-            Begin("9S 8S 7S 6S 5S", "4H");
+            Begin("9S 8S 7S 6S 5S", "4P");
             for (int i = 0; i < 4; i++)
                 Take(0);
             Assert.That(Heard.Skip(3), Is.EquivalentTo(new[] { "Take_3", "Ring" }));
@@ -34,7 +34,7 @@ namespace Game.Tests
         [Test]
         public void AnEmptyRingSaysNo()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Tap(Flow.Table.Layout.Element.center);
             Assert.That(Heard, Is.EqualTo(new[] { "No" }));
         }
@@ -42,7 +42,7 @@ namespace Game.Tests
         [Test]
         public void AHitIsHeardWhenItArrives()
         {
-            Begin("9H | 9H", "5S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1));
+            Begin("9P | 9P", "5S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1));
             Tap(Flow.Table.Layout.Deck.center);
             Assert.That(Heard, Is.EqualTo(new[] { "Draw" }));
             while (Flow.Table.Director.Shown.Health == 10)
@@ -56,7 +56,7 @@ namespace Game.Tests
         [Test]
         public void TheShieldAndTheLockHaveTheirOwnSounds()
         {
-            Begin("9H | 9H", "5S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1), new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2));
+            Begin("9P | 9P", "5S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1), new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2));
             Flow.Table.Fight.GainArmor(5);
             Flow.Table.Refresh();
             Tap(Flow.Table.Layout.Deck.center);
@@ -71,7 +71,7 @@ namespace Game.Tests
         [TestCase(SkillId.Smash, "Button")]
         public void ASkillSoundsLikeItsElement(SkillId id, string sound)
         {
-            Begin("9H 9H 9H 9H | 9H", "5S");
+            Begin("9P 9P 9P 9P | 9P", "5S");
             Flow.Table.Fight.GainEnergy(Skills.Get(id).Type, 20);
             Flow.Table.Refresh();
             Tap(Flow.Table.Layout.Skill(Flow.Table.Fight.Run.Skills.ToList().IndexOf(id)).center);
@@ -86,7 +86,7 @@ namespace Game.Tests
         [TestCase(Outcome.Lost, "Lose")]
         public void TheEndOfAFightIsHeardOnce(Outcome outcome, string sound)
         {
-            Begin("5H", "4S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4));
+            Begin("5P", "4S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4));
             for (int i = 0; i < 9 && Flow.Table.Fight.Outcome == Outcome.None; i++)
             {
                 if (outcome == Outcome.Won)
@@ -151,7 +151,7 @@ namespace Game.Tests
         [Test]
         public void AHitIsAKnockAndTheFullRingATick()
         {
-            Begin("9S 8S 7S 6S 5S | KS", "4H", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1));
+            Begin("9S 8S 7S 6S 5S | KS", "4P", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1));
             for (int i = 0; i < 3; i++)
                 Take(0);
             Assert.That(Felt, Is.Empty, "cards are only heard");

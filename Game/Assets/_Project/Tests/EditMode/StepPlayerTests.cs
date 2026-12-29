@@ -46,7 +46,7 @@ namespace Game.Tests
             {
                 for (uint seed = 0; seed < 20; seed++)
                 {
-                    Fight fight = Boards.Fight(new Run(HeroClass.Rogue, Element.Poison, seed), "9H 9H | 9H 9H | 9H 9H | 9H | 9H | 9H | 9H", "5S", enemy);
+                    Fight fight = Boards.Fight(new Run(HeroClass.Rogue, Element.Poison, seed), "9P 9P | 9P 9P | 9P 9P | 9P | 9P | 9P | 9P", "5S", enemy);
                     for (int turn = 0; turn < 20 && fight.Outcome == Outcome.None; turn++)
                     {
                         fight.GainArmor(1);
@@ -67,7 +67,7 @@ namespace Game.Tests
             var random = new GameRandom(4);
             for (uint seed = 0; seed < 200; seed++)
             {
-                Fight fight = Boards.Fight(new Run(HeroClass.Rogue, seed % 2 == 0 ? Element.Poison : Element.Electricity, seed), "9H 9H 9H 9H 9H | 9H 9H 9H | 9H 9H | 9H 9H | 9H 9H | 9H 9H", "5S");
+                Fight fight = Boards.Fight(new Run(HeroClass.Rogue, seed % 2 == 0 ? Element.Poison : Element.Electricity, seed), "9P 9P 9P 9P 9P | 9P 9P 9P | 9P 9P | 9P 9P | 9P 9P | 9P 9P", "5S");
                 for (int i = 0; i < 4; i++)
                     fight.GainEnergy((CardType)i, 9);
                 if (fight.Cast((SkillId)random.Next(Skills.All.Count), random.Next(6)))

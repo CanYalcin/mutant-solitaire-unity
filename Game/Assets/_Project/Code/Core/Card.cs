@@ -4,7 +4,7 @@ namespace Game.Core
     {
         Sword,
         Staff,
-        Heart,
+        Potion,
         Mask
     }
 

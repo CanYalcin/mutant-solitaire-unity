@@ -11,12 +11,12 @@ namespace Game.Tests
         [Test]
         public void MoreThanTenEnergyIsLost()
         {
-            Fight fight = Boards.Fight("9H 7H 6H", "5S");
-            fight.GainEnergy(CardType.Heart, 9);
+            Fight fight = Boards.Fight("9P 7P 6P", "5S");
+            fight.GainEnergy(CardType.Potion, 9);
             fight.Take(0);
-            Assert.That((fight.Energy(CardType.Heart), fight.Events.Count(e => e.Kind == FightEventKind.EnergyGained)), Is.EqualTo((10, 1)));
+            Assert.That((fight.Energy(CardType.Potion), fight.Events.Count(e => e.Kind == FightEventKind.EnergyGained)), Is.EqualTo((10, 1)));
             fight.Take(0);
-            Assert.That((fight.Energy(CardType.Heart), fight.Events.Count(e => e.Kind == FightEventKind.EnergyGained)), Is.EqualTo((10, 0)), "nothing flies to a full box");
+            Assert.That((fight.Energy(CardType.Potion), fight.Events.Count(e => e.Kind == FightEventKind.EnergyGained)), Is.EqualTo((10, 0)), "nothing flies to a full box");
             fight.GainEnergy(CardType.Staff, 12);
             Assert.That((fight.Energy(CardType.Staff), fight.Events[^1].Amount, fight.Events[^1].After), Is.EqualTo((10, 10, 10)));
         }
@@ -32,10 +32,10 @@ namespace Game.Tests
         [Test]
         public void TakingGivesEnergyOfTheCardsType()
         {
-            Fight fight = Boards.Fight("2S 6H | 9M", "5S");
+            Fight fight = Boards.Fight("2S 6P | 9M", "5S");
             Assert.That(fight.Column(0)[0].IsOpen, Is.False);
             Assert.That(fight.Take(0), Is.True);
-            Assert.That((fight.Energy(CardType.Heart), fight.Chain, fight.Current.Rank), Is.EqualTo((1, 1, 5)));
+            Assert.That((fight.Energy(CardType.Potion), fight.Chain, fight.Current.Rank), Is.EqualTo((1, 1, 5)));
             Assert.That(fight.Column(0)[0].IsOpen, Is.True);
             Assert.That(fight.Events.Select(e => e.Kind), Is.EqualTo(new[] { FightEventKind.CardTaken, FightEventKind.EnergyGained, FightEventKind.CardOpened }));
         }
@@ -43,7 +43,7 @@ namespace Game.Tests
         [Test]
         public void ASecondQuickTapOnlyCountsWhenTheNextCardFits()
         {
-            Fight fight = Boards.Fight("2S 6H | 9M", "5S");
+            Fight fight = Boards.Fight("2S 6P | 9M", "5S");
             fight.Take(0);
             Assert.That(fight.Take(0), Is.False);
             Assert.That((fight.Events.Count, fight.CardsLeft, fight.Chain), Is.EqualTo((0, 2, 1)));
@@ -52,7 +52,7 @@ namespace Game.Tests
         [Test]
         public void AColumnThatIsEmptyOrDoesNotExistIsRefused([Values(-1, 0, 7)] int column)
         {
-            Fight fight = Boards.Fight(" | 6H", "5S");
+            Fight fight = Boards.Fight(" | 6P", "5S");
             Assert.That(fight.Take(column), Is.False);
         }
 
@@ -71,7 +71,7 @@ namespace Game.Tests
         [Test]
         public void DrawingEndsTheChainAndKeepsTheCharges()
         {
-            Fight fight = Boards.Fight("9M | 5H 4H 3H 2H", "AS");
+            Fight fight = Boards.Fight("9M | 5P 4P 3P 2P", "AS");
             for (int i = 0; i < 4; i++)
                 fight.Take(1);
             Assert.That(fight.Draw(), Is.True);

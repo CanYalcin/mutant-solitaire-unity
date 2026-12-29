@@ -7,7 +7,7 @@ namespace Game.Tests
     public class ElementTests
     {
         // the last column is a long chain that starts at the ace; taking it earns the charges
-        private const string k_Chain = "KH QH JH 10H 9H 8H 7H 6H 5H 4H 3H 2H";
+        private const string k_Chain = "KP QP JP 10P 9P 8P 7P 6P 5P 4P 3P 2P";
 
         private static Fight Charged(Element element, int charges, string rest, EnemyDefinition enemy = null)
         {
@@ -22,10 +22,10 @@ namespace Game.Tests
         public void TheElementSpendsAllChargesAtOnce([Values(1, 2, 3)] int charges)
         {
             Fight fight = Charged(Element.Poison, charges, "9M 9M 9M 9M | 9M 9M 9M 9M");
-            int cards = fight.CardsLeft, chain = fight.Chain, energy = fight.Energy(CardType.Heart);
+            int cards = fight.CardsLeft, chain = fight.Chain, energy = fight.Energy(CardType.Potion);
             Assert.That(fight.UseElement(), Is.True);
             Assert.That(cards - fight.CardsLeft, Is.EqualTo(new[] { 1, 3, 6 }[charges - 1]));
-            Assert.That((fight.Charges, fight.Chain, fight.Energy(CardType.Heart)), Is.EqualTo((0, chain, energy)));
+            Assert.That((fight.Charges, fight.Chain, fight.Energy(CardType.Potion)), Is.EqualTo((0, chain, energy)));
             Assert.That(fight.Events[0].Kind, Is.EqualTo(FightEventKind.ElementUsed));
             Assert.That(fight.UseElement(), Is.False, "no charges left");
         }

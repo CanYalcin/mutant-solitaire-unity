@@ -249,7 +249,7 @@ namespace Game.Runtime
         {
             ItemId.BluntBreadKnife => In("Blunt Bread Knife", "Kör Ekmek Bıçağı"),
             ItemId.BrokenSelfieStick => In("Broken Selfie Stick", "Kırık Selfie Çubuğu"),
-            ItemId.HalfEatenChocolateHeart => In("Half-eaten Chocolate Heart", "Yarısı Yenmiş Çikolata Kalp"),
+            ItemId.LastSipOfCoughSyrup => In("Last Sip of Cough Syrup", "Dibi Kalmış Öksürük Şurubu"),
             ItemId.WornOutShoe => In("Worn-out Shoe", "Parmağı Çıkmış Ayakkabı"),
             ItemId.LastToiletRoll => In("Last Toilet Roll", "Son Tuvalet Kâğıdı"),
             ItemId.DoNotDisturbSign => In("Do Not Disturb Sign", "Rahatsız Etmeyin Kartı"),
@@ -260,7 +260,7 @@ namespace Game.Runtime
         {
             ItemId.BluntBreadKnife => StartWith($"{Fight.ItemEnergy} sword energy", $"{Fight.ItemEnergy} kılıç enerjisiyle"),
             ItemId.BrokenSelfieStick => StartWith($"{Fight.ItemEnergy} staff energy", $"{Fight.ItemEnergy} asa enerjisiyle"),
-            ItemId.HalfEatenChocolateHeart => StartWith($"{Fight.ItemEnergy} heart energy", $"{Fight.ItemEnergy} kalp enerjisiyle"),
+            ItemId.LastSipOfCoughSyrup => StartWith($"{Fight.ItemEnergy} potion energy", $"{Fight.ItemEnergy} iksir enerjisiyle"),
             ItemId.WornOutShoe => StartWith($"{Fight.ItemEnergy} mask energy", $"{Fight.ItemEnergy} maske enerjisiyle"),
             ItemId.LastToiletRoll => StartWith($"{Fight.ItemArmor} armor", $"{Fight.ItemArmor} zırhla"),
             ItemId.DoNotDisturbSign => In("The enemy skips its first turn.", "Düşman ilk elini pas geçer."),

@@ -99,7 +99,7 @@ namespace Game.Core
                 effect: (fight, amount, column) => fight.Destroy(fight.LongestColumn())),
             new SkillDefinition(SkillId.ShuffleAndHope, SkillKind.Basic, CardType.Staff, 2,
                 effect: (fight, amount, column) => fight.ChangeAllNumbers()),
-            new SkillDefinition(SkillId.Plaster, SkillKind.Basic, CardType.Heart, 2, amount: 3, isUseful: fight => fight.Health < Fight.MaxHealth,
+            new SkillDefinition(SkillId.Plaster, SkillKind.Basic, CardType.Potion, 2, amount: 3, isUseful: fight => fight.Health < Fight.MaxHealth,
                 effect: (fight, amount, column) => fight.Heal(amount)),
             new SkillDefinition(SkillId.BackDoor, SkillKind.Basic, CardType.Mask, 2, targetCards: 2, reachesLocked: true,
                 effect: (fight, amount, column) => fight.MoveToBack(column)),
@@ -136,19 +136,19 @@ namespace Game.Core
             new SkillDefinition(SkillId.ForkInTheSocket, SkillKind.Shop, CardType.Staff, 3, element: Element.Electricity, amount: 1, matchedAmount: 2,
                 effect: (fight, amount, column) => fight.MakeCardsFollow(amount)),
 
-            new SkillDefinition(SkillId.Vaccine, SkillKind.Shop, CardType.Heart, 3, amount: 3,
+            new SkillDefinition(SkillId.Vaccine, SkillKind.Shop, CardType.Potion, 3, amount: 3,
                 effect: (fight, amount, column) =>
                 {
                     fight.GainArmor(amount);
                     fight.Guard();
                 }),
-            new SkillDefinition(SkillId.DetoxTea, SkillKind.Shop, CardType.Heart, 3, element: Element.Poison, amount: 1, matchedAmount: 2,
+            new SkillDefinition(SkillId.DetoxTea, SkillKind.Shop, CardType.Potion, 3, element: Element.Poison, amount: 1, matchedAmount: 2,
                 effect: (fight, amount, column) =>
                 {
                     fight.Heal(FreeHeal);
                     fight.DestroyRandom(amount);
                 }),
-            new SkillDefinition(SkillId.JumpStart, SkillKind.Shop, CardType.Heart, 3, element: Element.Electricity, amount: 1, matchedAmount: 2,
+            new SkillDefinition(SkillId.JumpStart, SkillKind.Shop, CardType.Potion, 3, element: Element.Electricity, amount: 1, matchedAmount: 2,
                 isUseful: fight => fight.Energy(CardType.Sword) < Fight.MaxEnergy || fight.Energy(CardType.Staff) < Fight.MaxEnergy || fight.Energy(CardType.Mask) < Fight.MaxEnergy,
                 effect: (fight, amount, column) =>
                 {

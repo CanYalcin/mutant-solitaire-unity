@@ -123,7 +123,7 @@ namespace Game.Tests
         [TestCase(6, 7)]
         public void ALongChainMeansMoreThanFive(int chain, int health)
         {
-            Fight fight = Boards.Fight("9M | 7H 6H 5H 4H 3H 2H", "AS", enemy: Boards.Enemy(new EnemyCard("Camera", EnemyEffect.DamageAfterLongChain, damage: 3)));
+            Fight fight = Boards.Fight("9M | 7P 6P 5P 4P 3P 2P", "AS", enemy: Boards.Enemy(new EnemyCard("Camera", EnemyEffect.DamageAfterLongChain, damage: 3)));
             for (int i = 0; i < chain; i++)
                 fight.Take(1);
             fight.Draw();
@@ -192,7 +192,7 @@ namespace Game.Tests
         [Test]
         public void NewNumbersChangeOnlyFrontCards()
         {
-            Fight fight = Boards.Fight("2M 9M | 3H 9H", "5S", enemy: Boards.Enemy(new EnemyCard("Exchange", EnemyEffect.NewNumbers)));
+            Fight fight = Boards.Fight("2M 9M | 3P 9P", "5S", enemy: Boards.Enemy(new EnemyCard("Exchange", EnemyEffect.NewNumbers)));
             fight.Draw();
             Assert.That(fight.Events.Count(e => e.Kind == FightEventKind.CardChanged), Is.EqualTo(2));
             Assert.That((fight.Column(0)[0].Rank, fight.Column(1)[0].Rank), Is.EqualTo((1, 2)));

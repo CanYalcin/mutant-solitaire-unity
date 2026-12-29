@@ -17,7 +17,7 @@ namespace Game.Runtime
         private const int k_NewRank = 9; // fits between its neighbours
 
         private static readonly int[] s_Ranks = { 8, 2, 10, 5 };
-        private static readonly CardType[] s_Types = { CardType.Sword, CardType.Heart, CardType.Mask, CardType.Staff };
+        private static readonly CardType[] s_Types = { CardType.Sword, CardType.Potion, CardType.Mask, CardType.Staff };
 
         private readonly ArtSet m_Art;
         private readonly SpriteRenderer m_Box;

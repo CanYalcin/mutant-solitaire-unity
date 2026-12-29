@@ -35,17 +35,17 @@ namespace Game.Tests
         [Test]
         public void ATapTakesACard()
         {
-            Begin("9H | 6H", "5S");
+            Begin("9P | 6P", "5S");
             Tap(Column(1));
-            Assert.That(Boards.Show(Fight.Current), Is.EqualTo("6H"));
+            Assert.That(Boards.Show(Fight.Current), Is.EqualTo("6P"));
             Tap(Column(0));
-            Assert.That(Boards.Show(Fight), Is.EqualTo("9H | "), "9 does not fit");
+            Assert.That(Boards.Show(Fight), Is.EqualTo("9P | "), "9 does not fit");
         }
 
         [Test]
         public void AFastPlayerDoesNotWaitForTheCards()
         {
-            Begin("6H | 7H | 8S", "5S");
+            Begin("6P | 7P | 8S", "5S");
             Tap(Column(0));
             Tap(Column(1)); // the 6 is still on its way
             Tap(Column(2));
@@ -55,7 +55,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapOnTheDeckDrawsOnce()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             DoubleTap(m_Screen.Layout.Deck.center);
             Assert.That(Fight.Health, Is.EqualTo(9), "one turn of the enemy");
             Wait();
@@ -67,7 +67,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapOnASkillCastsItOnce()
         {
-            Begin("9H | 6H 6H 6H", "5S");
+            Begin("9P | 6P 6P 6P", "5S");
             DoubleTap(Skill(SkillId.Headbutt));
             Assert.That(Fight.CardsLeft, Is.EqualTo(3));
         }
@@ -75,7 +75,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapOnASkillWithATargetKeepsItWaiting()
         {
-            Begin("9H | 6H", "5S");
+            Begin("9P | 6P", "5S");
             DoubleTap(Skill(SkillId.Smash));
             Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.Smash));
         }
@@ -83,7 +83,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapOnTheDeckOnlyTakesASkillBack()
         {
-            Begin("9H | 6H", "5S");
+            Begin("9P | 6P", "5S");
             Card current = Fight.Current;
             Tap(Skill(SkillId.Smash));
             DoubleTap(m_Screen.Layout.Deck.center);
@@ -94,7 +94,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapDoesNotTakeACardNobodyHasSeenYet([Values] bool isSkill)
         {
-            Begin(isSkill ? "9H 6H 9H | 9H" : "9H 5H 6H | 9H", "5S"); // the middle card would fit
+            Begin(isSkill ? "9P 6P 9P | 9P" : "9P 5P 6P | 9P", "5S"); // the middle card would fit
             if (isSkill)
                 Tap(Skill(SkillId.Smash));
             DoubleTap(Column(0));
@@ -109,7 +109,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapOnATargetDoesNotTakeTheOpenCardBehindIt()
         {
-            Begin("9H 6H 9S | 9H", "5S");
+            Begin("9P 6P 9S | 9P", "5S");
             Fight.OpenSecondCards();
             m_Screen.Refresh();
             Tap(Skill(SkillId.Smash));
@@ -120,7 +120,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapThatDriftsAcrossTheDeckDrawsOnce()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Rect deck = m_Screen.Layout.Deck;
             Tap(deck.min + new Vector2(5, 5));
             Tap(deck.max - new Vector2(5, 5));
@@ -130,7 +130,7 @@ namespace Game.Tests
         [Test]
         public void ATapThatMissedCanBeCorrectedAtOnce()
         {
-            Begin("9H | 6H 6H", "5S");
+            Begin("9P | 6P 6P", "5S");
             Rect deck = m_Screen.Layout.Deck;
             Tap(new Vector2(deck.xMax + 4, deck.center.y));
             Tap(new Vector2(deck.xMax - 4, deck.center.y));
@@ -145,8 +145,8 @@ namespace Game.Tests
         [Test]
         public void TheLongestColumnDoesNotCoverTheElementButton()
         {
-            const string nine = "9H 9H 9H 9H 9H 9H 9H 9H 9H";
-            Begin($"9H | 9H | 9H | {nine} | 9H | 9H | 9H", "8S");
+            const string nine = "9P 9P 9P 9P 9P 9P 9P 9P 9P";
+            Begin($"9P | 9P | 9P | {nine} | 9P | 9P | 9P", "8S");
             Rect element = m_Screen.Layout.Element;
             Assert.That(m_Screen.Director.Table.ColumnAt(new Vector2(0, element.yMax - 1), m_Screen.Layout), Is.EqualTo(-1));
             Assert.That(m_Screen.Director.Table.ColumnAt(new Vector2(0, element.yMax + 1), m_Screen.Layout), Is.EqualTo(3));
@@ -155,7 +155,7 @@ namespace Game.Tests
         [Test]
         public void ACardThatWasAlreadyOpenCanBeTakenAtOnce()
         {
-            Begin("9H 7H 6H | 9H", "5S");
+            Begin("9P 7P 6P | 9P", "5S");
             Fight.OpenSecondCards();
             m_Screen.Refresh();
             DoubleTap(Column(0));
@@ -165,12 +165,12 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapOnTheResultDoesNothingInTheNextFight()
         {
-            Begin("6H", "5S");
+            Begin("6P", "5S");
             Tap(Column(0));
             m_Screen.Tick(FightScreen.EndTime + FightScreen.ResultTime);
             Tap(m_Screen.Layout.Deck.center);
             Assert.That(m_Screen.IsDone);
-            m_Screen.Begin(Boards.Fight("9H", "5S"));
+            m_Screen.Begin(Boards.Fight("9P", "5S"));
             Card current = Fight.Current;
             Tap(m_Screen.Layout.Deck.center);
             Assert.That(Fight.Current, Is.EqualTo(current));
@@ -179,7 +179,7 @@ namespace Game.Tests
         [Test]
         public void TheDeckTheElementAndTheSpareCardHaveTheirButtons()
         {
-            Begin("9H 5H 4H 5H 4H | 9H 9H 9H", "5S", HeroClass.Rogue);
+            Begin("9P 5P 4P 5P 4P | 9P 9P 9P", "5S", HeroClass.Rogue);
             for (int i = 0; i < 4; i++)
             {
                 Tap(Column(0));
@@ -205,7 +205,7 @@ namespace Game.Tests
         [Test]
         public void AnHourglassTellsHowLongTheSpareCardIsAway()
         {
-            Begin("9H 9H 9H", "5S", HeroClass.Rogue);
+            Begin("9P 9P 9P", "5S", HeroClass.Rogue);
             SpriteRenderer clock = m_Root.transform.Find("Cards/Spare Clock").GetComponent<SpriteRenderer>();
             Tap(m_Screen.Layout.Spare.center);
             Wait();
@@ -222,20 +222,20 @@ namespace Game.Tests
         [Test]
         public void ASkillWithoutATargetWorksAtOnce()
         {
-            Begin("9H | 6H 6H", "5S");
+            Begin("9P | 6P 6P", "5S");
             Tap(Skill(SkillId.Headbutt));
-            Assert.That(Boards.Show(Fight), Is.EqualTo("9H | 6H"));
+            Assert.That(Boards.Show(Fight), Is.EqualTo("9P | 6P"));
         }
 
         [Test]
         public void ASkillWithATargetWaitsForAColumn()
         {
-            Begin("9H | 6H", "5S");
+            Begin("9P | 6P", "5S");
             Tap(Skill(SkillId.Smash));
             Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.Smash));
             Tap(Column(1));
             Wait();
-            Assert.That(Boards.Show(Fight), Is.EqualTo("9H | "));
+            Assert.That(Boards.Show(Fight), Is.EqualTo("9P | "));
             Assert.That(Boards.Show(Fight.Current), Is.EqualTo("5S"), "destroyed, not taken");
             Assert.That(m_Screen.Director.Aimed, Is.Null);
         }
@@ -243,7 +243,7 @@ namespace Game.Tests
         [Test]
         public void AnotherTapTakesTheSkillBackForFree([Values("skill", "deck", "element", "nowhere")] string where)
         {
-            Begin("9H | 6H", "5S");
+            Begin("9P | 6P", "5S");
             Card current = Fight.Current;
             int energy = Fight.Energy(CardType.Sword);
             Tap(Skill(SkillId.Smash));
@@ -264,7 +264,7 @@ namespace Game.Tests
         [Test]
         public void AColumnThatCannotBePickedKeepsTheSkillWaiting()
         {
-            Begin("9H | 6H 6H", "5S");
+            Begin("9P | 6P 6P", "5S");
             Tap(Skill(SkillId.BackDoor));
             Tap(Column(0));
             Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.BackDoor));
@@ -273,7 +273,7 @@ namespace Game.Tests
         [Test]
         public void AnotherSkillTakesThePlaceOfTheWaitingOne()
         {
-            Begin("9H | 6H 6H", "5S");
+            Begin("9P | 6P 6P", "5S");
             Tap(Skill(SkillId.Smash));
             Tap(Skill(SkillId.BackDoor));
             Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.BackDoor));
@@ -282,7 +282,7 @@ namespace Game.Tests
         [Test]
         public void AFingerThatRestsOnASkillOnlyReads()
         {
-            Begin("9H | 6H 6H", "5S");
+            Begin("9P | 6P 6P", "5S");
             m_Screen.Press(Skill(SkillId.Headbutt));
             Assert.That(m_Screen.Hint.Bubble.IsVisible, Is.False);
             m_Screen.Tick(FightScreen.HoldTime + .01f);
@@ -296,7 +296,7 @@ namespace Game.Tests
         [Test]
         public void AFingerThatLeavesASkillCastsNothing()
         {
-            Begin("9H | 6H 6H", "5S");
+            Begin("9P | 6P 6P", "5S");
             m_Screen.Press(Skill(SkillId.Headbutt));
             m_Screen.Move(s_Nowhere);
             m_Screen.Release(Skill(SkillId.Headbutt));
@@ -310,7 +310,7 @@ namespace Game.Tests
         [Test]
         public void AnotherFightInTheMiddleOfAMoveLeavesNothingBehind()
         {
-            Begin("9H 9H | 6H 6H", "5S");
+            Begin("9P 9P | 6P 6P", "5S");
             Tap(Column(1));
             Tap(Skill(SkillId.Smash));
             m_Screen.Press(Skill(SkillId.Headbutt));
@@ -327,7 +327,7 @@ namespace Game.Tests
         [Test]
         public void TheResultWaitsForATapOfItsOwn()
         {
-            Begin("6H", "5S");
+            Begin("6P", "5S");
             Tap(Column(0));
             Tap(Column(0));
             Assert.That(m_Screen.IsDone, Is.False, "a tap of the fight that came too late");
@@ -339,7 +339,7 @@ namespace Game.Tests
         [Test]
         public void TheLastCardOfTheEnemyStaysOpen()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1)));
             Assert.That(m_Screen.Director.Enemy.Open.IsVisible, Is.False);
             Tap(m_Screen.Layout.Deck.center);
             Wait();
@@ -350,7 +350,7 @@ namespace Game.Tests
         [Test]
         public void ItSaysWhenACardOfTheEnemyDoesNothing()
         {
-            Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2)));
+            Begin("9P", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2)));
             Tap(m_Screen.Layout.Deck.center);
             Wait();
             Assert.That(m_Screen.Director.Enemy.Open.Text, Does.EndWith(Texts.NothingHappens));
@@ -359,7 +359,7 @@ namespace Game.Tests
         [Test]
         public void TheSeenCardsOfTheEnemyStayUntilTheyArePlayed()
         {
-            Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1), new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
+            Begin("9P", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 1), new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
             Assert.That(KnownCards(), Is.Empty);
             Tap(Skill(SkillId.CoffeeFortune));
             Wait();
@@ -376,7 +376,7 @@ namespace Game.Tests
         {
             foreach (EnemyCard card in Enemies.All.SelectMany(enemy => enemy.Deck))
             {
-                Begin("9H | 9H", "5S", enemy: Boards.Enemy(card));
+                Begin("9P | 9P", "5S", enemy: Boards.Enemy(card));
                 Assert.That(PlayedCard(), Is.Null, "a new fight");
                 Tap(m_Screen.Layout.Deck.center);
                 m_Screen.Tick(.2f);
@@ -389,7 +389,7 @@ namespace Game.Tests
         [Test]
         public void EveryCardIsTurnedOverFromTheDeckOfTheEnemy()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             for (int i = 0; i < 2; i++) // also when the same card comes again
             {
                 Tap(m_Screen.Layout.Deck.center);
@@ -410,7 +410,7 @@ namespace Game.Tests
         [Test]
         public void ACardThePlayerKnowsIsNeverClosedAgain()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Fight.ShowFuture(3);
             m_Screen.Refresh();
             Tap(m_Screen.Layout.Deck.center);
@@ -424,7 +424,7 @@ namespace Game.Tests
         [Test]
         public void ACardThePlayerDoesNotKnowIsTurnedOverAlsoBesideKnownOnes()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Fight.ShowFuture(1);
             m_Screen.Refresh();
             // the known one was a second lock and went back into the deck
@@ -435,7 +435,7 @@ namespace Game.Tests
         [Test]
         public void TwoKnownCardsCanGoAtOnce()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Fight.ShowFuture(3);
             m_Screen.Refresh();
             m_Screen.Director.Shown.Apply(new FightEvent(FightEventKind.EnemyPlayed, after: 1, enemyCard: Fight.KnownCard(1)));
@@ -448,7 +448,7 @@ namespace Game.Tests
         [Test]
         public void TheHourglassCountsTheTurnsUntilTheHit()
         {
-            Begin("9H 9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("Ticket", EnemyEffect.Damage, damage: 4, wait: 2)));
+            Begin("9P 9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("Ticket", EnemyEffect.Damage, damage: 4, wait: 2)));
             Assert.That(Hourglass(), Is.Null);
             Draw();
             Assert.That(Hourglass(), Is.EqualTo("2"));
@@ -480,7 +480,7 @@ namespace Game.Tests
         [Test]
         public void AFightThatIsShownAnewHasNoHourglassWithoutItsCard()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("Ticket", EnemyEffect.Damage, damage: 4, wait: 2)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("Ticket", EnemyEffect.Damage, damage: 4, wait: 2)));
             Tap(m_Screen.Layout.Deck.center);
             Wait();
             m_Screen.Refresh();
@@ -490,7 +490,7 @@ namespace Game.Tests
         [Test]
         public void TheKnownCardsMoveUpWhenOneIsPlayed()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Fight.ShowFuture(3);
             m_Screen.Refresh();
             Transform second = m_Screen.Director.Enemy.Deck.Known[1].transform;
@@ -509,7 +509,7 @@ namespace Game.Tests
         {
             var run = new Run(HeroClass.Warrior, Element.Poison, 1);
             run.Add(ItemId.DoNotDisturbSign);
-            m_Screen.Begin(Boards.Fight(run, "9H | 9H", "5S"));
+            m_Screen.Begin(Boards.Fight(run, "9P | 9P", "5S"));
             m_Screen.Tick(1);
             Tap(m_Screen.Layout.Deck.center);
             Wait();
@@ -536,7 +536,7 @@ namespace Game.Tests
         [Test]
         public void EverythingMovesWithALateSafeArea()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Tap(Skill(SkillId.CoffeeFortune));
             Wait();
             Tap(m_Screen.Layout.Deck.center);
@@ -552,7 +552,7 @@ namespace Game.Tests
         public void ShowingTheFightAgainAllocatesNothing()
         {
             // a changed number does in the editor, where TextMeshPro also keeps it as a string; the phone tells for the rest
-            Begin("9H 6H 4H | 5S 5S", "5S", enemy: Enemies.All[4]);
+            Begin("9P 6P 4P | 5S 5S", "5S", enemy: Enemies.All[4]);
             Fight.ShowFuture(3);
             m_Screen.Refresh();
             Tap(m_Screen.Layout.Deck.center);
@@ -570,7 +570,7 @@ namespace Game.Tests
         [Test]
         public void TheScreenDoesNotKnowTheEndBeforeItIsShown()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Tap(m_Screen.Layout.Deck.center);
             Assert.That((Fight.Health, m_Screen.Director.Shown.Health), Is.EqualTo((9, 10)), "the fist is still on its way");
             Wait();
@@ -580,7 +580,7 @@ namespace Game.Tests
         [Test]
         public void TapsInTheTurnOfTheEnemyDoNothing()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Tap(m_Screen.Layout.Deck.center);
             Fight.LetNextFit();
             m_Screen.Tick(FightScreen.DoubleTapTime);
@@ -598,7 +598,7 @@ namespace Game.Tests
         [Test]
         public void ATapDuringASkillIsCarriedOutAfterIt()
         {
-            Begin("9H 9H | 9H", "5S");
+            Begin("9P 9P | 9P", "5S");
             Tap(Skill(SkillId.Smash));
             Tap(Column(1));
             Assert.That(m_Screen.IsBusy);
@@ -619,7 +619,7 @@ namespace Game.Tests
         [Test]
         public void ATapOnACardThatChangesMeanwhileIsForgotten()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Fight.LetNextFit();
             Tap(Skill(SkillId.ShuffleAndHope));
             bool isChanged = Fight.Column(0)[0].Rank != 8;
@@ -631,7 +631,7 @@ namespace Game.Tests
         [Test]
         public void ADoubleTapOnTheDeckDoesNotWaitForItsSecondTurn()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             DoubleTap(m_Screen.Layout.Deck.center);
             Wait();
             Wait();
@@ -641,7 +641,7 @@ namespace Game.Tests
         [Test]
         public void TheIgnoredTapOfADoubleTapDoesNotHurryASkill()
         {
-            Begin("9H | 6H 6H 6H", "5S");
+            Begin("9P | 6P 6P 6P", "5S");
             DoubleTap(Skill(SkillId.Headbutt));
             m_Screen.Tick(.1f);
             Assert.That(m_Screen.IsBusy);
@@ -650,7 +650,7 @@ namespace Game.Tests
         [Test]
         public void ATapOnACardThatIsDestroyedMeanwhileIsForgotten()
         {
-            Begin("9H 6H 9H | 9H", "5S"); // the middle card would fit
+            Begin("9P 6P 9P | 9P", "5S"); // the middle card would fit
             Tap(Skill(SkillId.Smash));
             Tap(Column(0));
             m_Screen.Tick(FightScreen.DoubleTapTime);
@@ -663,7 +663,7 @@ namespace Game.Tests
         [Test]
         public void ATapOnACardThatIsStillClosedIsForgotten()
         {
-            Begin("9H 6H 9H | 9H", "5S"); // the middle card would fit
+            Begin("9P 6P 9P | 9P", "5S"); // the middle card would fit
             Tap(Skill(SkillId.Smash));
             Tap(Column(0));
             while (m_Screen.Director.Shown.Column(0).Count == 3)
@@ -677,7 +677,7 @@ namespace Game.Tests
         [Test]
         public void ASkillThatWaitsKeepsItsTargetFromBeingTaken()
         {
-            Begin("9H | 9H 9H", "5S");
+            Begin("9P | 9P 9P", "5S");
             Fight.LetNextFit();
             Tap(Skill(SkillId.ShuffleAndHope));
             Tap(Skill(SkillId.Smash));
@@ -689,23 +689,23 @@ namespace Game.Tests
         [Test]
         public void NothingFliesIntoAnotherFight()
         {
-            Begin("9H 5H 6H", "5S");
+            Begin("9P 5P 6P", "5S");
             Tap(Column(0));
             Fight.LetNextFit();
             Tap(Column(0));
             Tap(Column(0));
             Assert.That((m_Screen.Director.Flights.Count, Rising().Count()), Is.Not.EqualTo((0, 0)));
-            m_Screen.Begin(Boards.Fight("6H | 4H", "5S"));
+            m_Screen.Begin(Boards.Fight("6P | 4P", "5S"));
             Assert.That((m_Screen.Director.Flights.Count, Rising().Count()), Is.EqualTo((0, 0)));
         }
 
         [Test]
         public void AnotherFightInTheMiddleOfATurnForgetsTheRest()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Tap(m_Screen.Layout.Deck.center);
             Tap(Column(1));
-            m_Screen.Begin(Boards.Fight("6H | 4H", "5S"));
+            m_Screen.Begin(Boards.Fight("6P | 4P", "5S"));
             Assert.That(m_Screen.IsBusy, Is.False);
             m_Screen.Tick(1);
             Assert.That((m_Screen.Director.Shown.Health, Fight.CardsLeft), Is.EqualTo((10, 2)));
@@ -714,7 +714,7 @@ namespace Game.Tests
         [Test]
         public void TheLastHitIsSeenBeforeTheResult()
         {
-            Begin("9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 3)));
+            Begin("9P", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 3)));
             while (Fight.Outcome == Outcome.None)
             {
                 Tap(m_Screen.Layout.Deck.center);
@@ -736,7 +736,7 @@ namespace Game.Tests
         [Test]
         public void TheChainRisesFromTheSecondCardOnAndShinesAtEveryFourth()
         {
-            Begin("9H 5H 4H 5H 4H | 9H", "5S");
+            Begin("9P 5P 4P 5P 4P | 9P", "5S");
             var seen = new List<string>();
             for (int i = 0; i < 4; i++)
             {
@@ -754,14 +754,14 @@ namespace Game.Tests
         [Test]
         public void EnergyCountsWhenItArrives()
         {
-            Begin("9H | 6H 6H", "5S");
-            TextMeshPro hearts = m_Root.GetComponentsInChildren<TextMeshPro>().Where(text => text.transform.parent.name == "Energy").ElementAt((int)CardType.Heart);
+            Begin("9P | 6P 6P", "5S");
+            TextMeshPro potions = m_Root.GetComponentsInChildren<TextMeshPro>().Where(text => text.transform.parent.name == "Energy").ElementAt((int)CardType.Potion);
             Tap(Column(1));
-            var box = hearts.transform.parent.GetComponent<SpriteRenderer>();
-            Assert.That((hearts.text, m_Screen.Director.Shown.Energy(CardType.Heart), box.color), Is.EqualTo(("9", 10, Color.white)));
+            var box = potions.transform.parent.GetComponent<SpriteRenderer>();
+            Assert.That((potions.text, m_Screen.Director.Shown.Energy(CardType.Potion), box.color), Is.EqualTo(("9", 10, Color.white)));
             m_Screen.Tick(.4f);
             m_Screen.Tick(0);
-            Assert.That(hearts.text, Is.EqualTo("10"));
+            Assert.That(potions.text, Is.EqualTo("10"));
             Assert.That(box.color, Is.Not.EqualTo(Color.white), "it is full");
             Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
         }
@@ -769,7 +769,7 @@ namespace Game.Tests
         [Test]
         public void AHitCountsWhenTheFistArrives()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 2)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 2)));
             TextMeshPro health = m_Root.GetComponentsInChildren<TextMeshPro>().Single(text => text.name == "Health");
             Tap(m_Screen.Layout.Deck.center);
             for (int i = 0; i < 100 && Flying("Fist") == 0; i++)
@@ -783,7 +783,7 @@ namespace Game.Tests
         [Test]
         public void TheShieldIsHitBeforeTheHeart()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 3)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 3)));
             Fight.GainArmor(1);
             m_Screen.Refresh();
             Tap(m_Screen.Layout.Deck.center);
@@ -803,7 +803,7 @@ namespace Game.Tests
         [TestCase(EnemyEffect.TakeEnergy, "Symbol_Sword")]
         public void WhatTheEnemyTakesFliesToIt(EnemyEffect effect, string picture)
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", effect, amount: 3)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", effect, amount: 3)));
             Tap(m_Screen.Layout.Deck.center);
             for (int i = 0; i < 100 && Rising().Count() == 0; i++)
                 m_Screen.Tick(.016f);
@@ -818,7 +818,7 @@ namespace Game.Tests
         [Test]
         public void TheEnemyStandsStillAgainAfterItsStrongHit()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4, wait: 2)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4, wait: 2)));
             Transform enemy = m_Root.transform.Find("Enemy/Picture");
             (Vector3, Vector3) before = (enemy.localPosition, enemy.localScale);
             Tap(m_Screen.Layout.Deck.center);
@@ -840,7 +840,7 @@ namespace Game.Tests
         [Test]
         public void TheLockComesBeforeItsKey()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(s_Lock));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(s_Lock));
             Tap(m_Screen.Layout.Deck.center);
             var seen = new List<(int, int, int)>();
             do
@@ -858,7 +858,7 @@ namespace Game.Tests
         [Test]
         public void TheOpenedColumnCanBeTakenWhileTheKeyStillFlies()
         {
-            Begin("6H 6H | 6H 6H", "5S", enemy: Boards.Enemy(s_Lock));
+            Begin("6P 6P | 6P 6P", "5S", enemy: Boards.Enemy(s_Lock));
             Tap(m_Screen.Layout.Deck.center);
             Wait();
             int locked = Fight.LockedFor(0) > 0 ? 0 : 1;
@@ -876,7 +876,7 @@ namespace Game.Tests
         [Test]
         public void NoKeyFliesToALockThatOpensByItself()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 1)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 1)));
             Tap(m_Screen.Layout.Deck.center);
             Wait();
             m_Screen.Tick(FightScreen.DoubleTapTime);
@@ -892,7 +892,7 @@ namespace Game.Tests
         [Test]
         public void TheBanStandsStillAfterItsSlam()
         {
-            Begin("9H | 9H", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 2)));
+            Begin("9P | 9P", "5S", enemy: Boards.Enemy(new EnemyCard("RedLight", EnemyEffect.BanSkills, amount: 2)));
             Transform ban = m_Root.transform.Find("Player/Ban");
             Tap(m_Screen.Layout.Deck.center);
             for (int i = 0; i < 200 && Visible("Ban") == 0; i++)
@@ -906,7 +906,7 @@ namespace Game.Tests
         [Test]
         public void ACardIsDestroyedWhenTheSkillArrives()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Tap(Skill(SkillId.Smash));
             Tap(Column(1));
             for (int i = 0; i < 100 && Flying("Skill_Smash") == 0; i++)
@@ -920,7 +920,7 @@ namespace Game.Tests
         [Test]
         public void EverySkillLeavesEverythingInItsPlace([Values] SkillId id, [Values(Element.Poison, Element.Electricity)] Element element)
         {
-            Begin("9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H", "5S", element: element, enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4, wait: 1)));
+            Begin("9P 9P 9P 9P 9P | 9P 9P 9P 9P 9P | 9P 9P 9P 9P 9P", "5S", element: element, enemy: Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4, wait: 1)));
             for (int i = 0; i < 3; i++)
                 Assert.That(Fight.Draw());
             Assert.That((Fight.Health, Fight.ChargingCard != null), Is.EqualTo((6, true)), "something to heal and to delay");
@@ -933,7 +933,7 @@ namespace Game.Tests
         [Test]
         public void EveryElementLeavesEverythingInItsPlace([Values(Element.Poison, Element.Electricity)] Element element, [Values(1, 2, 3)] int charges)
         {
-            Begin("9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H | 9H 9H 9H 9H 9H", "5S", element: element);
+            Begin("9P 9P 9P 9P 9P | 9P 9P 9P 9P 9P | 9P 9P 9P 9P 9P", "5S", element: element);
             for (int i = 0; i < charges * Fight.CardsPerCharge; i++)
             {
                 Fight.LetNextFit();
@@ -950,7 +950,7 @@ namespace Game.Tests
         [Test]
         public void TheGoldOfAWonFightComesFromTheEnemy()
         {
-            Begin("6H", "5S");
+            Begin("6P", "5S");
             Tap(Column(0));
             m_Screen.Tick(.1f);
             Assert.That(Flying("Coin"), Is.GreaterThan(1));
@@ -962,11 +962,11 @@ namespace Game.Tests
         [Test]
         public void FlyingPicturesAllocateNothing()
         {
-            Begin("9H | 9H", "5S");
+            Begin("9P | 9P", "5S");
             Assert.That(() =>
             {
                 for (int i = 0; i < 8; i++)
-                    m_Screen.Director.Flights.LaunchEnergy(CardType.Heart, 1, Vector2.zero, Vector2.one, .2f);
+                    m_Screen.Director.Flights.LaunchEnergy(CardType.Potion, 1, Vector2.zero, Vector2.one, .2f);
                 m_Screen.Director.Flights.Tick(.1f);
                 m_Screen.Director.Flights.Clear();
             }, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());

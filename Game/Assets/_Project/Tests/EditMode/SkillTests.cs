@@ -24,17 +24,17 @@ namespace Game.Tests
         {
             Assert.That(string.Join(", ", Skills.All.Select(s => $"{s.Id} {s.Kind} {s.Type} {s.Cost}{(s.Element == Element.None ? "" : $" {s.Element}")}")), Is.EqualTo(
                 "Smash Class Sword 3, AnyCard Class Mask 3, " +
-                "Headbutt Basic Sword 2, ShuffleAndHope Basic Staff 2, Plaster Basic Heart 2, BackDoor Basic Mask 2, " +
+                "Headbutt Basic Sword 2, ShuffleAndHope Basic Staff 2, Plaster Basic Potion 2, BackDoor Basic Mask 2, " +
                 "ThrownSlipper Shop Sword 3, ExpiredMilk Shop Sword 4 Poison, ShockingDoorHandle Shop Sword 4 Electricity, " +
                 "CoffeeFortune Shop Staff 2, UncoveredSneeze Shop Staff 4 Poison, ForkInTheSocket Shop Staff 3 Electricity, " +
-                "Vaccine Shop Heart 3, DetoxTea Shop Heart 3 Poison, JumpStart Shop Heart 3 Electricity, " +
+                "Vaccine Shop Potion 3, DetoxTea Shop Potion 3 Poison, JumpStart Shop Potion 3 Electricity, " +
                 "Peek Shop Mask 3, MicrowavedFish Shop Mask 3 Poison, FakeCharger Shop Mask 2 Electricity"));
         }
 
         [Test]
         public void ASkillCostsEnergyOfItsTypeAndNotTheChain()
         {
-            Fight fight = Rich("9M 9M | 6H");
+            Fight fight = Rich("9M 9M | 6P");
             fight.Take(1);
             Assert.That(fight.Cast(SkillId.Headbutt), Is.True);
             Assert.That((fight.Energy(CardType.Sword), fight.Chain), Is.EqualTo((7, 1)));
@@ -108,7 +108,7 @@ namespace Game.Tests
         {
             Fight fight = Rich("9M", enemy: Boards.Enemy(new EnemyCard("Hit", EnemyEffect.Damage, damage: 2)));
             Assert.That(fight.Cast(SkillId.Plaster), Is.False, "at full health");
-            Assert.That((fight.Energy(CardType.Heart), fight.Events.Count), Is.EqualTo((9, 0)), "a refused skill costs nothing");
+            Assert.That((fight.Energy(CardType.Potion), fight.Events.Count), Is.EqualTo((9, 0)), "a refused skill costs nothing");
             fight.Draw();
             fight.Cast(SkillId.Plaster);
             Assert.That((fight.Health, fight.Events.Last().Amount), Is.EqualTo((10, 2)));
@@ -267,7 +267,7 @@ namespace Game.Tests
             var run = new Run(HeroClass.Warrior, element, 1);
             run.Wear(SkillId.JumpStart);
             Fight fight = Boards.Fight(run, "9M", "5S");
-            fight.GainEnergy(CardType.Heart, 5);
+            fight.GainEnergy(CardType.Potion, 5);
             fight.Cast(SkillId.JumpStart);
             Assert.That(Enumerable.Range(0, 4).Select(type => fight.Energy((CardType)type)), Is.EqualTo(new[] { energy, energy, 2, energy }));
         }
@@ -334,7 +334,7 @@ namespace Game.Tests
         [Test]
         public void SkillsNeitherUseNorChargeTheElement([Values(SkillId.Smash, SkillId.ExpiredMilk)] SkillId id)
         {
-            Fight fight = Rich("9M 9M 9M 9M 9M 9M | 9M | KH 5H 4H 3H 2H", "AS");
+            Fight fight = Rich("9M 9M 9M 9M 9M 9M | 9M | KP 5P 4P 3P 2P", "AS");
             for (int i = 0; i < 4; i++)
                 fight.Take(2);
             int cards = fight.CardsLeft;
