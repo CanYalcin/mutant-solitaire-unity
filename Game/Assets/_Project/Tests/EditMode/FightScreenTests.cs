@@ -755,7 +755,7 @@ namespace Game.Tests
         public void EnergyCountsWhenItArrives()
         {
             Begin("9P | 6P 6P", "5S");
-            TextMeshPro potions = m_Root.GetComponentsInChildren<TextMeshPro>().Where(text => text.transform.parent.name == "Energy").ElementAt((int)CardType.Potion);
+            TextMeshPro potions = m_Root.GetComponentsInChildren<TextMeshPro>().Where(text => text.name == "Amount").ElementAt((int)CardType.Potion);
             Tap(Column(1));
             var box = potions.transform.parent.GetComponent<SpriteRenderer>();
             Assert.That((potions.text, m_Screen.Director.Shown.Energy(CardType.Potion), box.color), Is.EqualTo(("9", 10, Color.white)));
@@ -764,6 +764,24 @@ namespace Game.Tests
             Assert.That(potions.text, Is.EqualTo("10"));
             Assert.That(box.color, Is.Not.EqualTo(Color.white), "it is full");
             Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
+        }
+
+        [Test]
+        public void TheEnergySaysHowMuchFits()
+        {
+            Begin("9P | 9P", "5S");
+            Fight.GainEnergy(CardType.Potion, 10);
+            m_Screen.Refresh();
+            Transform box = m_Root.GetComponentsInChildren<Transform>().Where(part => part.name == "Energy").ElementAt((int)CardType.Potion);
+            TextMeshPro[] words = box.GetComponentsInChildren<TextMeshPro>();
+            Assert.That(words.Select(text => text.text), Is.EqualTo(new[] { "10", "/10" }));
+            foreach (TextMeshPro text in words)
+                text.ForceMeshUpdate();
+            Bounds amount = words[0].GetComponent<Renderer>().bounds;
+            Bounds most = words[1].GetComponent<Renderer>().bounds;
+            Assert.That(amount.min.x, Is.GreaterThan(box.Find("Symbol").GetComponent<Renderer>().bounds.max.x));
+            Assert.That(most.min.x, Is.GreaterThan(amount.max.x - 1));
+            Assert.That(most.max.x, Is.LessThan(box.GetComponent<Renderer>().bounds.max.x - 3));
         }
 
         [Test]

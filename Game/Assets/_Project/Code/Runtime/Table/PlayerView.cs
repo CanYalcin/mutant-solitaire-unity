@@ -56,9 +56,12 @@ namespace Game.Runtime
             {
                 m_EnergyPills[i] = painter.Picture("Energy", art.Pill, Order.Panel, root);
                 m_EnergyPills[i].drawMode = SpriteDrawMode.Sliced;
-                painter.Picture("Symbol", art.Symbol((CardType)i), Order.Icon, m_EnergyPills[i].transform).transform.localPosition = new Vector3(-15, 0);
+                painter.Picture("Symbol", art.Symbol((CardType)i), Order.Icon, m_EnergyPills[i].transform).transform.localPosition = new Vector3(TableLayout.SymbolOnEnergy, 0);
                 m_Energy[i] = painter.Number("Amount", 21, m_EnergyPills[i].transform);
-                m_Energy[i].Text.transform.localPosition = new Vector3(13, 0);
+                PlaceOnLine(m_Energy[i].Text, TextAlignmentOptions.BaselineRight, 1);
+                TextMeshPro most = painter.Text("Most", 13, Order.Text, m_EnergyPills[i].transform);
+                most.text = $"/{Fight.MaxEnergy}";
+                PlaceOnLine(most, TextAlignmentOptions.BaselineLeft, 0);
             }
 
             m_Ring = new ElementRing(painter, root);
@@ -159,6 +162,14 @@ namespace Game.Runtime
             m_ElementPulse.Tick(seconds);
             m_Element.localScale = Vector3.one * m_ElementPulse.Scale;
             ShowEnergy();
+        }
+
+        /// <summary>The amount ends where its limit begins, so nothing moves when it gets a second digit.</summary>
+        private static void PlaceOnLine(TextMeshPro text, TextAlignmentOptions alignment, float pivot)
+        {
+            text.alignment = alignment;
+            text.rectTransform.pivot = new Vector2(pivot, .5f);
+            text.transform.localPosition = new Vector3(16, -6.5f);
         }
 
         private void ShowEnergy()

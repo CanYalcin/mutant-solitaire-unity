@@ -12,6 +12,7 @@ namespace Game.Runtime
         public const float CardWidth = 44;
         public const float CardHeight = CardWidth * 74 / 52;
         internal static readonly Vector2 CoinOnGold = new Vector2(-10.5f, 0);
+        public const float SymbolOnEnergy = -22; // from the middle of its box
         internal static readonly Vector2 ShieldOnHeart = new Vector2(27, -18);
         private const float k_Pitch = 48.4f;
         private const float k_BoardTop = 188;
@@ -21,7 +22,6 @@ namespace Game.Runtime
         private const float k_BackStep = 5;
         private const float k_OpenStep = 38; // enough to tell a covered Q from an O
         private const float k_MinTouch = 48;
-        private const float k_EnergySymbol = -15; // from the middle of its box
 
         private readonly float m_Height;
         private readonly int m_Columns;
@@ -67,7 +67,7 @@ namespace Game.Runtime
 
         public Vector2 Coin => Gold.center + CoinOnGold;
 
-        public Vector2 EnergySymbol(CardType type) => Energy((int)type).center + new Vector2(k_EnergySymbol, 0);
+        public Vector2 EnergySymbol(CardType type) => Energy((int)type).center + new Vector2(SymbolOnEnergy, 0);
 
         public Rect Skill(int slot) => FromBottom(8 + slot * 56.7f, 10, 50.6f, 68);
 
