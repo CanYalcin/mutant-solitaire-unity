@@ -16,9 +16,10 @@ namespace Game.Runtime
         private bool m_IsSecondTap;
         private float m_Age;
 
-        protected MenuScreen(Painter painter)
+        protected MenuScreen(Painter painter, Feedback feedback)
         {
             Painter = painter;
+            Feedback = feedback;
             painter.Root.SetActive(false);
         }
 
@@ -40,6 +41,7 @@ namespace Game.Runtime
         protected virtual float DeafTime => FightScreen.DoubleTapTime;
 
         protected Painter Painter { get; }
+        protected Feedback Feedback { get; }
         protected float Height { get; private set; } = Stage.MinHeight;
         protected bool IsDeaf => m_Age < DeafTime;
 
@@ -96,6 +98,8 @@ namespace Game.Runtime
                 pressed.DoubleTapped();
             else
                 pressed.Tapped();
+            if (pressed.Sound.HasValue)
+                Feedback.Play(pressed.Sound.Value); // after it, so that the switch for the sound is heard when it goes on
         }
 
         /// <summary>Puts everything in its place with its words.</summary>

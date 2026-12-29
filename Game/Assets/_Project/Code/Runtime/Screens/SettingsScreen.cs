@@ -9,15 +9,18 @@ namespace Game.Runtime
     {
         private static readonly Language[] s_Languages = { Language.English, Language.Turkish };
 
+        private readonly Progress m_Progress;
         private readonly TextMeshPro m_Title;
         private readonly ButtonView[] m_Languages = new ButtonView[s_Languages.Length];
         private readonly SpriteRenderer m_Picked;
-        private readonly ButtonView[] m_Symbols;
-        private readonly TextMeshPro[] m_Words;
+        private readonly Symbol m_Sound;
+        private readonly Symbol m_Licences;
+        private readonly Symbol m_Credits;
         private readonly ButtonView m_Done;
 
-        public SettingsScreen(Painter painter, Action<Language> speak, Action licences, Action credits, Action done) : base(painter)
+        public SettingsScreen(Painter painter, Feedback feedback, Progress progress, Action<Language> speak, Action licences, Action credits, Action done) : base(painter, feedback)
         {
+            m_Progress = progress;
             m_Title = Title(Texts.Settings);
             for (int i = 0; i < m_Languages.Length; i++)
             {
@@ -25,14 +28,9 @@ namespace Game.Runtime
                 m_Languages[i] = Add(new ButtonView(painter, language.ToString(), ButtonView.Plain, 19, Texts.OwnName(language), () => speak(language)));
             }
             m_Picked = painter.Box("Picked", painter.Art.Picked, Order.Mark);
-            m_Symbols = new[]
-            {
-                Add(new ButtonView(painter, "Licences", ButtonView.Plain, 0, "", licences, painter.Art.Licences)),
-                Add(new ButtonView(painter, "Credits", ButtonView.Plain, 0, "", credits, painter.Art.Credits))
-            };
-            m_Words = new[] { painter.Text("Licences Word", 15, Order.Text), painter.Text("Credits Word", 15, Order.Text) };
-            m_Words[0].text = Texts.Licences;
-            m_Words[1].text = Texts.Credits;
+            m_Sound = new Symbol(this, "Sound", painter.Art.Sound, Texts.Sound, SwitchSound);
+            m_Licences = new Symbol(this, "Licences", painter.Art.Licences, Texts.Licences, licences);
+            m_Credits = new Symbol(this, "Credits", painter.Art.Credits, Texts.Credits, credits);
             m_Done = Add(new ButtonView(painter, "Done", ButtonView.Main, 24, Texts.Done, done));
         }
 
@@ -44,12 +42,39 @@ namespace Game.Runtime
             Rect picked = m_Languages[Array.IndexOf(s_Languages, Texts.Language)].Area;
             m_Picked.size = picked.size + new Vector2(8, 8);
             m_Picked.transform.localPosition = picked.center;
-            for (int i = 0; i < m_Symbols.Length; i++)
-            {
-                m_Symbols[i].Place(Place(.5f, 74 + i * 108, 250, 94, 94));
-                m_Words[i].transform.localPosition = Place(.5f, 74 + i * 108, 346, 94, 22).center;
-            }
+            m_Sound.Place(128, 200);
+            m_Sound.Button.IsOn = m_Progress.HasSound;
+            m_Licences.Place(67, 350);
+            m_Credits.Place(189, 350);
             m_Done.Place(Place(0, 75, 566, 200, 66));
+        }
+
+        private void SwitchSound()
+        {
+            m_Progress.HasSound = !m_Progress.HasSound;
+            Draw();
+        }
+
+        private sealed class Symbol
+        {
+            private readonly SettingsScreen m_Screen;
+            private readonly TextMeshPro m_Word;
+
+            public Symbol(SettingsScreen screen, string name, Sprite picture, string word, Action tapped)
+            {
+                m_Screen = screen;
+                Button = screen.Add(new ButtonView(screen.Painter, name, ButtonView.Plain, 0, "", tapped, picture));
+                m_Word = screen.Painter.Text(name + " Word", 15, Order.Text);
+                m_Word.text = word;
+            }
+
+            public ButtonView Button { get; }
+
+            public void Place(float x, float y)
+            {
+                Button.Place(m_Screen.Place(.5f, x, y, 94, 94));
+                m_Word.transform.localPosition = m_Screen.Place(.5f, x, y + 96, 94, 22).center;
+            }
         }
     }
 }

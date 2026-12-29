@@ -1,0 +1,165 @@
+using System.Linq;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Game.Tests
+{
+    /// <summary>What is heard and when.</summary>
+    public class FeedbackTests : MenuTest
+    {
+        [Test]
+        public void TheNoteRisesWithTheChainAndTheFullRingIsHeard()
+        {
+            Begin("9H 5S 4S | 7H 6H 6H", "5H");
+            Take(0); // 4
+            Take(0); // 5
+            Take(1); // 6
+            Assert.That(Heard, Is.EqualTo(new[] { "Take_0", "Take_1", "Take_2" }));
+            Heard.Clear();
+            Take(0);
+            Assert.That(Heard, Is.EqualTo(new[] { "No" }), "9 does not fit");
+        }
+
+        [Test]
+        public void TheFullRingIsHeardWithItsCard()
+        {
+            Begin("9S 8S 7S 6S 5S", "4H");
+            for (int i = 0; i < 4; i++)
+                Take(0);
+            Assert.That(Heard.Skip(3), Is.EquivalentTo(new[] { "Take_3", "Ring" }));
+        }
+
+        [Test]
+        public void AnEmptyRingSaysNo()
+        {
+            Begin("9H | 9H", "5S");
+            Tap(Flow.Table.Layout.Element.center);
+            Assert.That(Heard, Is.EqualTo(new[] { "No" }));
+        }
+
+        [Test]
+        public void AHitIsHeardWhenItArrives()
+        {
+            Begin("9H | 9H", "5S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1));
+            Tap(Flow.Table.Layout.Deck.center);
+            Assert.That(Heard, Is.EqualTo(new[] { "Draw" }));
+            while (Flow.Table.Director.Shown.Health == 10)
+            {
+                Assert.That(Heard, Has.No.Member("Hit"));
+                Flow.Tick(.02f);
+            }
+            Assert.That(Heard, Is.EqualTo(new[] { "Draw", "Enemy", "Hit" }));
+        }
+
+        [Test]
+        public void TheShieldAndTheLockHaveTheirOwnSounds()
+        {
+            Begin("9H | 9H", "5S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1), new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2));
+            Flow.Table.Fight.GainArmor(5);
+            Flow.Table.Refresh();
+            Tap(Flow.Table.Layout.Deck.center);
+            Wait(3);
+            Tap(Flow.Table.Layout.Deck.center);
+            Wait(3);
+            Assert.That(Heard.Where(name => name != "Draw" && name != "Enemy"), Is.EquivalentTo(new[] { "Shield", "Lock" }));
+        }
+
+        [TestCase(SkillId.ExpiredMilk, "Poison")]
+        [TestCase(SkillId.ShockingDoorHandle, "Electricity")]
+        [TestCase(SkillId.Smash, "Button")]
+        public void ASkillSoundsLikeItsElement(SkillId id, string sound)
+        {
+            Begin("9H 9H 9H 9H | 9H", "5S");
+            Flow.Table.Fight.GainEnergy(Skills.Get(id).Type, 20);
+            Flow.Table.Refresh();
+            Tap(Flow.Table.Layout.Skill(Flow.Table.Fight.Run.Skills.ToList().IndexOf(id)).center);
+            Assert.That(Heard, Is.EqualTo(new[] { "Button" }), "it waits for its target");
+            Heard.Clear();
+            Tap(Flow.Table.Layout.Column(0, 0, 1).center);
+            Wait(3);
+            Assert.That(Heard[0], Is.EqualTo(sound));
+        }
+
+        [TestCase(Outcome.Won, "Win")]
+        [TestCase(Outcome.Lost, "Lose")]
+        public void TheEndOfAFightIsHeardOnce(Outcome outcome, string sound)
+        {
+            Begin("5H", "4S", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 4));
+            for (int i = 0; i < 9 && Flow.Table.Fight.Outcome == Outcome.None; i++)
+            {
+                if (outcome == Outcome.Won)
+                    Take(0);
+                else
+                    Tap(Flow.Table.Layout.Deck.center);
+                Wait(2);
+            }
+            Assert.That(Heard.Count(name => name == sound), Is.EqualTo(1));
+            Assert.That(Heard[^1], Is.EqualTo(sound));
+        }
+
+        [Test]
+        public void ButtonsAreHeardAndSoIsASwipe()
+        {
+            Tap("Next");
+            Assert.That(Heard, Is.EqualTo(new[] { "Button" }));
+            Heard.Clear();
+            Flow.Current.Press(new Vector2(0, 520));
+            Flow.Current.Move(new Vector2(100, 520));
+            Flow.Current.Release(new Vector2(100, 520));
+            Assert.That(Heard, Is.EqualTo(new[] { "Button" }));
+            Heard.Clear();
+            Tap(new Vector2(0, 660));
+            Assert.That(Heard, Is.Empty, "nothing was hit");
+        }
+
+        [TestCase(80, "Gold")]
+        [TestCase(0, "No")]
+        public void TheShopSoundsLikeGoldOnlyWhenSomethingIsSold(int gold, string sound)
+        {
+            Tap("Go");
+            End(Outcome.Won);
+            Tap(new Vector2(0, 300));
+            Wait();
+            Flow.Run.Gold = gold;
+            Tap("Shop");
+            Tap(Place("Good 0"));
+            Wait();
+            Heard.Clear();
+            Tap("Buy");
+            Assert.That(Heard, Is.EqualTo(new[] { sound }));
+        }
+
+        [Test]
+        public void TheSoundCanBeSwitchedOffAndStaysOff()
+        {
+            Tap("Settings");
+            Heard.Clear();
+            Tap("Sound");
+            Tap("Done");
+            Tap("Next");
+            Assert.That(Heard, Is.Empty);
+            Flow.LoseFocus();
+            Start(Saved);
+            Tap("Settings");
+            Assert.That(Heard, Is.Empty);
+            Tap("Sound");
+            Assert.That(Heard, Is.EqualTo(new[] { "Button" }), "the first thing that is heard again");
+        }
+
+        private void Begin(string columns, string current, params EnemyCard[] deck)
+        {
+            Flow.Play(new Run(HeroClass.Warrior, Element.Poison, 1));
+            Flow.Table.Begin(Boards.Fight(columns, current, enemy: deck.Length == 0 ? null : Boards.Enemy(deck)));
+            Wait();
+            Heard.Clear();
+        }
+
+        private void Take(int column)
+        {
+            Tap(Flow.Table.Layout.Column(column, 0, 1).center);
+            Wait(.5f);
+        }
+    }
+}

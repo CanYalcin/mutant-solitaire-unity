@@ -10,6 +10,7 @@ namespace Game.Runtime
     {
         private readonly Progress m_Progress;
         private readonly Action<string> m_Save;
+        private readonly Feedback m_Feedback;
         private readonly Painter m_Painter;
         private Painter m_Screens;
         private HeroScreen m_Heroes;
@@ -25,11 +26,12 @@ namespace Game.Runtime
 
         /// <param name="phone">The language of the first start.</param>
         /// <param name="saved">What the last call of <paramref name="save"/> got, or nothing.</param>
-        public Flow(Painter painter, Language phone, string saved, Action<string> save)
+        public Flow(Painter painter, Language phone, string saved, Action<string> save, SoundSet sounds, Action<AudioClip> play)
         {
             m_Painter = painter;
             m_Progress = Progress.FromJson(saved, phone);
             m_Save = save;
+            m_Feedback = new Feedback(m_Progress, sounds, play);
             CreateScreens();
             Show(m_Heroes);
         }
@@ -95,19 +97,19 @@ namespace Game.Runtime
             Texts.Language = m_Progress.Language;
             m_Screens = m_Painter.On("Screens");
             Painter painter = m_Screens;
-            Table = new FightScreen(painter.On("Table"));
-            m_Heroes = new HeroScreen(painter.On("Heroes"), m_Progress, StartRun, () => Show(m_Settings));
-            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), Open, () => Play(Run));
+            Table = new FightScreen(painter.On("Table"), m_Feedback);
+            m_Heroes = new HeroScreen(painter.On("Heroes"), m_Feedback, m_Progress, StartRun, () => Show(m_Settings));
+            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), m_Feedback, Open, () => Play(Run));
             m_Pages = new PageScreen[]
             {
-                new ShopScreen(painter.On("Shop Page"), Open, () => Show(m_Next), thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
-                new ThingsScreen(painter.On("Skills Page"), Page.Skills, Open, () => Show(m_Next)),
-                new ThingsScreen(painter.On("Items Page"), Page.Items, Open, () => Show(m_Next))
+                new ShopScreen(painter.On("Shop Page"), m_Feedback, Open, () => Show(m_Next), thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
+                new ThingsScreen(painter.On("Skills Page"), m_Feedback, Page.Skills, Open, () => Show(m_Next)),
+                new ThingsScreen(painter.On("Items Page"), m_Feedback, Page.Items, Open, () => Show(m_Next))
             };
-            m_End = new EndScreen(painter.On("End"), StartRun, () => Show(m_Heroes));
-            m_Settings = new SettingsScreen(painter.On("Settings Page"), Speak, () => Show(m_Licences), () => Show(m_Credits), () => Show(m_Heroes));
-            m_Licences = new TextScreen(painter.On("Licences Page"), Texts.Licences, Texts.Paragraphs(painter.Art.FontLicence), 13, isCentered: false, () => Show(m_Settings));
-            m_Credits = new TextScreen(painter.On("Credits Page"), Texts.Credits, Texts.CreditsText, 18, isCentered: true, () => Show(m_Settings));
+            m_End = new EndScreen(painter.On("End"), m_Feedback, StartRun, () => Show(m_Heroes));
+            m_Settings = new SettingsScreen(painter.On("Settings Page"), m_Feedback, m_Progress, Speak, () => Show(m_Licences), () => Show(m_Credits), () => Show(m_Heroes));
+            m_Licences = new TextScreen(painter.On("Licences Page"), m_Feedback, Texts.Licences, Texts.Paragraphs(painter.Art.FontLicence), 13, isCentered: false, () => Show(m_Settings));
+            m_Credits = new TextScreen(painter.On("Credits Page"), m_Feedback, Texts.Credits, Texts.CreditsText, 18, isCentered: true, () => Show(m_Settings));
             m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End, m_Settings, m_Licences, m_Credits }).ToArray();
             Table.IsShown = false;
         }

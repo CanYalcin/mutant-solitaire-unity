@@ -34,6 +34,7 @@ namespace Game.Runtime
         [SerializeField] private Sprite m_Tag;
         [SerializeField] private Sprite m_Arrow;
         [SerializeField] private Sprite m_Gear;
+        [SerializeField] private Sprite m_Sound;
         [SerializeField] private Sprite m_Licences;
         [SerializeField] private Sprite m_Credits;
         [Header("Single")]
@@ -110,6 +111,7 @@ namespace Game.Runtime
         public Sprite Arrow => m_Arrow;
 
         public Sprite Gear => m_Gear;
+        public Sprite Sound => m_Sound;
         public Sprite Licences => m_Licences;
         public Sprite Credits => m_Credits;
 

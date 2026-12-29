@@ -22,6 +22,7 @@ namespace Game.Runtime
         private static readonly Color s_Charged = new Color32(0xff, 0xd3, 0x4d, 0xff);
 
         private readonly ArtSet m_Art;
+        private readonly Feedback m_Feedback;
         private readonly StepPlayer m_Steps;
         private readonly Flights m_Flights;
         private readonly RisingNumbers m_Numbers;
@@ -32,9 +33,10 @@ namespace Game.Runtime
         private float m_ShotTurn;
         private Vector2 m_KeyPlace; // of the last card that has left the board
 
-        public Director(Painter painter)
+        public Director(Painter painter, Feedback feedback)
         {
             m_Art = painter.Art;
+            m_Feedback = feedback;
             m_Flights = new Flights(painter);
             m_Numbers = new RisingNumbers(painter);
             Table = new TableView(painter);
@@ -81,6 +83,10 @@ namespace Game.Runtime
                 m_Steps.Play(fight.Events);
                 return;
             }
+            if (fight.Events[0].Kind == FightEventKind.CardTaken)
+                m_Feedback.PlayTake(Shown.Chain + 1);
+            else
+                m_Feedback.Play(Sound.Button);
             for (int i = 0; i < fight.Events.Count; i++)
             {
                 Start(fight.Events[i], 0);
@@ -116,6 +122,8 @@ namespace Game.Runtime
         private void Start(FightEvent happened, float lead)
         {
             Enemy.Hear(happened);
+            if (SoundOfStart(happened) is Sound sound)
+                m_Feedback.Play(sound);
             switch (happened.Kind)
             {
                 case FightEventKind.CardTaken:
@@ -205,6 +213,36 @@ namespace Game.Runtime
             }
         }
 
+        private Sound? SoundOfStart(in FightEvent happened) => happened.Kind switch
+        {
+            FightEventKind.CardDrawn => Sound.Draw,
+            FightEventKind.EnemyPlayed => Sound.Enemy,
+            FightEventKind.ChargeGained => Sound.Ring,
+            FightEventKind.ElementUsed => SoundOf(Shown.Run.Element),
+            FightEventKind.SkillUsed => SoundOf(Skills.Get((SkillId)happened.Id).Element),
+            FightEventKind.GoldTaken => Sound.Gold,
+            FightEventKind.FightWon => Sound.Win,
+            FightEventKind.FightLost => Sound.Lose,
+            _ => null
+        };
+
+        /// <summary>The ones the eye may not be on yet. They are heard when they arrive.</summary>
+        private static Sound? SoundOfLanding(FightEventKind kind) => kind switch
+        {
+            FightEventKind.Hurt => Sound.Hit,
+            FightEventKind.Blocked => Sound.Shield,
+            FightEventKind.ArmorGained => Sound.Shield,
+            FightEventKind.ColumnLocked => Sound.Lock,
+            _ => null
+        };
+
+        private static Sound SoundOf(Element element) => element switch
+        {
+            Element.Poison => Sound.Poison,
+            Element.Electricity => Sound.Electricity,
+            _ => Sound.Button
+        };
+
         private void StartSkill(SkillId id, in FightEvent used)
         {
             int slot = Slot(id);
@@ -252,6 +290,8 @@ namespace Game.Runtime
         {
             Shown.Apply(happened);
             Draw();
+            if (SoundOfLanding(happened.Kind) is Sound sound)
+                m_Feedback.Play(sound);
             switch (happened.Kind)
             {
                 case FightEventKind.Blocked:

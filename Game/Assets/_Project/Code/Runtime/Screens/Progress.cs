@@ -12,6 +12,7 @@ namespace Game.Runtime
         [SerializeField] private Element m_Element = Element.Poison;
         [SerializeField] private int[] m_LongestRuns = new int[0]; // by hero
         [SerializeField] private Language m_Language;
+        [SerializeField] private bool m_HasSound = true;
 
         /// <summary>The last choice.</summary>
         public HeroClass Hero
@@ -31,6 +32,12 @@ namespace Game.Runtime
         {
             get => m_Language;
             set => m_Language = value;
+        }
+
+        public bool HasSound
+        {
+            get => m_HasSound;
+            set => m_HasSound = value;
         }
 
         /// <summary>Starts anew when nothing usable was saved.</summary>

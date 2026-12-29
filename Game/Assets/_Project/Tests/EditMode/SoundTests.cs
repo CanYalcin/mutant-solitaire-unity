@@ -9,7 +9,7 @@ namespace Game.Tests
 {
     public class SoundTests
     {
-        private static SoundSet Sounds => AssetDatabase.LoadAssetAtPath<SoundSet>("Assets/_Project/Audio/SoundSet.asset");
+        internal static SoundSet Sounds => AssetDatabase.LoadAssetAtPath<SoundSet>("Assets/_Project/Audio/SoundSet.asset");
 
         [Test]
         public void EverySoundIsItsOwn()
@@ -44,6 +44,18 @@ namespace Game.Tests
                 Assert.That(clip.channels, Is.EqualTo(1), file);
                 Assert.That(clip.length, Is.LessThan(2), file);
             }
+        }
+
+        /// <summary>A card is heard when it is touched, not a moment later.</summary>
+        [Test]
+        public void SoundsStartSoon() => Assert.That(AudioSettings.GetConfiguration().dspBufferSize, Is.LessThanOrEqualTo(512));
+
+        /// <summary>Android has a fast way for sounds in the rate of the phone. On the test phone 42 ms instead of 130 ms.</summary>
+        [Test]
+        public void SoundsTakeTheFastWay()
+        {
+            using var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset")[0]);
+            Assert.That(settings.FindProperty("m_SampleRate").intValue, Is.EqualTo(48000));
         }
 
         [Test]

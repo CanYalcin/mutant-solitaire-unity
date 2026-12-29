@@ -23,7 +23,7 @@ namespace Game.Runtime
         private bool m_IsSwapping; // the next tap on a slot tells what goes out
         private bool m_HasSwapped; // with the last tap
 
-        public ThingsScreen(Painter painter, Page page, Action<Page> open, Action done) : base(painter, page, open, done)
+        public ThingsScreen(Painter painter, Feedback feedback, Page page, Action<Page> open, Action done) : base(painter, feedback, page, open, done)
         {
             m_IsSkill = page == Page.Skills;
             m_Slots = new ThingView[Thing.SlotCount(m_IsSkill)];

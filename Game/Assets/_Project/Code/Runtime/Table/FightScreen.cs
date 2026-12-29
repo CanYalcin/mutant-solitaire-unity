@@ -38,6 +38,7 @@ namespace Game.Runtime
 
         private readonly GameObject m_Root;
         private readonly Director m_Director;
+        private readonly Feedback m_Feedback;
         private readonly HintView m_Hint;
         private readonly SpriteRenderer m_ResultPanel;
         private readonly TextMeshPro m_Result;
@@ -56,10 +57,11 @@ namespace Game.Runtime
         private Card m_WaitingCard;
         private int m_WaitingRank;
 
-        public FightScreen(Painter painter)
+        public FightScreen(Painter painter, Feedback feedback)
         {
             m_Root = painter.Root;
-            m_Director = new Director(painter);
+            m_Feedback = feedback;
+            m_Director = new Director(painter, feedback);
             m_Hint = new HintView(painter);
             m_ResultPanel = painter.Picture("Result", painter.Art.Bubble, Order.Hint);
             m_ResultPanel.drawMode = SpriteDrawMode.Sliced;
@@ -167,7 +169,11 @@ namespace Game.Runtime
             m_Director.Hurry();
             if (Fight.Outcome != Outcome.None)
             {
-                IsDone |= m_ResultAge >= EndTime + ResultTime && !IsRunOver;
+                if (!IsDone && m_ResultAge >= EndTime + ResultTime && !IsRunOver)
+                {
+                    IsDone = true;
+                    m_Feedback.Play(Sound.Button);
+                }
                 return;
             }
             m_LastSpot = spot;
@@ -292,10 +298,16 @@ namespace Game.Runtime
             else if (spot == Spot.Column)
             {
                 m_Director.Table.Shake(column);
+                m_Feedback.Play(Sound.No);
             }
             else if (spot == Spot.Spare)
             {
                 m_Director.Table.Shake(m_Director.Shown.Spare);
+                m_Feedback.Play(Sound.No);
+            }
+            else if (spot == Spot.Element)
+            {
+                m_Feedback.Play(Sound.No);
             }
         }
 
@@ -314,14 +326,23 @@ namespace Game.Runtime
             SkillId id = Fight.Run.Skills[slot];
             bool wasAimed = m_Director.Aimed == id;
             m_Director.Aimed = null;
-            if (!wasAimed)
+            if (wasAimed)
             {
-                if (!Fight.CanCast(id))
-                    m_Director.Player.ShakeSkill(slot);
-                else if (Skills.Get(id).NeedsTarget)
-                    m_Director.Aimed = id;
-                else if (Fight.Cast(id))
-                    Play();
+                m_Feedback.Play(Sound.Button);
+            }
+            else if (!Fight.CanCast(id))
+            {
+                m_Director.Player.ShakeSkill(slot);
+                m_Feedback.Play(Sound.No);
+            }
+            else if (Skills.Get(id).NeedsTarget)
+            {
+                m_Director.Aimed = id;
+                m_Feedback.Play(Sound.Button);
+            }
+            else if (Fight.Cast(id))
+            {
+                Play();
             }
             m_Director.Draw();
         }
@@ -332,6 +353,7 @@ namespace Game.Runtime
             if (column >= 0 && !Fight.CanTarget(m_Director.Aimed.Value, column))
             {
                 m_Director.Table.Shake(column);
+                m_Feedback.Play(Sound.No);
                 return;
             }
             if (column >= 0)
@@ -339,6 +361,10 @@ namespace Game.Runtime
                 Fight.Cast(m_Director.Aimed.Value, column);
                 Play();
                 m_NewColumn = column;
+            }
+            else
+            {
+                m_Feedback.Play(Sound.Button);
             }
             m_Director.Aimed = null;
             m_Director.Draw();

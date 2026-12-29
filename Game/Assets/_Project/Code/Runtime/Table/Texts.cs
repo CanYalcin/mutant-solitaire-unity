@@ -56,6 +56,7 @@ namespace Game.Runtime
         public static string LongestRunEver => In("Longest run!", "En uzun tur!");
 
         public static string Settings => In("Settings", "Ayarlar");
+        public static string Sound => In("Sound", "Ses");
         public static string Licences => In("Licences", "Lisanslar");
         public static string Credits => In("Credits", "Emeği Geçenler");
         public static string Back => In("Back", "Geri");

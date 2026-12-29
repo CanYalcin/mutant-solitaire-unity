@@ -24,6 +24,9 @@ namespace Game.Runtime
         /// <summary>For the second of two quick taps, which does nothing without it.</summary>
         public Action DoubleTapped { get; set; }
 
+        /// <summary>When it is tapped. Nothing for something that decides itself.</summary>
+        public Sound? Sound { get; set; } = Runtime.Sound.Button;
+
         public Rect Area { get; protected set; }
 
         public virtual bool CanTap => IsShown && Tapped != null;

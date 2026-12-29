@@ -34,7 +34,7 @@ namespace Game.Runtime
         private float m_Offset; // of the hero from its place
 
         /// <param name="progress">Keeps the choice.</param>
-        public HeroScreen(Painter painter, Progress progress, Action go, Action settings) : base(painter)
+        public HeroScreen(Painter painter, Feedback feedback, Progress progress, Action go, Action settings) : base(painter, feedback)
         {
             m_Progress = progress;
             m_Title = Title(Texts.WhoGoesOut);
@@ -120,7 +120,10 @@ namespace Game.Runtime
             if (start.HasValue && Mathf.Abs(m_Offset) >= k_SwipeWay)
             {
                 LetGo();
-                Turn(point.x < start.Value ? 1 : -1);
+                int direction = point.x < start.Value ? 1 : -1;
+                if (CanTurn(direction))
+                    Feedback.Play(Sound.Button);
+                Turn(direction);
                 return;
             }
             base.Release(point);

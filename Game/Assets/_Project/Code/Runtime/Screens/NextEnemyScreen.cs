@@ -21,7 +21,7 @@ namespace Game.Runtime
         private readonly BadgeView m_New;
         private readonly ButtonView m_Fight;
 
-        public NextEnemyScreen(Painter painter, Action<Page> open, Action fight) : base(painter)
+        public NextEnemyScreen(Painter painter, Feedback feedback, Action<Page> open, Action fight) : base(painter, feedback)
         {
             m_Title = Title("");
             m_Gold = new GoldView(painter);

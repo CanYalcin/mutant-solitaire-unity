@@ -167,6 +167,7 @@ MonoBehaviour:
   m_Tag: {fileID: 21300000, guid: 28743ab8e0f72a64e821598933fba099, type: 3}
   m_Arrow: {fileID: 21300000, guid: 40b60102ea8bc994bbeb21d22210a753, type: 3}
   m_Gear: {fileID: 21300000, guid: db979144068f2634a955d83111b413bd, type: 3}
+  m_Sound: {fileID: 21300000, guid: 926d6bdbe1dadc6439b29e1eec473fac, type: 3}
   m_Licences: {fileID: 21300000, guid: d0519ba1096d5c5409c5bf630c80531e, type: 3}
   m_Credits: {fileID: 21300000, guid: 5630ed480e9b20340b437f12c91edacf, type: 3}
   m_EnemyBack: {fileID: 21300000, guid: 7dd4f70acdc0c694283b79d7237bac48, type: 3}

@@ -165,6 +165,7 @@ ui(
 );
 ui('Licences', [-21, -21, 42, 42], `<g ${outline(3)}><path d="M0 -16L13 -11V0Q12 11 0 17Q-12 11 -13 0V-11Z" fill="#c3cfdf"/><path d="M0 -1V8"/></g><circle cy="-6.5" r="2.3" fill="${INK}"/>`, 58);
 ui('Credits', [-21, -21, 42, 42], `<g ${outline(3)}><circle r="15" fill="#a9dcf5"/><path d="M0 -1V8"/></g><circle cy="-7" r="2.3" fill="${INK}"/>`, 58);
+ui('Sound', [-26, -26, 52, 52], `<g fill="none" ${outline(4)}><path d="M-19 -6H-10L2 -16V16L-10 6H-19Z" fill="#a9dcf5"/><path d="M9 -7Q14 0 9 7M15 -13Q25 0 15 13"/></g>`);
 
 // ---- people and background
 for (const [id, draw] of Object.entries(enemies))

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Runtime;
@@ -14,6 +15,9 @@ namespace Game.Tests
 
         internal Flow Flow { get; private set; }
         internal string Saved { get; private set; }
+
+        /// <summary>The names of the sounds that were played.</summary>
+        internal List<string> Heard { get; } = new List<string>();
 
         /// <summary>The language of the phone.</summary>
         internal Language Phone { get; set; }
@@ -38,8 +42,9 @@ namespace Game.Tests
         internal void Start(string saved, float height = Stage.MinHeight)
         {
             Object.DestroyImmediate(m_Root);
+            Heard.Clear();
             m_Root = new GameObject("Game");
-            Flow = new Flow(TableViewTests.PainterFor(m_Root), Phone, saved, json => Saved = json);
+            Flow = new Flow(TableViewTests.PainterFor(m_Root), Phone, saved, json => Saved = json, SoundTests.Sounds, clip => Heard.Add(clip.name));
             Flow.Resize(height);
             Wait();
         }

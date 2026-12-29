@@ -23,7 +23,7 @@ namespace Game.Runtime
         private readonly ButtonView[] m_Tabs = new ButtonView[PageCount];
         private readonly ButtonView m_Done;
 
-        protected PageScreen(Painter painter, Page page, Action<Page> open, Action done) : base(painter)
+        protected PageScreen(Painter painter, Feedback feedback, Page page, Action<Page> open, Action done) : base(painter, feedback)
         {
             m_Page = page;
             m_Title = Title(Texts.Name(page));
