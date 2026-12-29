@@ -27,19 +27,19 @@ namespace Game.Runtime
 
         public Transform Transform => m_Box.transform;
 
-        /// <param name="titleSpace">Kept free beside the title.</param>
+        /// <param name="beside">The size of a button in the upper right corner. The words leave room for it.</param>
         /// <param name="bottomSpace">Kept free under the text.</param>
-        public void Show(Rect area, string title, string text, float titleSpace = 0, float bottomSpace = 0)
+        public void Show(Rect area, string title, string text, Vector2 beside = default, float bottomSpace = 0)
         {
             m_Box.size = area.size;
             m_Box.transform.localPosition = area.center;
             float inner = area.width - 2 * k_Side;
-            float titleHeight = Painter.Fill(m_Title, title, inner - titleSpace);
+            float titleHeight = Mathf.Max(beside.y, Painter.Fill(m_Title, title, inner - beside.x));
             float textHeight = text == "" ? 0 : Painter.Fill(m_Text, text, inner);
             m_Text.enabled = text != "";
             float room = area.height - titleHeight - textHeight - 2 * k_Top - bottomSpace;
             float top = area.height / 2 - k_Top - (m_IsCentered ? room / 2 : 0);
-            m_Title.transform.localPosition = new Vector2(-titleSpace / 2, top);
+            m_Title.transform.localPosition = new Vector2(-beside.x / 2, top);
             m_Text.transform.localPosition = new Vector2(0, top - titleHeight);
         }
     }

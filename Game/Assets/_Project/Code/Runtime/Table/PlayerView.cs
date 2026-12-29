@@ -12,7 +12,6 @@ namespace Game.Runtime
         private static readonly Color s_Off = new Color(.5f, .5f, .55f);
         private static readonly Color s_Guarded = new Color(.6f, 1, .7f);
 
-        private readonly ArtSet m_Art;
         private readonly SpriteRenderer m_Heart;
         private readonly NumberView m_Health;
         private readonly SpriteRenderer m_Shield;
@@ -43,38 +42,38 @@ namespace Game.Runtime
         public PlayerView(Painter painter, Flights flights)
         {
             m_Flights = flights;
-            m_Art = painter.Art;
+            ArtSet art = painter.Art;
             Transform root = painter.Group("Player");
-            m_Heart = painter.Picture("Heart", m_Art.Heart, Order.Panel, root);
+            m_Heart = painter.Picture("Heart", art.Heart, Order.Panel, root);
             m_Health = painter.Number("Health", 29, m_Heart.transform);
             m_Health.Text.color = Color.white;
             m_Health.Text.transform.localPosition = new Vector3(0, 2);
-            m_Shield = painter.Picture("Shield", m_Art.Shield, Order.Icon, m_Heart.transform);
+            m_Shield = painter.Picture("Shield", art.Shield, Order.Icon, m_Heart.transform);
             m_Shield.transform.localPosition = TableLayout.ShieldOnHeart;
             m_Armor = painter.Number("Armor", 19, m_Shield.transform);
             for (int i = 0; i < k_Types; i++)
             {
-                m_EnergyPills[i] = painter.Picture("Energy", m_Art.Pill, Order.Panel, root);
+                m_EnergyPills[i] = painter.Picture("Energy", art.Pill, Order.Panel, root);
                 m_EnergyPills[i].drawMode = SpriteDrawMode.Sliced;
-                painter.Picture("Symbol", m_Art.Symbol((CardType)i), Order.Icon, m_EnergyPills[i].transform).transform.localPosition = new Vector3(-15, 0);
+                painter.Picture("Symbol", art.Symbol((CardType)i), Order.Icon, m_EnergyPills[i].transform).transform.localPosition = new Vector3(-15, 0);
                 m_Energy[i] = painter.Number("Amount", 21, m_EnergyPills[i].transform);
                 m_Energy[i].Text.transform.localPosition = new Vector3(13, 0);
             }
 
             m_Ring = new ElementRing(painter, root);
             m_Element = m_Ring.Transform;
-            m_Badge = painter.Picture("Badge", m_Art.Badge, Order.Mark, m_Element);
+            m_Badge = painter.Picture("Badge", art.Badge, Order.Mark, m_Element);
             m_Badge.transform.localPosition = new Vector3(22, 20);
             m_Charges = painter.Number("Charges", 17, m_Badge.transform);
 
             for (int i = 0; i < m_Skills.Length; i++)
                 m_Skills[i] = new SkillSlot(painter, root);
-            m_BanPanel = painter.Picture("Ban", m_Art.Pill, Order.Mark, root);
+            m_BanPanel = painter.Picture("Ban", art.Pill, Order.Mark, root);
             m_BanPanel.drawMode = SpriteDrawMode.Sliced;
             m_BanPanel.size = new Vector2(210, 32);
             m_Ban = painter.Text("Ban Text", 17, Order.HintText, m_BanPanel.transform);
 
-            m_AnyBadge = painter.Picture("Any Card", m_Art.Badge, Order.CardMark, root);
+            m_AnyBadge = painter.Picture("Any Card", art.Badge, Order.CardMark, root);
             m_AnyBadge.transform.localScale = Vector3.one * 1.4f;
             m_Any = painter.Text("Question Mark", 17, Order.Text, m_AnyBadge.transform);
             m_Any.text = "?";
@@ -109,9 +108,9 @@ namespace Game.Runtime
             for (int i = 0; i < m_Skills.Length; i++)
             {
                 if (i < fight.Run.Skills.Count)
-                    m_Skills[i].Show(m_Art, layout.Skill(i), fight.Run.Skills[i], isSettled ? fight.Fight.CanCast(fight.Run.Skills[i]) : m_Skills[i].IsReady, fight.Run.Skills[i] == aimed);
+                    m_Skills[i].Show(layout.Skill(i), fight.Run.Skills[i], isSettled ? fight.Fight.CanCast(fight.Run.Skills[i]) : m_Skills[i].IsReady, fight.Run.Skills[i] == aimed);
                 else
-                    m_Skills[i].ShowEmpty(m_Art, layout.Skill(i));
+                    m_Skills[i].ShowEmpty(layout.Skill(i));
             }
             m_BanPanel.enabled = m_Ban.enabled = fight.SkillBan > 0;
             m_BanPanel.transform.localPosition = new Vector2(0, layout.Skill(0).center.y);
@@ -169,50 +168,27 @@ namespace Game.Runtime
 
         private sealed class SkillSlot
         {
-            private readonly SpriteRenderer m_Frame;
-            private readonly SpriteRenderer m_Icon;
-            private readonly SpriteRenderer m_Symbol;
-            private readonly NumberView m_Cost;
+            private readonly SkillPicture m_Picture;
             private Vector2 m_Place;
             private float m_Size;
             private float m_Shake;
             private Pulse m_Pulse;
 
-            public SkillSlot(Painter painter, Transform parent)
-            {
-                m_Frame = painter.Picture("Skill", null, Order.Panel, parent);
-                m_Icon = painter.Picture("Icon", null, Order.Icon, m_Frame.transform);
-                m_Icon.transform.localPosition = new Vector3(0, 12);
-                m_Icon.transform.localScale = Vector3.one * (33 / 36f);
-                m_Symbol = painter.Picture("Symbol", null, Order.Icon, m_Frame.transform);
-                m_Symbol.transform.localPosition = new Vector3(10, -20.5f);
-                m_Symbol.transform.localScale = Vector3.one * .75f;
-                m_Cost = painter.Number("Cost", 16.5f, m_Frame.transform);
-                m_Cost.Text.transform.localPosition = new Vector3(-8, -20.5f);
-            }
+            public SkillSlot(Painter painter, Transform parent) => m_Picture = new SkillPicture(painter, parent);
 
             public bool IsReady { get; private set; }
 
-            public void Show(ArtSet art, Rect area, SkillId id, bool canCast, bool isAimed)
+            public void Show(Rect area, SkillId id, bool canCast, bool isAimed)
             {
                 IsReady = canCast;
-                SkillDefinition skill = Skills.Get(id);
                 Put(area, isAimed);
-                m_Frame.sprite = art.SkillFrame(skill.Type);
-                m_Icon.sprite = art.Skill(id);
-                m_Symbol.sprite = art.WhiteSymbol(skill.Type);
-                m_Cost.Show(skill.Cost);
-                Color color = canCast ? Color.white : s_Off;
-                m_Frame.color = m_Icon.color = m_Symbol.color = m_Cost.Text.color = color;
-                m_Icon.enabled = m_Symbol.enabled = true;
+                m_Picture.Show(id, canCast ? Color.white : s_Off);
             }
 
-            public void ShowEmpty(ArtSet art, Rect area)
+            public void ShowEmpty(Rect area)
             {
                 Put(area, false);
-                m_Frame.sprite = art.SkillEmpty;
-                m_Frame.color = Color.white;
-                m_Icon.enabled = m_Symbol.enabled = m_Cost.Text.enabled = false;
+                m_Picture.ShowEmpty();
             }
 
             public void Shake() => m_Shake = CardView.ShakeTime;
@@ -225,17 +201,17 @@ namespace Game.Runtime
                     return;
                 m_Shake -= seconds;
                 m_Pulse.Tick(seconds);
-                m_Frame.transform.localScale = Vector3.one * (m_Size * m_Pulse.Scale);
-                m_Frame.transform.localPosition = m_Place + new Vector2(CardView.ShakeOffset(m_Shake), 0);
+                m_Picture.Transform.localScale = Vector3.one * (m_Size * m_Pulse.Scale);
+                m_Picture.Transform.localPosition = m_Place + new Vector2(CardView.ShakeOffset(m_Shake), 0);
             }
 
             /// <summary>The skill that waits for its target stands out of the row.</summary>
             private void Put(Rect area, bool isAimed)
             {
                 m_Place = area.center + new Vector2(0, isAimed ? 7 : 0);
-                m_Frame.transform.localPosition = m_Place;
-                m_Size = area.height / 68;
-                m_Frame.transform.localScale = Vector3.one * (m_Size * m_Pulse.Scale);
+                m_Picture.Transform.localPosition = m_Place;
+                m_Size = area.height / SkillPicture.Height;
+                m_Picture.Transform.localScale = Vector3.one * (m_Size * m_Pulse.Scale);
             }
         }
     }

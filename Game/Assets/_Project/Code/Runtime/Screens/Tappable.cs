@@ -20,7 +20,9 @@ namespace Game.Runtime
         }
 
         public Action Tapped { get; }
-        public Rect Area { get; private set; }
+        public Rect Area { get; protected set; }
+
+        public virtual bool CanTap => IsShown && Tapped != null;
 
         public bool IsShown
         {

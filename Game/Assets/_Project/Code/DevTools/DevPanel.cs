@@ -83,7 +83,7 @@ namespace Game.DevTools
                 int index = i;
                 rows.Add(new (string, Action)[] { (Enemies.All[i].Id.ToString(), () => Restart(m_Hero, m_Element, index)) });
             }
-            rows.Add(new (string, Action)[] { ("Win now", Win), ("Full energy", FillEnergy), ("Fortune", RestartWithFortune) });
+            rows.Add(new (string, Action)[] { ("Win now", Win), ("Full energy", FillEnergy), ("+20 gold", AddGold) });
             rows.Add(new[] { Tempo(.75f), Tempo(1), Tempo(1.25f) });
             rows.Add(new (string, Action)[] { ("Measure 10 seconds", Measure) });
             return rows;
@@ -109,13 +109,13 @@ namespace Game.DevTools
             Show(false);
         }
 
-        /// <summary>With Coffee Fortune and the energy for it.</summary>
-        private void RestartWithFortune()
+        private void AddGold()
         {
-            var run = new Run(m_Hero, m_Element, Seed()) { FightIndex = m_Game.Run?.FightIndex ?? 0 };
-            run.Wear(SkillId.CoffeeFortune);
-            m_Game.Play(run);
-            FillEnergy();
+            if (m_Game.Run == null)
+                return;
+            m_Game.Run.Gold += 20;
+            m_Game.Refresh();
+            Show(false);
         }
 
         private static uint Seed() => (uint)UnityEngine.Random.Range(int.MinValue, int.MaxValue);

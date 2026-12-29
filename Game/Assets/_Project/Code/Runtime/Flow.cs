@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace Game.Runtime
         private readonly Action<string> m_Save;
         private readonly HeroScreen m_Heroes;
         private readonly NextEnemyScreen m_Next;
+        private readonly PageScreen[] m_Pages;
         private readonly EndScreen m_End;
         private readonly IScreen[] m_All;
         private int m_LongestBefore; // this run
@@ -22,9 +24,15 @@ namespace Game.Runtime
             m_Save = save;
             Table = new FightScreen(painter.On("Table"));
             m_Heroes = new HeroScreen(painter.On("Heroes"), m_Progress, StartRun);
-            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), () => Play(Run));
+            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), Open, () => Play(Run));
+            m_Pages = new PageScreen[]
+            {
+                new ShopScreen(painter.On("Shop Page"), Open, LeavePages, thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
+                new ThingsScreen(painter.On("Skills Page"), Page.Skills, Open, LeavePages),
+                new ThingsScreen(painter.On("Items Page"), Page.Items, Open, LeavePages)
+            };
             m_End = new EndScreen(painter.On("End"), StartRun, () => Show(m_Heroes));
-            m_All = new IScreen[] { Table, m_Heroes, m_Next, m_End };
+            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End }).ToArray();
             Table.IsShown = false;
             Show(m_Heroes);
         }
@@ -87,18 +95,21 @@ namespace Game.Runtime
                 Show(m_End);
                 return;
             }
-            Shop(Run.OpenShop());
             m_Next.Run = Run;
+            m_Next.IsShopNew = true;
             Show(m_Next);
         }
 
-        // shortcut: buys whatever comes first and has a slot, until there is a shop to look at
-        private void Shop(Shop shop)
+        private void LeavePages() => Show(m_Next);
+
+        private void Open(Page page) => Open(page, null);
+
+        private void Open(Page page, Thing? picked)
         {
-            for (int i = shop.Skills.Count - 1; i >= 0 && Run.Skills.Count < Run.SkillSlots; i--)
-                shop.Buy(shop.Skills[i]);
-            for (int i = shop.Items.Count - 1; i >= 0 && Run.Items.Count < Run.ItemSlots; i--)
-                shop.Buy(shop.Items[i]);
+            if (page == Page.Shop)
+                m_Next.IsShopNew = false;
+            m_Pages[(int)page].Enter(Run, picked);
+            Show(m_Pages[(int)page]);
         }
 
         private void Show(IScreen screen)

@@ -132,7 +132,7 @@ namespace Game.Runtime
             for (int i = m_Tappables.Count - 1; i >= 0; i--)
             {
                 Tappable tappable = m_Tappables[i];
-                if (!tappable.IsShown || tappable.Tapped == null)
+                if (!tappable.CanTap)
                     continue;
                 if (tappable.Area.Contains(point))
                     return tappable;

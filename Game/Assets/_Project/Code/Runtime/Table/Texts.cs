@@ -12,13 +12,48 @@ namespace Game.Runtime
 
         public const string Won = "You won!";
         public const string FightNow = "Fight!";
-        public const string Shop = "Shop";
-        public const string SkillsPage = "Skills";
-        public const string ItemsPage = "Items";
+        public const string Done = "Done";
+        public const string TapToSee = "Tap to see what it does.";
+        public const string Sold = "Sold!";
+        public const string Yours = "Yours";
+        public const string InTheNextFight = "In the next fight";
+        public const string InTheBag = "In the bag";
+        public const string NothingYet = "Nothing yet";
+        public const string YourSkills = "Your skills";
+        public const string YourItems = "Your items";
+        public const string OnlySlotsWork = "Only what is in a slot works in a fight.";
+        public const string TakeAlong = "Take along";
+        public const string PutAway = "Put away";
+        public const string Swap = "Swap";
+        public const string Cancel = "Cancel";
+        public const string WhichGoesOut = "Tap the one above that goes out.";
         public const string New = "New!";
         public const string Again = "Again!";
         public const string AnotherHero = "Another hero";
         public const string LongestRunEver = "Longest run!";
+
+        private static readonly string[] s_Jokes =
+        {
+            "No refunds.", "Cash only. I am the cash.", "You break it, you buy it. You buy it, you break it.", "Everything is fresh. Except the milk."
+        };
+
+        /// <param name="number">Any, they come again and again.</param>
+        public static string Joke(int number) => s_Jokes[number % s_Jokes.Length];
+
+        public static string Buy(int price) => $"Buy {price}";
+
+        /// <param name="gold">What is left, or less than 0 when there is not enough.</param>
+        public static string After(int gold) => gold < 0 ? $"You need {-gold} more gold." : $"After that you have {gold} gold.";
+
+        public static string WhereItIs(bool hasSlot) => hasSlot ? "It is ready for the next fight." : "It is in the bag, no slot was free.";
+
+        public static string Name(Page page) => page switch
+        {
+            Page.Shop => "Shop",
+            Page.Skills => "Skills",
+            Page.Items => "Items",
+            _ => throw new ArgumentOutOfRangeException(nameof(page), page, null)
+        };
 
         public static string End(Run run) => run.IsWon ? "You beat them all!" : "You lost";
 
@@ -143,6 +178,28 @@ namespace Game.Runtime
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
 
+        public static string Name(ItemId id) => id switch
+        {
+            ItemId.BluntBreadKnife => "Blunt Bread Knife",
+            ItemId.BrokenSelfieStick => "Broken Selfie Stick",
+            ItemId.HalfEatenChocolateHeart => "Half-eaten Chocolate Heart",
+            ItemId.WornOutShoe => "Worn-out Shoe",
+            ItemId.LastToiletRoll => "Last Toilet Roll",
+            ItemId.DoNotDisturbSign => "Do Not Disturb Sign",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
+        public static string Effect(ItemId id) => id switch
+        {
+            ItemId.BluntBreadKnife => StartWith($"{Fight.ItemEnergy} sword energy"),
+            ItemId.BrokenSelfieStick => StartWith($"{Fight.ItemEnergy} staff energy"),
+            ItemId.HalfEatenChocolateHeart => StartWith($"{Fight.ItemEnergy} heart energy"),
+            ItemId.WornOutShoe => StartWith($"{Fight.ItemEnergy} mask energy"),
+            ItemId.LastToiletRoll => StartWith($"{Fight.ItemArmor} armor"),
+            ItemId.DoNotDisturbSign => "The enemy skips its first turn.",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
         public static string Name(EnemyCard card) => card.Id switch
         {
             "QuickQuestion" => "Just one quick question",
@@ -191,6 +248,8 @@ namespace Game.Runtime
                 _ => throw new ArgumentOutOfRangeException(nameof(card), card.Effect, null)
             };
         }
+
+        private static string StartWith(string gain) => $"Start every fight with {gain}.";
 
         private static string Count(int amount, string thing) => amount == 1 ? $"1 {thing}" : $"{amount} {thing}s";
     }
