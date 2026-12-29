@@ -6,6 +6,7 @@ import { ACTIONS } from './actions.mjs';
 import * as enemies from './enemies.mjs';
 import { SKILLS, SYMBOLS } from './icons.mjs';
 import { ITEMS } from './items.mjs';
+import { HEROES, SHOPKEEPER } from './people.mjs';
 import { COLORS, FONT, INK, PAPER, ellipse, flat, group, line, outline, path, rect, text } from './shapes.mjs';
 
 const project = fileURLToPath(new URL('../../Game/Assets/_Project/', import.meta.url));
@@ -66,15 +67,13 @@ save(
 
 // ---- everything else of the fight: 4 pixels for one unit of the stage, which is 350 units wide
 const ui = (name, box, content, units = box[2]) => save(`Ui/${name}`, box, Math.round(units * 4), content);
+const skillFrame = (type) =>
+  `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="${PAPER}"/><path d="M1.5 43H50.5V55.5a11 11 0 0 1 -11 11H12.5a11 11 0 0 1 -11 -11Z" fill="${COLORS[type]}"/>` +
+  `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="none" ${outline(3)}/>`;
 for (const type of Object.keys(COLORS)) {
   ui(`Symbol_${capital(type)}`, [-23, -23, 46, 46], `<g fill="${COLORS[type]}">${SYMBOLS[type]}</g>`, 24);
   ui(`SymbolWhite_${capital(type)}`, [-23, -23, 46, 46], `<g fill="${PAPER}">${SYMBOLS[type]}</g>`, 24);
-  ui(
-    `SkillFrame_${capital(type)}`,
-    [0, 0, 52, 68],
-    `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="${PAPER}"/><path d="M1.5 43H50.5V55.5a11 11 0 0 1 -11 11H12.5a11 11 0 0 1 -11 -11Z" fill="${COLORS[type]}"/>` +
-      `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="none" ${outline(3)}/>`,
-  );
+  ui(`SkillFrame_${capital(type)}`, [0, 0, 52, 68], skillFrame(type));
 }
 ui(
   'SkillEmpty',
@@ -137,9 +136,41 @@ ui(
 );
 ui('Badge', [-13, -13, 26, 26], ellipse(0, 0, 11, 11, PAPER, 3));
 
-// ---- enemies and background
+// ---- menus
+ui(
+  'ItemEmpty',
+  [0, 0, 52, 52],
+  `<rect x="1.5" y="1.5" width="49" height="49" rx="11" fill="${PAPER}" fill-opacity=".2" stroke="${INK}" stroke-opacity=".4" stroke-width="3" stroke-dasharray="7 6"/>`,
+);
+ui('Picked', [0, 0, 48, 48], '<rect x="2" y="2" width="44" height="44" rx="14" fill="none" stroke="#ff7a3d" stroke-width="4"/>');
+ui('Tag', [0, 0, 24, 22], `<rect x="1.25" y="1.25" width="21.5" height="19.5" rx="9.5" fill="${PAPER}" ${outline(2.5)}/>`);
+ui('Arrow', [-12, -16, 24, 32], line('M-5 -10L6 0L-5 10', 6));
+ui(
+  'Gear',
+  [-13, -13, 26, 26],
+  `<g fill="${INK}"><circle r="8"/>${[0, 60, 120].map((a) => `<rect x="-2.5" y="-12" width="5" height="24" rx="1.5" transform="rotate(${a})"/>`).join('')}</g><circle r="3.5" fill="${PAPER}"/>`,
+);
+ui(
+  'ShopTab',
+  [-24, -24, 48, 48],
+  `<g ${outline(2.5)}><path d="M-17 -5V20H17V-5" fill="${PAPER}"/><path d="M-20 -19H20L22 -6H-22Z" fill="#e4525e"/>` +
+    '<path d="M-22 -6Q-22 0 -16.5 0Q-11 0 -11 -6Q-11 0 -5.5 0Q0 0 0 -6Q0 0 5.5 0Q11 0 11 -6Q11 0 16.5 0Q22 0 22 -6" fill="#ffd34d"/>' +
+    '<rect x="-11" y="6" width="12" height="9" rx="1" fill="#a9dcf5"/><path d="M6 20V6H13V20" fill="#b9834f"/></g>',
+);
+ui(
+  'SkillsTab',
+  [-34, -34, 68, 68],
+  group('translate(-26 -34)', skillFrame('sword')) + group('translate(0 -12) scale(.7)', SKILLS.Smash) + text('3', -8, 26, 17, PAPER) + symbol('sword', 10, 20.5, 14, PAPER),
+  48,
+);
+ui('Licences', [-21, -21, 42, 42], `<g ${outline(3)}><path d="M0 -16L13 -11V0Q12 11 0 17Q-12 11 -13 0V-11Z" fill="#c3cfdf"/><path d="M0 -1V8"/></g><circle cy="-6.5" r="2.3" fill="${INK}"/>`, 58);
+ui('Credits', [-21, -21, 42, 42], `<g ${outline(3)}><circle r="15" fill="#a9dcf5"/><path d="M0 -1V8"/></g><circle cy="-7" r="2.3" fill="${INK}"/>`, 58);
+
+// ---- people and background
 for (const [id, draw] of Object.entries(enemies))
   [0, 1, 2].forEach((mood) => save(`Enemies/Enemy_${capital(id)}_${mood}`, [-6, -10, 252, 288], 560, draw(mood)));
+for (const [id, picture] of Object.entries(HEROES)) save(`People/Hero_${id}`, [-6, -10, 252, 288], 560, picture);
+save('People/Shopkeeper', [24, 0, 192, 172], 560, SHOPKEEPER);
 const bush = (x, y) =>
   `<path d="M${x - 4} ${y + 26}V${y}H${x + 4}V${y + 26}Z" fill="#7a9355"/><ellipse cx="${x}" cy="${y - 6}" rx="18" ry="15" fill="#7a9355"/>`;
 save(

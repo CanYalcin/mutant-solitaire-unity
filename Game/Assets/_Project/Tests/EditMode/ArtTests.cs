@@ -46,6 +46,7 @@ namespace Game.Tests
             Assert.That(Art.Element(Element.Electricity, true).name, Is.EqualTo("Element_Electricity"));
             Assert.That(Art.Element(Element.Poison, false).name, Is.EqualTo("ElementOff_Poison"));
             Assert.That(Art.HeroBack(HeroClass.Rogue).name, Is.EqualTo("Back_Mask"));
+            Assert.That(Art.Hero(HeroClass.Rogue).name, Is.EqualTo("Hero_Rogue"));
         }
 
         [TestCase("Cards")]

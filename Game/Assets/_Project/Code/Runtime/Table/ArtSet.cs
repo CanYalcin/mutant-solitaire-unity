@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game.Runtime
 {
-    /// <summary>Every picture of the fight by what it shows. Filled by the menu Game/Collect Art.</summary>
+    /// <summary>Every picture of the game by what it shows. Filled by the menu Game/Collect Art.</summary>
     public sealed class ArtSet : ScriptableObject
     {
         public const int Moods = 3;
@@ -24,6 +24,18 @@ namespace Game.Runtime
         [SerializeField] private Sprite[] m_ElementsOff;
         [Header("By hero class")]
         [SerializeField] private Sprite[] m_HeroBacks;
+        [SerializeField] private Sprite[] m_Heroes;
+        [Header("Menus")]
+        [SerializeField] private Sprite m_Shopkeeper;
+        [SerializeField] private Sprite m_ShopTab;
+        [SerializeField] private Sprite m_SkillsTab;
+        [SerializeField] private Sprite m_ItemEmpty;
+        [SerializeField] private Sprite m_Picked;
+        [SerializeField] private Sprite m_Tag;
+        [SerializeField] private Sprite m_Arrow;
+        [SerializeField] private Sprite m_Gear;
+        [SerializeField] private Sprite m_Licences;
+        [SerializeField] private Sprite m_Credits;
         [Header("Single")]
         [SerializeField] private Sprite m_EnemyBack;
         [SerializeField] private Sprite m_ActionFront;
@@ -82,6 +94,24 @@ namespace Game.Runtime
 
         public Sprite Background => m_Background;
 
+        public Sprite Shopkeeper => m_Shopkeeper;
+        public Sprite ShopTab => m_ShopTab;
+        public Sprite SkillsTab => m_SkillsTab;
+        public Sprite ItemEmpty => m_ItemEmpty;
+
+        /// <summary>The frame around what the player has picked.</summary>
+        public Sprite Picked => m_Picked;
+
+        /// <summary>A small label, for prices.</summary>
+        public Sprite Tag => m_Tag;
+
+        /// <summary>Points to the right.</summary>
+        public Sprite Arrow => m_Arrow;
+
+        public Sprite Gear => m_Gear;
+        public Sprite Licences => m_Licences;
+        public Sprite Credits => m_Credits;
+
         /// <summary>Unlit and without the SRP Batcher, so Unity joins all pictures into a few draw calls.</summary>
         public Material PictureMaterial => m_PictureMaterial;
 
@@ -117,5 +147,7 @@ namespace Game.Runtime
         public Sprite Element(Element element, bool isCharged) => (isCharged ? m_Elements : m_ElementsOff)[(int)element - 1];
 
         public Sprite HeroBack(HeroClass hero) => m_HeroBacks[(int)hero];
+
+        public Sprite Hero(HeroClass hero) => m_Heroes[(int)hero];
     }
 }
