@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.Core
 {
@@ -37,5 +38,8 @@ namespace Game.Core
                 new EnemyCard("ExchangeThis", EnemyEffect.NewNumbers),
                 new EnemyCard("Unbelievable", EnemyEffect.Damage, damage: 3))
         };
+
+        /// <summary>Every card once, in the order of the enemies.</summary>
+        public static IReadOnlyList<string> CardIds { get; } = All.SelectMany(enemy => enemy.Deck).Select(card => card.Id).Distinct().ToArray();
     }
 }

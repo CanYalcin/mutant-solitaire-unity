@@ -16,7 +16,7 @@ namespace Game.Tests
         [TestCase(ItemId.BluntBreadKnife, CardType.Sword)]
         [TestCase(ItemId.BrokenSelfieStick, CardType.Staff)]
         [TestCase(ItemId.HalfEatenChocolateHeart, CardType.Heart)]
-        [TestCase(ItemId.LadderedStocking, CardType.Mask)]
+        [TestCase(ItemId.WornOutShoe, CardType.Mask)]
         public void FourItemsGiveTwoEnergy(ItemId item, CardType type)
         {
             Fight fight = With(item);

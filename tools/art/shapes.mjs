@@ -13,3 +13,5 @@ export const flat = (x, y, rx, ry, fill, opacity = 1) => `<ellipse cx="${x}" cy=
 export const group = (transform, content) => `<g transform="${transform}">${content}</g>`;
 export const text = (value, x, y, size, color = INK) =>
   `<text x="${x}" y="${y}" text-anchor="middle" font-family="${FONT}" font-size="${size}" fill="${color}">${value}</text>`;
+export const rect = (x, y, w, h, r, fill, width = 2.5) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${outline(width)}/>`;

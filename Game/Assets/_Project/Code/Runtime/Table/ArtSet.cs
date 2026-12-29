@@ -1,3 +1,4 @@
+using System;
 using Game.Core;
 using UnityEngine;
 
@@ -16,6 +17,8 @@ namespace Game.Runtime
         [SerializeField] private Sprite[] m_SkillFrames;
         [Header("By id")]
         [SerializeField] private Sprite[] m_Skills;
+        [SerializeField] private Sprite[] m_Items;
+        [SerializeField] private Sprite[] m_Actions;
         [SerializeField] private Sprite[] m_Enemies;
         [SerializeField] private Sprite[] m_Elements;
         [SerializeField] private Sprite[] m_ElementsOff;
@@ -23,6 +26,8 @@ namespace Game.Runtime
         [SerializeField] private Sprite[] m_HeroBacks;
         [Header("Single")]
         [SerializeField] private Sprite m_EnemyBack;
+        [SerializeField] private Sprite m_ActionFront;
+        [SerializeField] private Sprite m_ActionBack;
         [SerializeField] private Sprite m_Target;
         [SerializeField] private Sprite m_Lock;
         [SerializeField] private Sprite m_Key;
@@ -43,6 +48,11 @@ namespace Game.Runtime
         [SerializeField] private Material m_OutlinedFont;
 
         public Sprite EnemyBack => m_EnemyBack;
+
+        /// <summary>The empty front of a small card of the enemy.</summary>
+        public Sprite ActionFront => m_ActionFront;
+
+        public Sprite ActionBack => m_ActionBack;
 
         /// <summary>The frame around a card that a skill can pick.</summary>
         public Sprite Target => m_Target;
@@ -87,6 +97,19 @@ namespace Game.Runtime
         public Sprite SkillFrame(CardType type) => m_SkillFrames[(int)type];
 
         public Sprite Skill(SkillId id) => m_Skills[(int)id];
+
+        public Sprite Item(ItemId id) => m_Items[(int)id];
+
+        /// <summary>What the card of the enemy shows, without its frame.</summary>
+        public Sprite Action(EnemyCard card)
+        {
+            for (int i = 0; i < Enemies.CardIds.Count; i++)
+            {
+                if (Enemies.CardIds[i] == card.Id)
+                    return m_Actions[i];
+            }
+            throw new ArgumentOutOfRangeException(nameof(card), card.Id, null);
+        }
 
         /// <summary>Mood 0 is normal, 1 laughs, 2 cries.</summary>
         public Sprite Enemy(EnemyId id, int mood) => m_Enemies[(int)id * Moods + mood];

@@ -62,8 +62,8 @@ namespace Game.Tests
             var areas = new Dictionary<string, Rect>
             {
                 ["enemy"] = layout.Enemy,
-                ["bubble"] = layout.Bubble,
-                ["known"] = layout.Known,
+                ["enemy card"] = layout.EnemyCard,
+                ["enemy deck"] = EnemyDeck(layout),
                 ["gold"] = layout.Gold,
                 ["element"] = layout.Element,
                 ["heart"] = layout.Heart,
@@ -91,6 +91,25 @@ namespace Game.Tests
                 }
             }
             Assert.That(overlaps, Is.Empty);
+        }
+
+        /// <summary>From its last closed card to the card that comes next.</summary>
+        private static Rect EnemyDeck(in TableLayout layout)
+        {
+            Rect next = layout.Known(0);
+            float top = layout.Closed(TableLayout.KnownCards, TableLayout.ClosedCards - 1).yMax;
+            return Rect.MinMaxRect(next.xMin, next.yMin, next.xMax, top);
+        }
+
+        [Test]
+        public void TheNextCardOfTheEnemyLiesInFrontLikeInAColumn()
+        {
+            var layout = new TableLayout(Stage.MinHeight, 7);
+            for (int i = 1; i < TableLayout.KnownCards; i++)
+                Assert.That(layout.Known(i).yMax - layout.Known(i - 1).yMax, Is.GreaterThan(layout.Known(i).height * .7f), "most of the picture stays free");
+            Assert.That(layout.Closed(0, 0), Is.EqualTo(layout.Known(0)), "nothing is known");
+            Assert.That(layout.Closed(3, 0).yMax, Is.GreaterThan(layout.Known(2).yMax), "the closed cards lie behind");
+            Assert.That(layout.Gold.yMin - EnemyDeck(layout).yMax, Is.GreaterThan(8), "it does not belong to the gold");
         }
 
         [Test]

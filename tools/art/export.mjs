@@ -2,9 +2,11 @@
 import { mkdirSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
+import { ACTIONS } from './actions.mjs';
 import * as enemies from './enemies.mjs';
 import { SKILLS, SYMBOLS } from './icons.mjs';
-import { COLORS, FONT, INK, PAPER, ellipse, flat, group, line, outline, path, text } from './shapes.mjs';
+import { ITEMS } from './items.mjs';
+import { COLORS, FONT, INK, PAPER, ellipse, flat, group, line, outline, path, rect, text } from './shapes.mjs';
 
 const project = fileURLToPath(new URL('../../Game/Assets/_Project/', import.meta.url));
 const font = { fontFiles: [`${project}Fonts/Baloo2-ExtraBold.ttf`], loadSystemFonts: false, defaultFontFamily: FONT };
@@ -80,6 +82,13 @@ ui(
   `<rect x="1.5" y="1.5" width="49" height="65" rx="11" fill="${PAPER}" fill-opacity=".2" stroke="${INK}" stroke-opacity=".4" stroke-width="3" stroke-dasharray="7 6"/>`,
 );
 for (const [id, icon] of Object.entries(SKILLS)) ui(`Skill_${id}`, [-24, -24, 48, 48], icon, 36);
+for (const [id, picture] of Object.entries(ITEMS))
+  ui(`Item_${id}`, [-26, -26, 52, 52], rect(-24.5, -24.5, 49, 49, 11, PAPER, 3) + group('scale(.82)', picture));
+// what the cards of the enemies show; the frame is drawn once
+for (const [id, picture] of Object.entries(ACTIONS)) ui(`Action_${id}`, [-26, -26, 52, 52], picture);
+const small = (fill) => rect(-20.5, -24.5, 41, 49, 8, fill, 3);
+ui('ActionFront', [-22, -26, 44, 52], small(PAPER));
+ui('ActionBack', [-22, -26, 44, 52], small('#5b4a86') + '<rect x="-16.5" y="-20.5" width="33" height="41" rx="4.5" fill="none" stroke="#7d6cab" stroke-width="2.5"/>' + text('!', 0, 10, 29, '#ffd34d'));
 
 ui('Heart', [-4, 0, 76, 68], path('M34 62C-14 28 2 2 20 5Q31 7 34 18Q37 7 48 5C66 2 82 28 34 62Z', COLORS.heart, 4));
 ui('Shield', [-17, -18, 34, 40], path('M-14 -15H14V1Q12 13 0 18Q-12 13 -14 1Z', '#c3cfdf', 3.5));

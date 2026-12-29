@@ -39,6 +39,10 @@ namespace Game.Tests
                 Assert.That(Art.Skill(id).name, Is.EqualTo("Skill_" + id));
             foreach (EnemyId id in Enum.GetValues(typeof(EnemyId)))
                 Assert.That(Art.Enemy(id, 2).name, Is.EqualTo($"Enemy_{id}_2"));
+            foreach (ItemId id in Enum.GetValues(typeof(ItemId)))
+                Assert.That(Art.Item(id).name, Is.EqualTo("Item_" + id));
+            foreach (EnemyCard card in Enemies.All.SelectMany(enemy => enemy.Deck))
+                Assert.That(Art.Action(card).name, Is.EqualTo("Action_" + card.Id));
             Assert.That(Art.Element(Element.Electricity, true).name, Is.EqualTo("Element_Electricity"));
             Assert.That(Art.Element(Element.Poison, false).name, Is.EqualTo("ElementOff_Poison"));
             Assert.That(Art.HeroBack(HeroClass.Rogue).name, Is.EqualTo("Back_Mask"));

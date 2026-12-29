@@ -115,7 +115,7 @@ namespace Game.Runtime
         /// <summary>Something sets off.</summary>
         private void Start(FightEvent happened, float lead)
         {
-            Enemy.Hear(happened, Layout);
+            Enemy.Hear(happened);
             switch (happened.Kind)
             {
                 case FightEventKind.CardTaken:
@@ -157,10 +157,10 @@ namespace Game.Runtime
                     Shoot(Layout.Current.center, lead);
                     break;
                 case FightEventKind.FutureShown:
-                    Shoot(Layout.Known.center, lead);
+                    Shoot(Layout.Known(1).center, lead);
                     break;
                 case FightEventKind.ChargeDelayed:
-                    Shoot(Enemy.ClockPlace, lead);
+                    Shoot(Enemy.Open.ClockPlace, lead);
                     break;
                 case FightEventKind.FightWon:
                     for (int i = 0; i < Mathf.Min(happened.Amount, k_MostCoins); i++)

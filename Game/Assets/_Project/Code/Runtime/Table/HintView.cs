@@ -12,7 +12,7 @@ namespace Game.Runtime
 
         private readonly BubbleView m_Bubble;
 
-        public HintView(Painter painter) => m_Bubble = new BubbleView(painter, "Hint", Width, isHint: true);
+        public HintView(Painter painter) => m_Bubble = new BubbleView(painter, "Hint", Width);
 
         internal BubbleView Bubble => m_Bubble;
 
