@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Core
@@ -16,6 +17,10 @@ namespace Game.Core
     public sealed partial class Fight
     {
         public const int MaxHealth = 10;
+
+        /// <summary>Of each type. Saving up for one big turn would make the hard moments easy.</summary>
+        public const int MaxEnergy = 10;
+
         public const int MaxColumns = 7;
         public const int MaxColumnLength = 9;
         public const int CardsPerCharge = 4;
@@ -252,6 +257,9 @@ namespace Game.Core
         internal void GainEnergy(CardType type, int amount)
         {
             int before = m_Energy[(int)type];
+            amount = Math.Min(amount, MaxEnergy - before);
+            if (amount == 0)
+                return;
             m_Energy[(int)type] += amount;
             Add(new FightEvent(FightEventKind.EnergyGained, type: type, amount: amount, before: before, after: before + amount));
         }

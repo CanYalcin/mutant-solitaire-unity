@@ -113,8 +113,8 @@ namespace Game.Tests
                 Assert.Fail($"armor {fight.Armor}, gold {fight.Run.Gold}, charges {fight.Charges}, spare {fight.SpareTurns}");
             for (int type = 0; type < 4; type++)
             {
-                if (fight.Energy((CardType)type) < 0)
-                    Assert.Fail($"negative {(CardType)type} energy");
+                if (fight.Energy((CardType)type) < 0 || fight.Energy((CardType)type) > Fight.MaxEnergy)
+                    Assert.Fail($"{fight.Energy((CardType)type)} {(CardType)type} energy");
             }
             bool isFree = fight.Outcome != Outcome.None;
             int locks = 0;

@@ -260,13 +260,27 @@ namespace Game.Tests
             Assert.That((fight.Health, fight.CardsLeft), Is.EqualTo((9, 4 - cards)));
         }
 
-        [TestCase(Element.Poison, 10)]
-        [TestCase(Element.Electricity, 11)]
+        [TestCase(Element.Poison, 1)]
+        [TestCase(Element.Electricity, 2)]
         public void JumpStartGivesEveryOtherEnergy(Element element, int energy)
         {
-            Fight fight = Rich("9M", element: element);
+            var run = new Run(HeroClass.Warrior, element, 1);
+            run.Wear(SkillId.JumpStart);
+            Fight fight = Boards.Fight(run, "9M", "5S");
+            fight.GainEnergy(CardType.Heart, 5);
             fight.Cast(SkillId.JumpStart);
-            Assert.That(Enumerable.Range(0, 4).Select(type => fight.Energy((CardType)type)), Is.EqualTo(new[] { energy, energy, 6, energy }));
+            Assert.That(Enumerable.Range(0, 4).Select(type => fight.Energy((CardType)type)), Is.EqualTo(new[] { energy, energy, 2, energy }));
+        }
+
+        [Test]
+        public void JumpStartIsNotWastedOnFullEnergy()
+        {
+            Fight fight = Rich("9M");
+            fight.GainEnergy(CardType.Sword, 1);
+            fight.GainEnergy(CardType.Mask, 1);
+            Assert.That(fight.CanCast(SkillId.JumpStart), "there is room for one staff");
+            fight.GainEnergy(CardType.Staff, 1);
+            Assert.That(fight.CanCast(SkillId.JumpStart), Is.False);
         }
 
         [Test]

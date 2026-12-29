@@ -8,6 +8,19 @@ namespace Game.Tests
 {
     public class ChainTests
     {
+        [Test]
+        public void MoreThanTenEnergyIsLost()
+        {
+            Fight fight = Boards.Fight("9H 7H 6H", "5S");
+            fight.GainEnergy(CardType.Heart, 9);
+            fight.Take(0);
+            Assert.That((fight.Energy(CardType.Heart), fight.Events.Count(e => e.Kind == FightEventKind.EnergyGained)), Is.EqualTo((10, 1)));
+            fight.Take(0);
+            Assert.That((fight.Energy(CardType.Heart), fight.Events.Count(e => e.Kind == FightEventKind.EnergyGained)), Is.EqualTo((10, 0)), "nothing flies to a full box");
+            fight.GainEnergy(CardType.Staff, 12);
+            Assert.That((fight.Energy(CardType.Staff), fight.Events[^1].Amount, fight.Events[^1].After), Is.EqualTo((10, 10, 10)));
+        }
+
         [TestCase(4, 5, true)]
         [TestCase(4, 3, true)]
         [TestCase(12, 0, true)]

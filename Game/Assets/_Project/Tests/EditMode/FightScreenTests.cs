@@ -757,10 +757,12 @@ namespace Game.Tests
             Begin("9H | 6H 6H", "5S");
             TextMeshPro hearts = m_Root.GetComponentsInChildren<TextMeshPro>().Where(text => text.transform.parent.name == "Energy").ElementAt((int)CardType.Heart);
             Tap(Column(1));
-            Assert.That((hearts.text, m_Screen.Director.Shown.Energy(CardType.Heart)), Is.EqualTo(("9", 10)));
+            var box = hearts.transform.parent.GetComponent<SpriteRenderer>();
+            Assert.That((hearts.text, m_Screen.Director.Shown.Energy(CardType.Heart), box.color), Is.EqualTo(("9", 10, Color.white)));
             m_Screen.Tick(.4f);
             m_Screen.Tick(0);
             Assert.That(hearts.text, Is.EqualTo("10"));
+            Assert.That(box.color, Is.Not.EqualTo(Color.white), "it is full");
             Assert.That(m_Screen.Director.Flights.Count, Is.Zero);
         }
 

@@ -149,6 +149,7 @@ namespace Game.Core
                     fight.DestroyRandom(amount);
                 }),
             new SkillDefinition(SkillId.JumpStart, SkillKind.Shop, CardType.Heart, 3, element: Element.Electricity, amount: 1, matchedAmount: 2,
+                isUseful: fight => fight.Energy(CardType.Sword) < Fight.MaxEnergy || fight.Energy(CardType.Staff) < Fight.MaxEnergy || fight.Energy(CardType.Mask) < Fight.MaxEnergy,
                 effect: (fight, amount, column) =>
                 {
                     fight.GainEnergy(CardType.Sword, amount);

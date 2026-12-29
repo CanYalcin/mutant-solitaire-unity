@@ -11,6 +11,7 @@ namespace Game.Runtime
         private const float k_SlamTime = .14f;
         private static readonly Color s_Off = new Color(.5f, .5f, .55f);
         private static readonly Color s_Guarded = new Color(.6f, 1, .7f);
+        private static readonly Color s_Full = new Color32(0xff, 0xd3, 0x4d, 0xff); // more of it is lost
 
         private readonly SpriteRenderer m_Heart;
         private readonly NumberView m_Health;
@@ -163,7 +164,11 @@ namespace Game.Runtime
         private void ShowEnergy()
         {
             for (int i = 0; i < k_Types; i++)
-                m_Energy[i].Show(Mathf.Max(0, m_Fight.Energy((CardType)i) - m_Flights.EnergyOnItsWay((CardType)i)));
+            {
+                int energy = Mathf.Max(0, m_Fight.Energy((CardType)i) - m_Flights.EnergyOnItsWay((CardType)i));
+                m_Energy[i].Show(energy);
+                m_EnergyPills[i].color = energy == Fight.MaxEnergy ? s_Full : Color.white;
+            }
         }
 
         private sealed class SkillSlot
