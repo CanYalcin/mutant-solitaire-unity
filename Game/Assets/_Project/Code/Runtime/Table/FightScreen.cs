@@ -37,10 +37,15 @@ namespace Game.Runtime
         /// <summary>The same before the end of a run, which has its own screen.</summary>
         public const float RunEndTime = 1;
 
+        /// <summary>Who taps faster is not told about the skills. The bubble would hide the energy.</summary>
+        public const float TipPause = 1.5f;
+
         private readonly GameObject m_Root;
         private readonly Director m_Director;
         private readonly Feedback m_Feedback;
+        private readonly Progress m_Progress;
         private readonly HintView m_Hint;
+        private readonly TipView m_TipView;
         private readonly GearView m_Gear;
         private readonly SpriteRenderer m_ResultPanel;
         private readonly TextMeshPro m_Result;
@@ -58,13 +63,19 @@ namespace Game.Runtime
         private int m_WaitingIndex;
         private Card m_WaitingCard;
         private int m_WaitingRank;
+        private bool m_IsFirstFight;
+        private int m_WrongColumn = -1; // its card did not fit, and nothing has happened since
+        private int m_LastRead; // the skill slot
+        private int m_TipPlace; // the column or skill slot of the shown tip
 
-        public FightScreen(Painter painter, Feedback feedback, Action settings)
+        public FightScreen(Painter painter, Feedback feedback, Progress progress, Action settings)
         {
             m_Root = painter.Root;
             m_Feedback = feedback;
+            m_Progress = progress;
             m_Director = new Director(painter, feedback);
             m_Hint = new HintView(painter);
+            m_TipView = new TipView(painter);
             m_Gear = new GearView(painter, settings);
             m_ResultPanel = painter.Picture("Result", painter.Art.Bubble, Order.Hint);
             m_ResultPanel.drawMode = SpriteDrawMode.Sliced;
@@ -95,17 +106,22 @@ namespace Game.Runtime
         private bool IsRunOver => Fight.Run.IsLost || Fight.Run.IsWon;
 
         internal HintView Hint => m_Hint;
+        internal TipView TipView => m_TipView;
         internal Director Director => m_Director;
         internal TableLayout Layout => m_Director.Layout;
 
-        public void Begin(Fight fight)
+        /// <param name="isFirst">The first fight of the first run.</param>
+        public void Begin(Fight fight, bool isFirst = false)
         {
             Fight = fight;
+            m_IsFirstFight = isFirst;
             IsDone = false;
             m_Director.Aimed = null;
             m_Age = m_SinceTap = 0;
             m_LastSpot = Spot.Nothing;
-            m_NewColumn = -1;
+            m_NewColumn = m_WrongColumn = -1;
+            m_LastRead = 0;
+            m_TipView.Hide();
             LetGo();
             Place();
             Refresh();
@@ -118,6 +134,7 @@ namespace Game.Runtime
             if (Fight == null)
                 return;
             LetGo();
+            m_TipView.Hide();
             Place();
             m_Director.Draw();
             ShowResult();
@@ -140,7 +157,11 @@ namespace Game.Runtime
         }
 
         /// <summary>Shows what the last command did.</summary>
-        public void Play() => m_Director.Play();
+        public void Play()
+        {
+            m_WrongColumn = -1;
+            m_Director.Play();
+        }
 
         private void ShowResult()
         {
@@ -159,12 +180,66 @@ namespace Game.Runtime
                 m_IsEnemysTurn = false;
                 Continue(seconds);
             }
+            ShowTip();
             if (m_Held < 0)
                 return;
             bool wasTap = m_HeldTime < HoldTime;
             m_HeldTime += seconds;
-            if (wasTap && m_HeldTime >= HoldTime)
-                m_Hint.Show(Fight, Layout, m_Held);
+            if (!wasTap || m_HeldTime < HoldTime)
+                return;
+            m_Hint.Show(Fight, Layout, m_Held);
+            m_Progress.Learn(Tip.ReadSkill);
+            m_LastRead = m_Held;
+        }
+
+        private void ShowTip()
+        {
+            (Tip? tip, int place) = FindTip();
+            if (tip == m_TipView.Shown && place == m_TipPlace)
+                return;
+            m_TipPlace = place;
+            if (tip == null)
+                m_TipView.Hide();
+            else if (tip == Tip.OneHigherOrLower)
+                m_TipView.Show(tip.Value, m_Director.Table.Under(place), isUnder: true);
+            else
+                m_TipView.Show(tip.Value, tip == Tip.Draw ? Top(Layout.Deck) : Top(Layout.Skill(place)), isUnder: false);
+        }
+
+        private static Vector2 Top(Rect area) => new Vector2(area.center.x, area.yMax);
+
+        /// <summary>Only one at a time, and what helps the player to go on comes first.</summary>
+        private (Tip?, int) FindTip()
+        {
+            if (IsBusy || Fight.Outcome != Outcome.None || m_Director.Aimed.HasValue || m_Held >= 0)
+                return (null, -1);
+            if (!m_Progress.Knows(Tip.Draw) && !CanTakeAny())
+                return (Tip.Draw, -1);
+            if (m_WrongColumn >= 0)
+                return (Tip.OneHigherOrLower, m_WrongColumn);
+            bool canRead = m_Progress.Knows(Tip.ReadSkill);
+            if (m_SinceTap < TipPause || canRead && m_Progress.Knows(Tip.UseSkill))
+                return (null, -1);
+            int count = Fight.Run.Skills.Count;
+            for (int i = 0; i < count; i++)
+            {
+                int slot = (m_LastRead + i) % count; // the one that was read is the one to try
+                if (Fight.CanCast(Fight.Run.Skills[slot]))
+                    return (canRead ? Tip.UseSkill : Tip.ReadSkill, slot);
+            }
+            return (null, -1);
+        }
+
+        /// <summary>Also after changing the current card for the spare one.</summary>
+        private bool CanTakeAny()
+        {
+            bool canSwap = Fight.Spare != null && Fight.SpareTurns == 0;
+            for (int i = 0; i < Fight.ColumnCount; i++)
+            {
+                if (Fight.CanTake(i) || canSwap && Fight.Column(i).Count > 0 && Fight.LockedFor(i) == 0 && Ranks.Fits(Fight.Column(i)[^1].Rank, Fight.Spare.Rank))
+                    return true;
+            }
+            return false;
         }
 
         public void Press(Vector2 point)
@@ -312,12 +387,16 @@ namespace Game.Runtime
                 if (spot == Spot.Column && HasOpened(column))
                     m_NewColumn = column;
                 m_IsEnemysTurn = spot == Spot.Deck;
+                if (spot == Spot.Deck && m_TipView.Shown == Tip.Draw || spot == Spot.Column && m_TipView.Shown == Tip.OneHigherOrLower)
+                    m_Progress.Learn(m_TipView.Shown.Value);
                 Play();
             }
             else if (spot == Spot.Column)
             {
                 m_Director.Table.Shake(column);
                 m_Feedback.Play(Sound.No);
+                if (m_IsFirstFight && !m_Progress.Knows(Tip.OneHigherOrLower) && m_Director.Shown.LockedFor(column) == 0)
+                    m_WrongColumn = column;
             }
             else if (spot == Spot.Spare)
             {
@@ -361,6 +440,7 @@ namespace Game.Runtime
             }
             else if (Fight.Cast(id))
             {
+                m_Progress.Learn(Tip.UseSkill);
                 Play();
             }
             m_Director.Draw();
@@ -378,6 +458,7 @@ namespace Game.Runtime
             if (column >= 0)
             {
                 Fight.Cast(m_Director.Aimed.Value, column);
+                m_Progress.Learn(Tip.UseSkill);
                 Play();
                 m_NewColumn = column;
             }

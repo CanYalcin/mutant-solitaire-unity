@@ -17,9 +17,10 @@ namespace Game.Runtime
         private readonly Symbol m_Vibration;
         private readonly Symbol m_Licences;
         private readonly Symbol m_Credits;
+        private readonly ButtonView m_GiveUp;
         private readonly ButtonView m_Done;
 
-        public SettingsScreen(Painter painter, Feedback feedback, Progress progress, Action<Language> speak, Action licences, Action credits, Action done) : base(painter, feedback)
+        public SettingsScreen(Painter painter, Feedback feedback, Progress progress, Action<Language> speak, Action licences, Action credits, Action giveUp, Action done) : base(painter, feedback)
         {
             m_Progress = progress;
             m_Title = Title(Texts.Settings);
@@ -33,8 +34,12 @@ namespace Game.Runtime
             m_Vibration = new Symbol(this, "Vibration", painter.Art.Vibration, Texts.Vibration, SwitchVibration);
             m_Licences = new Symbol(this, "Licences", painter.Art.Licences, Texts.Licences, licences);
             m_Credits = new Symbol(this, "Credits", painter.Art.Credits, Texts.Credits, credits);
+            m_GiveUp = Add(new ButtonView(painter, "Give Up", ButtonView.Plain, 19, Texts.GiveUp, giveUp));
             m_Done = Add(new ButtonView(painter, "Done", ButtonView.Main, 24, Texts.Done, done));
         }
+
+        /// <summary>There is something to give up.</summary>
+        public bool IsInRun { get; set; }
 
         protected override void Draw()
         {
@@ -50,6 +55,8 @@ namespace Game.Runtime
             m_Vibration.Button.IsOn = m_Progress.HasVibration;
             m_Licences.Place(67, 350);
             m_Credits.Place(189, 350);
+            m_GiveUp.IsShown = IsInRun;
+            m_GiveUp.Place(Place(0, 75, 494, 200, 48));
             m_Done.Place(Place(0, 75, 566, 200, 66));
         }
 

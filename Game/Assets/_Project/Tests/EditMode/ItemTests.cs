@@ -21,7 +21,6 @@ namespace Game.Tests
         {
             Fight fight = With(item);
             Assert.That(Enumerable.Range(0, 4).Select(t => fight.Energy((CardType)t)), Is.EqualTo(Enumerable.Range(0, 4).Select(t => t == (int)type ? 2 : 0)));
-            Assert.That(fight.Events.Select(e => (e.Kind, e.Id)).First(), Is.EqualTo((FightEventKind.ItemUsed, (int)item)));
         }
 
         [Test]

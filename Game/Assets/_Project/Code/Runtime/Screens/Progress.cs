@@ -8,9 +8,14 @@ namespace Game.Runtime
     [Serializable]
     internal sealed class Progress
     {
-        [SerializeField] private HeroClass m_Hero;
-        [SerializeField] private Element m_Element = Element.Poison;
+        // the first start offers the easiest pair
+        private const HeroClass k_FirstHero = HeroClass.Rogue;
+        private const Element k_FirstElement = Element.Electricity;
+
+        [SerializeField] private HeroClass m_Hero = k_FirstHero;
+        [SerializeField] private Element m_Element = k_FirstElement;
         [SerializeField] private int[] m_LongestRuns = new int[0]; // by hero
+        [SerializeField] private int m_KnownTips; // one bit for each
         [SerializeField] private Language m_Language;
         [SerializeField] private bool m_HasSound = true;
         [SerializeField] private bool m_HasVibration = true;
@@ -63,9 +68,9 @@ namespace Game.Runtime
             if (!Enum.IsDefined(typeof(Language), progress.m_Language))
                 progress.m_Language = phone;
             if (!Enum.IsDefined(typeof(HeroClass), progress.m_Hero))
-                progress.m_Hero = HeroClass.Warrior;
+                progress.m_Hero = k_FirstHero;
             if (!Enum.IsDefined(typeof(Element), progress.m_Element) || progress.m_Element == Element.None)
-                progress.m_Element = Element.Poison;
+                progress.m_Element = k_FirstElement;
             int heroes = Enum.GetValues(typeof(HeroClass)).Length;
             progress.m_LongestRuns ??= new int[0];
             if (progress.m_LongestRuns.Length < heroes)
@@ -77,6 +82,14 @@ namespace Game.Runtime
 
         /// <summary>The number of the last fight, one more when that was won too, 0 before the first run.</summary>
         public int LongestRun(HeroClass hero) => m_LongestRuns[(int)hero];
+
+        /// <summary>No hero has ever gone out.</summary>
+        public bool IsNew => Array.TrueForAll(m_LongestRuns, run => run <= 0);
+
+        /// <summary>It has been followed once and is never shown again.</summary>
+        public bool Knows(Tip tip) => (m_KnownTips & 1 << (int)tip) != 0;
+
+        public void Learn(Tip tip) => m_KnownTips |= 1 << (int)tip;
 
         /// <summary>Keeps how far this run has come, if none has come further.</summary>
         public void Reach(Run run) => m_LongestRuns[(int)run.Hero] = Mathf.Max(LongestRun(run.Hero), run.FightIndex + (run.IsWon ? 2 : 1));

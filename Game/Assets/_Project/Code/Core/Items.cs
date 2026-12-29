@@ -18,7 +18,6 @@ namespace Game.Core
 
         private void Use(ItemId item)
         {
-            Add(new FightEvent(FightEventKind.ItemUsed, id: (int)item));
             switch (item)
             {
                 case ItemId.BluntBreadKnife:

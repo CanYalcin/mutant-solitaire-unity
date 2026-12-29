@@ -34,17 +34,17 @@ namespace Game.Runtime
         public static string GoOn => In("Tap to go on", "Devam için dokun");
 
         public static string Won => In("You won!", "Kazandın!");
-        public static string FightNow => In("Fight!", "Savaş!");
+        public static string FightNow => In("Fight!", "Dövüş!");
         public static string Done => In("Done", "Tamam");
         public static string TapToSee => In("Tap to see what it does.", "Ne işe yaradığını görmek için dokun.");
         public static string Sold => In("Sold!", "Satıldı!");
         public static string Yours => In("Yours", "Seninkiler");
-        public static string InTheNextFight => In("In the next fight", "Sonraki savaşta");
+        public static string InTheNextFight => In("In the next fight", "Sonraki dövüşte");
         public static string InTheBag => In("In the bag", "Çantada");
         public static string NothingYet => In("Nothing yet", "Henüz bir şey yok");
         public static string YourSkills => In("Your skills", "Yeteneklerin");
         public static string YourItems => In("Your items", "Eşyaların");
-        public static string OnlySlotsWork => In("Only what is in a slot works in a fight. Tap something twice to move it.", "Savaşta yalnızca yukarıdakiler işe yarar. Takıp çıkarmak için iki kez dokun.");
+        public static string OnlySlotsWork => In("Only what is in a slot works in a fight. Tap something twice to move it.", "Dövüşte yalnızca yukarıdakiler işe yarar. Takıp çıkarmak için iki kez dokun.");
         public static string TakeAlong => In("Take along", "Tak");
         public static string PutAway => In("Put away", "Çıkar");
         public static string Swap => In("Swap", "Değiştir");
@@ -60,6 +60,10 @@ namespace Game.Runtime
         public static string Vibration => In("Vibration", "Titreşim");
         public static string Licences => In("Licences", "Lisanslar");
         public static string Credits => In("Credits", "Emeği Geçenler");
+        public static string GiveUp => In("Give up", "Turu bırak");
+        public static string GiveUpQuestion => In("Give up this run?", "Turu bırakıyor musun?");
+        public static string GiveUpMeans => In("It ends here. The next one starts with the first enemy.", "Tur burada biter. Sonraki tur ilk düşmandan başlar.");
+        public static string KeepPlaying => In("Keep playing", "Oynamaya devam");
         public static string Back => In("Back", "Geri");
         public static string CreditsText => In(
             "Game, ideas and decisions\nMuhammed Can Yalçın\n\nFont\nBaloo 2 by The Baloo 2 Project Authors",
@@ -91,7 +95,7 @@ namespace Game.Runtime
             : In($"After that you have {gold} gold.", $"Geriye {gold} altının kalır.");
 
         public static string WhereItIs(bool hasSlot) => hasSlot
-            ? In("It is ready for the next fight.", "Sonraki savaşa hazır.")
+            ? In("It is ready for the next fight.", "Sonraki dövüşe hazır.")
             : In("It is in the bag, no slot was free.", "Yer yoktu, çantaya girdi.");
 
         public static string Name(Page page) => page switch
@@ -104,9 +108,18 @@ namespace Game.Runtime
 
         public static string End(Run run) => run.IsWon ? In("You beat them all!", "Hepsini yendin!") : In("You lost", "Kaybettin");
 
-        public static string HowFar(Run run) => run.IsWon ? In($"All {Enemies.All.Count} fights!", $"{Enemies.All.Count} savaşın hepsi!") : FightNumber(run.FightIndex);
+        public static string HowFar(Run run) => run.IsWon ? In($"All {Enemies.All.Count} fights!", $"{Enemies.All.Count} dövüş, {Enemies.All.Count} galibiyet!") : FightNumber(run.FightIndex);
 
-        public static string SkillBan(int turns) => In($"No skills for {Count(turns, "turn")}", $"{turns} el yetenek yok");
+        public static string Say(Tip tip) => tip switch
+        {
+            Tip.OneHigherOrLower => In("One higher or\none lower fits.", "Bir büyüğü ya da\nbir küçüğü uyar."),
+            Tip.Draw => In("Nothing fits?\nDraw a card.", "Uyan yok mu?\nKart çek."),
+            Tip.ReadSkill => In("What is it? Hold to read.", "Ne yapar? Basılı tut, oku."),
+            Tip.UseSkill => In("Tap to use it.", "Kullanmak için dokun."),
+            _ => throw new ArgumentOutOfRangeException(nameof(tip), tip, null)
+        };
+
+        public static string SkillBan(int turns) => In($"No skills for {Count(turns, "turn")}", $"{turns} el boyunca yetenek yok");
 
         public static string WhoGoesOut => In("Who goes out?", "Sokağa kim çıkıyor?");
         public static string GoOut => In("Go out", "Sokağa çık");
@@ -121,7 +134,7 @@ namespace Game.Runtime
         public static string Rule(HeroClass hero) => hero switch
         {
             HeroClass.Warrior => In("Each hit it takes gives 1 sword energy.", "Aldığı her darbe 1 kılıç enerjisi verir."),
-            HeroClass.Rogue => In("Keeps a spare card to swap in.", "Zulasında yedek bir kart saklar."),
+            HeroClass.Rogue => In("Keeps a spare card to swap in.", "Elindeki kartı zulasındakiyle değiştirir."),
             _ => throw new ArgumentOutOfRangeException(nameof(hero), hero, null)
         };
 
@@ -139,9 +152,10 @@ namespace Game.Runtime
             int most = Fight.ElementCards(element, Fight.MaxCharges);
             string tap = isPoison ? $"destroys {Count(first, "random card")}" : $"makes {Count(first, "front card")} fit yours";
             string turkishTap = isPoison ? $"rastgele {first} kartı yok eder" : $"{first} ön kartı seninkine uydurur";
+            string turkishMost = isPoison ? $"{most} kart gider" : $"{most} kart uyar";
             return In(
                 $"{Fight.CardsPerCharge} cards in one chain fill the ring. A tap then {tap}. With {Fight.MaxCharges} rings saved up it is {most}.",
-                $"Bir zincirde {Fight.CardsPerCharge} kart halkayı doldurur. Dokununca {turkishTap}. {Fight.MaxCharges} halka biriktirirsen {most} kartı.");
+                $"Bir zincirde {Fight.CardsPerCharge} kart halkayı doldurur. Dokununca {turkishTap}. {Fight.MaxCharges} halkayla {turkishMost}.");
         }
 
         /// <param name="reached">See <see cref="Progress.LongestRun"/>.</param>
@@ -150,13 +164,13 @@ namespace Game.Runtime
             if (reached <= 0)
                 return In("No run yet", "Henüz denenmedi");
             string howFar = reached > Enemies.All.Count
-                ? In($"all {Enemies.All.Count} fights!", $"{Enemies.All.Count} savaşın hepsi!")
+                ? In($"all {Enemies.All.Count} fights!", $"{Enemies.All.Count} dövüş, {Enemies.All.Count} galibiyet!")
                 : FightNumber(reached - 1);
             return In("Longest run: ", "En uzun tur: ") + howFar;
         }
 
         /// <param name="index">From 0.</param>
-        public static string FightNumber(int index) => In($"Fight {index + 1} of {Enemies.All.Count}", $"Savaş {index + 1}/{Enemies.All.Count}");
+        public static string FightNumber(int index) => In($"Fight {index + 1} of {Enemies.All.Count}", $"Dövüş {index + 1}/{Enemies.All.Count}");
 
         public static string Name(EnemyId id) => id switch
         {
@@ -316,7 +330,7 @@ namespace Game.Runtime
             };
         }
 
-        private static string StartWith(string gain, string turkishGain) => In($"Start every fight with {gain}.", $"Her savaşa {turkishGain} başla.");
+        private static string StartWith(string gain, string turkishGain) => In($"Start every fight with {gain}.", $"Her dövüşe {turkishGain} başla.");
 
         private static string In(string english, string turkish) => Language == Language.Turkish ? turkish : english;
 

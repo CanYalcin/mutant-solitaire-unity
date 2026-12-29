@@ -132,6 +132,15 @@ namespace Game.Runtime
         /// <summary>The middle of the upper edge of the front card, once it lies still. Without a card where it would be.</summary>
         public Vector2 TopOfFront(int column) => new Vector2(m_Areas[column].center.x, m_Areas[column].yMin + TableLayout.CardHeight);
 
+        /// <summary>Under this column and low enough to leave the ones beside it free.</summary>
+        public Vector2 Under(int column)
+        {
+            float bottom = m_Areas[column].yMin;
+            for (int i = Mathf.Max(0, column - 2); i <= Mathf.Min(column + 2, m_Fight.ColumnCount - 1); i++)
+                bottom = m_Fronts[i] == null ? bottom : Mathf.Min(bottom, m_Areas[i].yMin);
+            return new Vector2(m_Areas[column].center.x, bottom);
+        }
+
         /// <summary>Where the front card is right now.</summary>
         public Vector2 Front(int column) => m_Fronts[column].Position;
 

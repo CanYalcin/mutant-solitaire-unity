@@ -18,12 +18,14 @@ namespace Game.Runtime
         private PageScreen[] m_Pages;
         private EndScreen m_End;
         private SettingsScreen m_Settings;
+        private GiveUpScreen m_GiveUp;
         private TextScreen m_Licences;
         private TextScreen m_Credits;
         private IScreen[] m_All;
         private IScreen m_Behind; // the settings
         private float m_StageHeight = Stage.MinHeight;
         private int m_LongestBefore; // this run
+        private bool m_IsFirstRun;
 
         /// <param name="phone">The language of the first start.</param>
         /// <param name="saved">What the last call of <paramref name="save"/> got, or nothing.</param>
@@ -68,13 +70,13 @@ namespace Game.Runtime
             }
             if (Current is PageScreen)
                 Show(m_Next);
-            else if (Current is TextScreen)
+            else if (Current is TextScreen || Current == m_GiveUp)
                 Show(m_Settings);
             else if (Current == m_Settings)
                 Show(m_Behind);
             else if (Current == m_End)
                 Show(m_Heroes);
-            return false; // a run is only left by losing or winning it
+            return false; // a run is only given up in the settings
         }
 
         /// <summary>The finger will not come back, and the game may be closed.</summary>
@@ -88,19 +90,21 @@ namespace Game.Runtime
         public void Play(Run run)
         {
             if (run != Run)
-                m_LongestBefore = m_Progress.LongestRun(run.Hero);
+                (m_LongestBefore, m_IsFirstRun) = (m_Progress.LongestRun(run.Hero), m_Progress.IsNew);
             Run = run;
             Show(Table);
-            Table.Begin(run.StartFight());
+            Begin(run.StartFight());
             KeepProgress(); // the game may be closed during the fight
         }
+
+        private void Begin(Fight fight) => Table.Begin(fight, m_IsFirstRun && Run.FightIndex == 0);
 
         private void CreateScreens()
         {
             Texts.Language = m_Progress.Language;
             m_Screens = m_Painter.On("Screens");
             Painter painter = m_Screens;
-            Table = new FightScreen(painter.On("Table"), m_Feedback, OpenSettings);
+            Table = new FightScreen(painter.On("Table"), m_Feedback, m_Progress, OpenSettings);
             m_Heroes = new HeroScreen(painter.On("Heroes"), m_Feedback, m_Progress, StartRun, OpenSettings);
             m_Next = new NextEnemyScreen(painter.On("Next Enemy"), m_Feedback, Open, () => Play(Run), OpenSettings);
             m_Pages = new PageScreen[]
@@ -110,10 +114,11 @@ namespace Game.Runtime
                 new ThingsScreen(painter.On("Items Page"), m_Feedback, Page.Items, Open, () => Show(m_Next), OpenSettings)
             };
             m_End = new EndScreen(painter.On("End"), m_Feedback, StartRun, () => Show(m_Heroes), OpenSettings);
-            m_Settings = new SettingsScreen(painter.On("Settings Page"), m_Feedback, m_Progress, Speak, () => Show(m_Licences), () => Show(m_Credits), () => Show(m_Behind));
+            m_Settings = new SettingsScreen(painter.On("Settings Page"), m_Feedback, m_Progress, Speak, () => Show(m_Licences), () => Show(m_Credits), () => Show(m_GiveUp), () => Show(m_Behind));
+            m_GiveUp = new GiveUpScreen(painter.On("Give Up Page", Order.Question), m_Feedback, () => Show(m_Behind), GiveUp, () => Show(m_Settings));
             m_Licences = new TextScreen(painter.On("Licences Page"), m_Feedback, Texts.Licences, Texts.Paragraphs(painter.Art.FontLicence), 13, isCentered: false, () => Show(m_Settings));
             m_Credits = new TextScreen(painter.On("Credits Page"), m_Feedback, Texts.Credits, Texts.CreditsText, 18, isCentered: true, () => Show(m_Settings));
-            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End, m_Settings, m_Licences, m_Credits }).ToArray();
+            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End, m_Settings, m_GiveUp, m_Licences, m_Credits }).ToArray();
             Table.IsShown = false;
         }
 
@@ -138,7 +143,7 @@ namespace Game.Runtime
             (m_Behind as PageScreen)?.Enter(Run, picked);
             if (table.Fight != null)
             {
-                Table.Begin(table.Fight);
+                Begin(table.Fight);
                 Table.Director.TakeOver(table.Director);
             }
             Show(m_Settings);
@@ -160,15 +165,26 @@ namespace Game.Runtime
 
         public static uint NewSeed() => (uint)UnityEngine.Random.Range(int.MinValue, int.MaxValue);
 
+        private void GiveUp()
+        {
+            Run.GiveUp();
+            EndRun();
+        }
+
+        private void EndRun()
+        {
+            m_End.Run = Run;
+            KeepProgress();
+            m_End.IsRecord = m_Progress.LongestRun(Run.Hero) > m_LongestBefore && Run.FightIndex > 0; // losing to the first enemy is nothing to celebrate
+            m_Feedback.Vibrate(Buzz.Knock);
+            Show(m_End);
+        }
+
         private void LeaveTable()
         {
             if (Run.IsLost || Run.IsWon)
             {
-                m_End.Run = Run;
-                KeepProgress();
-                m_End.IsRecord = m_Progress.LongestRun(Run.Hero) > m_LongestBefore && Run.FightIndex > 0; // losing to the first enemy is nothing to celebrate
-                m_Feedback.Vibrate(Buzz.Knock);
-                Show(m_End);
+                EndRun();
                 return;
             }
             m_Next.Run = Run;
@@ -190,6 +206,8 @@ namespace Game.Runtime
         {
             if (Current != null)
                 Current.IsShown = false;
+            m_Settings.IsInRun = Run != null && !Run.IsLost && !Run.IsWon;
+            m_Settings.IsShown = screen == m_GiveUp; // it stays in sight behind the question
             Current = screen;
             Current.IsShown = true;
         }

@@ -25,6 +25,15 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheFirstStartOffersTheEasiestPair()
+        {
+            Start(null);
+            Assert.That(Words("About"), Does.StartWith("Rogue"));
+            Tap("Go");
+            Assert.That((Flow.Run.Hero, Flow.Run.Element), Is.EqualTo((HeroClass.Rogue, Element.Electricity)));
+        }
+
+        [Test]
         public void ThereIsNoArrowBesideTheFirstAndTheLastHero()
         {
             Assert.That((IsThere("Previous"), IsThere("Next")), Is.EqualTo((false, true)));
@@ -118,7 +127,7 @@ namespace Game.Tests
         public void EverythingFits([Values(Stage.MinHeight, 760)] float height, [Values(0, 3, 6)] int longest, [Values] Language language)
         {
             Phone = language;
-            Start($"{{\"m_LongestRuns\":[{longest},{longest}]}}", height);
+            Start($"{{\"m_Hero\":0,\"m_Element\":1,\"m_LongestRuns\":[{longest},{longest}]}}", height);
             foreach (string next in new[] { "Electricity", "Next", "Poison" })
             {
                 AssertThatEverythingFits(next, height);

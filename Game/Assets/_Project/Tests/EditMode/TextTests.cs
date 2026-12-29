@@ -77,6 +77,7 @@ namespace Game.Tests
             texts.AddRange(Skills.All.SelectMany(skill => new[] { Texts.Name(skill.Id), Texts.Effect(skill.Id, skill.Amount), Texts.Effect(skill.Id, skill.MatchedAmount) }));
             texts.AddRange(((ItemId[])Enum.GetValues(typeof(ItemId))).SelectMany(id => new[] { Texts.Name(id), Texts.Effect(id) }));
             texts.AddRange(new[] { Texts.Buy(8), Texts.After(3), Texts.After(-3), Texts.WhereItIs(true), Texts.WhereItIs(false), Texts.LongestRun(0), Texts.LongestRun(2), Texts.LongestRun(9) });
+            texts.AddRange(((Tip[])Enum.GetValues(typeof(Tip))).Select(Texts.Say));
             return texts;
         }
 

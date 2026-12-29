@@ -22,6 +22,15 @@ namespace Game.Tests
             Assert.That(run.Skills, Is.EqualTo(new[] { SkillId.Headbutt, SkillId.ExpiredMilk, SkillId.ShuffleAndHope, SkillId.Plaster, SkillId.AnyCard, SkillId.MicrowavedFish }));
         }
 
+        [Test]
+        public void ACheapSkillLiesBeforeADearOne()
+        {
+            var run = new Run(HeroClass.Warrior, Element.Poison, 1);
+            run.Add(SkillId.Headbutt);
+            run.StartFight();
+            Assert.That(run.Skills.Take(2), Is.EqualTo(new[] { SkillId.Headbutt, SkillId.Smash }), "2 energy before 3");
+        }
+
         private static Run NewRun(HeroClass hero = HeroClass.Warrior) => new Run(hero, Element.Poison, 1);
 
         /// <summary>Destroys every card.</summary>
@@ -167,6 +176,28 @@ namespace Game.Tests
             Assert.That((run.FightIndex, run.NextIndex), Is.EqualTo((0, 1)));
             run.StartFight();
             Assert.That(run.FightIndex, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ARunThatIsGivenUpIsLostWhereItStood([Values] bool isDuringAFight)
+        {
+            var run = new Run(HeroClass.Rogue, Element.Electricity, 1);
+            Fight fight = run.StartFight();
+            if (!isDuringAFight)
+                fight.DestroyRandom(100);
+            run.GiveUp();
+            Assert.That((run.IsLost, run.IsWon, run.IsFighting), Is.EqualTo((true, false, false)));
+            Assert.That(run.FightIndex, Is.EqualTo(isDuringAFight ? 0 : 1), "after a win the next enemy is the one it gave up against");
+            Assert.That(() => run.StartFight(), Throws.InvalidOperationException);
+        }
+
+        [Test]
+        public void ARunThatIsOverCannotBeGivenUp()
+        {
+            var run = new Run(HeroClass.Rogue, Element.Electricity, 1) { FightIndex = Enemies.All.Count - 1 };
+            run.StartFight().DestroyRandom(100);
+            run.GiveUp();
+            Assert.That((run.IsWon, run.IsLost, run.FightIndex), Is.EqualTo((true, false, Enemies.All.Count - 1)));
         }
     }
 }

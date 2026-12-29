@@ -18,6 +18,7 @@ namespace Game.Tests
 
         private GameObject m_Root;
         private FightScreen m_Screen;
+        private Progress m_Progress;
 
         private Fight Fight => m_Screen.Fight;
 
@@ -25,12 +26,17 @@ namespace Game.Tests
         public void SetUp()
         {
             m_Root = new GameObject("Table");
-            m_Screen = new FightScreen(TableViewTests.PainterFor(m_Root), new Feedback(new Progress(), SoundTests.Sounds, _ => { }, _ => { }), () => { });
+            m_Progress = new Progress();
+            m_Screen = new FightScreen(TableViewTests.PainterFor(m_Root), new Feedback(m_Progress, SoundTests.Sounds, _ => { }, _ => { }), m_Progress, () => { });
             m_Screen.Resize(Stage.MinHeight);
         }
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(m_Root);
+        public void TearDown()
+        {
+            Texts.Language = Language.English;
+            Object.DestroyImmediate(m_Root);
+        }
 
         [Test]
         public void ATapTakesACard()
@@ -1018,13 +1024,190 @@ namespace Game.Tests
             }
         }
 
+        [Test]
+        public void AWrongCardIsExplainedOnlyInTheFirstFight([Values] bool isFirst)
+        {
+            LearnAllBut(Tip.OneHigherOrLower);
+            Begin("9P | 6P 9P | 4S", "5S", isFirst: isFirst);
+            Assert.That(ShownTip, Is.Null, "nobody has done anything wrong");
+            Tap(Column(0));
+            Assert.That(ShownTip, Is.EqualTo(isFirst ? Tip.OneHigherOrLower : (Tip?)null));
+            Tap(Column(2));
+            Assert.That((ShownTip, m_Progress.Knows(Tip.OneHigherOrLower)), Is.EqualTo(((Tip?)null, isFirst)));
+            Tap(Column(0));
+            Assert.That(ShownTip, Is.Null, "it has been followed once");
+        }
+
+        [Test]
+        public void TheRuleHangsUnderTheWrongCardAndCoversNoOther()
+        {
+            LearnAllBut(Tip.OneHigherOrLower);
+            Begin("9P | 9P 9P 9P 9P 9P | 4S", "5S", isFirst: true);
+            foreach (int column in new[] { 0, 1 })
+            {
+                Tap(Column(column));
+                Assert.That(ShownTip, Is.EqualTo(Tip.OneHigherOrLower));
+                Assert.That(m_Screen.TipView.Area.yMax, Is.LessThan(m_Screen.Layout.Column(1, 4, 0).yMin));
+                Assert.That(Tail.x, Is.EqualTo(Column(column).x).Within(.1f));
+            }
+        }
+
+        [Test]
+        public void ALockedCardIsNotCalledWrong()
+        {
+            LearnAllBut(Tip.OneHigherOrLower);
+            Begin("6P 6P | 4S 9P | 4S", "5S", enemy: Boards.Enemy(s_Lock), isFirst: true);
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            Fight.LetNextFit();
+            int locked = Enumerable.Range(0, 3).First(i => m_Screen.Director.Shown.LockedFor(i) > 0);
+            m_Screen.Tick(FightScreen.DoubleTapTime);
+            Tap(Column(locked));
+            Assert.That(ShownTip, Is.Null);
+        }
+
+        [Test]
+        public void ThatNothingFitsIsSaidUntilACardWasDrawn()
+        {
+            LearnAllBut(Tip.Draw);
+            Begin("9P | 6P", "5S");
+            Assert.That(ShownTip, Is.Null, "the 6 fits");
+            Tap(Column(1));
+            Assert.That(ShownTip, Is.EqualTo(Tip.Draw));
+            Assert.That(Tail.x, Is.EqualTo(m_Screen.Layout.Deck.center.x));
+            Assert.That(m_Screen.TipView.Area.yMin, Is.GreaterThan(m_Screen.Layout.Deck.yMax));
+            Tap(Column(0));
+            Assert.That(ShownTip, Is.EqualTo(Tip.Draw), "a wrong card does not help");
+            Tap(m_Screen.Layout.Deck.center);
+            Assert.That(ShownTip, Is.Null);
+            Wait();
+            m_Screen.Tick(1);
+            Assert.That((ShownTip, m_Progress.Knows(Tip.Draw)), Is.EqualTo(((Tip?)null, true)));
+        }
+
+        [Test]
+        public void ASpareThatFitsIsBetterThanDrawing()
+        {
+            LearnAllBut(Tip.Draw);
+            const string names = "A23456789TJQK";
+            int spare = Boards.Fight("9P", "5S", HeroClass.Rogue).Spare.Rank;
+            string Name(int rank) => names[rank % 13].ToString().Replace("T", "10");
+            Begin($"9P {Name(spare + 1)}P", Name(spare + 7) + "S", HeroClass.Rogue);
+            Assert.That((Fight.Spare.Rank, Fight.CanTake(0)), Is.EqualTo((spare, false)));
+            Assert.That(ShownTip, Is.Null);
+            Begin($"9P {Name(spare + 4)}P", Name(spare + 7) + "S", HeroClass.Rogue);
+            Assert.That(ShownTip, Is.EqualTo(Tip.Draw), "neither of them fits");
+        }
+
+        [Test]
+        public void AFastPlayerIsNotToldAboutSkills()
+        {
+            LearnAllBut(Tip.ReadSkill, Tip.UseSkill);
+            Begin("9P 9P | 7P 6P", "5S");
+            m_Screen.Tick(1);
+            Assert.That(ShownTip, Is.EqualTo(Tip.ReadSkill));
+            Tap(Column(1));
+            m_Screen.Tick(FightScreen.TipPause - .1f);
+            Assert.That(ShownTip, Is.Null, "the energy under it can be seen while cards are taken");
+            m_Screen.Tick(.2f);
+            Assert.That(ShownTip, Is.EqualTo(Tip.ReadSkill));
+        }
+
+        [Test]
+        public void TheFirstReadySkillIsReadAndThenUsed()
+        {
+            LearnAllBut(Tip.ReadSkill, Tip.UseSkill);
+            Begin("9P 9P | 6P 6P 6P", "5S");
+            m_Screen.Tick(1);
+            Assert.That(ShownTip, Is.EqualTo(Tip.ReadSkill));
+            int slot = Enumerable.Range(0, Run.SkillSlots).First(i => Fight.CanCast(Fight.Run.Skills[i]));
+            Assert.That(Tail.x, Is.EqualTo(m_Screen.Layout.Skill(slot).center.x));
+            Vector2 skill = Skill(SkillId.Headbutt);
+            m_Screen.Press(skill);
+            m_Screen.Tick(FightScreen.HoldTime + .1f);
+            Assert.That((ShownTip, m_Screen.Hint.Bubble.IsVisible), Is.EqualTo(((Tip?)null, true)), "one bubble at a time");
+            m_Screen.Release(skill);
+            m_Screen.Tick(FightScreen.TipPause);
+            Assert.That(ShownTip, Is.EqualTo(Tip.UseSkill));
+            Tap(skill);
+            Wait();
+            m_Screen.Tick(FightScreen.TipPause);
+            Assert.That((ShownTip, m_Progress.Knows(Tip.UseSkill)), Is.EqualTo(((Tip?)null, true)));
+        }
+
+        [Test]
+        public void TheSkillThatWasReadIsTheOneToUse()
+        {
+            LearnAllBut(Tip.ReadSkill, Tip.UseSkill);
+            Begin("9P 9P | 6P 6P 6P", "5S");
+            int last = Enumerable.Range(0, Run.SkillSlots).Last(i => Fight.CanCast(Fight.Run.Skills[i]));
+            Vector2 skill = m_Screen.Layout.Skill(last).center;
+            m_Screen.Press(skill);
+            m_Screen.Tick(FightScreen.HoldTime + .1f);
+            m_Screen.Release(skill);
+            m_Screen.Tick(FightScreen.TipPause);
+            Assert.That((ShownTip, Tail.x), Is.EqualTo(((Tip?)Tip.UseSkill, skill.x)));
+        }
+
+        [Test]
+        public void ASkillWithATargetIsOnlyUsedOnceItHasHit()
+        {
+            LearnAllBut(Tip.UseSkill);
+            Begin("9P 9P | 6P 6P", "5S");
+            Tap(Skill(SkillId.Smash));
+            m_Screen.Tick(FightScreen.TipPause);
+            Assert.That((ShownTip, m_Progress.Knows(Tip.UseSkill)), Is.EqualTo(((Tip?)null, false)), "the frames show where to tap");
+            Tap(Column(0));
+            Assert.That(m_Progress.Knows(Tip.UseSkill));
+        }
+
+        [Test]
+        public void NothingIsSaidWithoutAReadySkill()
+        {
+            LearnAllBut(Tip.ReadSkill, Tip.UseSkill);
+            m_Screen.Begin(Boards.Fight("9P | 6P", "5S"));
+            m_Screen.Tick(FightScreen.TipPause);
+            Assert.That(ShownTip, Is.Null);
+        }
+
+        [Test]
+        public void EveryTipFitsOnTheStage([Values] Tip tip, [Values] Language language)
+        {
+            Texts.Language = language;
+            foreach (float x in new[] { -160f, 0, 160 })
+            {
+                m_Screen.TipView.Show(tip, new Vector2(x, 300), isUnder: false);
+                TextMeshPro words = m_Root.GetComponentsInChildren<TextMeshPro>().Single(text => text.name == "Words" && text.transform.parent.name == "Tip");
+                words.ForceMeshUpdate();
+                Bounds bounds = words.textBounds;
+                Rect area = m_Screen.TipView.Area;
+                Assert.That(bounds.size.x, Is.LessThan(area.width - 12));
+                Assert.That(bounds.size.y, Is.LessThan(area.height - 6));
+                Assert.That(area.xMin, Is.GreaterThanOrEqualTo(-Stage.Width / 2 + 7.9f));
+                Assert.That(area.xMax, Is.LessThanOrEqualTo(Stage.Width / 2 - 7.9f));
+            }
+        }
+
+        private Tip? ShownTip => m_Screen.TipView.Shown;
+
+        private Vector2 Tail => m_Root.GetComponentsInChildren<Transform>().Single(part => part.name == "Tail" && part.parent.name == "Tip").localPosition;
+
+        private void LearnAllBut(params Tip[] tips)
+        {
+            foreach (Tip tip in System.Enum.GetValues(typeof(Tip)))
+            {
+                if (!tips.Contains(tip))
+                    m_Progress.Learn(tip);
+            }
+        }
+
         /// <summary>The first six skills of the table have a slot, with energy for all of them.</summary>
-        private void Begin(string columns, string current, HeroClass hero = HeroClass.Warrior, EnemyDefinition enemy = null, Element element = Element.Poison)
+        private void Begin(string columns, string current, HeroClass hero = HeroClass.Warrior, EnemyDefinition enemy = null, Element element = Element.Poison, bool isFirst = false)
         {
             Fight fight = Boards.Fight(columns, current, hero, element, enemy ?? Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));
             for (int i = 0; i < 4; i++)
                 fight.GainEnergy((CardType)i, 9);
-            m_Screen.Begin(fight);
+            m_Screen.Begin(fight, isFirst);
             m_Screen.Tick(1);
         }
 
