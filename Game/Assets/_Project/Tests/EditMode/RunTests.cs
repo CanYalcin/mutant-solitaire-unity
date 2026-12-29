@@ -22,6 +22,15 @@ namespace Game.Tests
             Assert.That(run.Skills, Is.EqualTo(new[] { SkillId.Headbutt, SkillId.ExpiredMilk, SkillId.ShuffleAndHope, SkillId.Plaster, SkillId.AnyCard, SkillId.MicrowavedFish }));
         }
 
+        [Test]
+        public void ACheapSkillLiesBeforeADearOne()
+        {
+            var run = new Run(HeroClass.Warrior, Element.Poison, 1);
+            run.Add(SkillId.Headbutt);
+            run.StartFight();
+            Assert.That(run.Skills.Take(2), Is.EqualTo(new[] { SkillId.Headbutt, SkillId.Smash }), "2 energy before 3");
+        }
+
         private static Run NewRun(HeroClass hero = HeroClass.Warrior) => new Run(hero, Element.Poison, 1);
 
         /// <summary>Destroys every card.</summary>

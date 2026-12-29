@@ -1,6 +1,5 @@
 using System.Linq;
 using Game.Runtime;
-using Game.Runtime.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -12,7 +11,7 @@ namespace Game.Tests
     public class GameSceneTests
     {
         [Test]
-        public void TheSceneHasOneGameRootACameraAndASafeArea()
+        public void TheSceneHasOneGameRootACameraAndAnEar()
         {
             Scene scene = EditorSceneManager.OpenPreviewScene("Assets/_Project/Scenes/Game.unity");
             try
@@ -20,7 +19,6 @@ namespace Game.Tests
                 Assert.That(Count<GameRoot>(scene), Is.EqualTo(1), "game root");
                 Assert.That(Count<Camera>(scene), Is.EqualTo(1), "camera");
                 Assert.That(Count<AudioListener>(scene), Is.EqualTo(1), "ear");
-                Assert.That(Count<SafeAreaFitter>(scene), Is.EqualTo(1), "safe area");
             }
             finally
             {

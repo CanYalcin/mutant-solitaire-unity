@@ -8,7 +8,8 @@ namespace Game.Tests
 {
     public class BalanceTests
     {
-        // measured over 8000 runs; a planned change of the rules changes them too
+        // Measured over 8000 runs. These are no goals: the heroes are balanced later, with what players say. The test only
+        // notices when a change moves them without anybody meaning to.
         [TestCase(HeroClass.Warrior, Element.Poison, true, 27)]
         [TestCase(HeroClass.Warrior, Element.Electricity, true, 58)]
         [TestCase(HeroClass.Rogue, Element.Poison, true, 76)]

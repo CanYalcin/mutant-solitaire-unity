@@ -15,7 +15,6 @@ namespace Game.Core
         NextFitsAnything,
         ElementUsed,
         SkillUsed,
-        ItemUsed,
         SpareSwapped,
         SpareWaits,
         SpareTicked,
