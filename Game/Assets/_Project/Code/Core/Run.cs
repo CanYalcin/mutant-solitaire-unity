@@ -29,6 +29,7 @@ namespace Game.Core
         private readonly List<ItemId> m_ItemBag = new List<ItemId>();
         private Fight m_Fight;
         private Shop m_Shop;
+        private bool m_IsGivenUp;
 
         public Run(HeroClass hero, Element element, uint seed)
         {
@@ -59,9 +60,9 @@ namespace Game.Core
         /// <summary>The enemy that <see cref="StartFight"/> brings.</summary>
         public int NextIndex => m_Fight == null ? FightIndex : FightIndex + 1;
 
-        public bool IsFighting => m_Fight?.Outcome == Outcome.None;
+        public bool IsFighting => m_Fight?.Outcome == Outcome.None && !m_IsGivenUp;
         public bool IsWon => m_Fight?.Outcome == Outcome.Won && FightIndex == Enemies.All.Count - 1;
-        public bool IsLost => m_Fight?.Outcome == Outcome.Lost;
+        public bool IsLost => m_Fight?.Outcome == Outcome.Lost || m_IsGivenUp;
 
         /// <summary>Only these can be used in a fight.</summary>
         public IReadOnlyList<SkillId> Skills => m_Skills;
@@ -93,6 +94,16 @@ namespace Game.Core
             m_Skills.Sort(CompareForFight);
             m_Shop = null;
             return m_Fight = new Fight(this, Enemies.All[FightIndex]);
+        }
+
+        /// <summary>Loses the run, between two fights against the enemy that would have come next.</summary>
+        public void GiveUp()
+        {
+            if (IsWon || IsLost)
+                return;
+            if (!IsFighting)
+                FightIndex = NextIndex;
+            m_IsGivenUp = true;
         }
 
         /// <summary>The same shop until the next fight, so leaving and coming back does not change what it offers.</summary>

@@ -13,13 +13,16 @@ namespace Game.Runtime
         private readonly TMP_FontAsset m_Bold;
         private readonly TMP_FontAsset m_Normal;
         private readonly Transform m_Root;
+        private readonly int m_Lift;
 
-        public Painter(ArtSet art, TMP_FontAsset bold, TMP_FontAsset normal, Transform root)
+        /// <param name="lift">Added to every order, for something that lies over a whole screen.</param>
+        public Painter(ArtSet art, TMP_FontAsset bold, TMP_FontAsset normal, Transform root, int lift = 0)
         {
             Art = art;
             m_Bold = bold;
             m_Normal = normal;
             m_Root = root;
+            m_Lift = lift;
         }
 
         public ArtSet Art { get; }
@@ -28,7 +31,7 @@ namespace Game.Runtime
         public GameObject Root => m_Root.gameObject;
 
         /// <summary>The same painter with a root of its own, which can be hidden as a whole.</summary>
-        public Painter On(string name) => new Painter(Art, m_Bold, m_Normal, Group(name));
+        public Painter On(string name, int lift = 0) => new Painter(Art, m_Bold, m_Normal, Group(name), m_Lift + lift);
 
         public Transform Group(string name)
         {
@@ -43,7 +46,7 @@ namespace Game.Runtime
             renderer.transform.SetParent(parent != null ? parent : m_Root, false);
             renderer.sharedMaterial = Art.PictureMaterial;
             renderer.sprite = sprite;
-            renderer.sortingOrder = order;
+            renderer.sortingOrder = order + m_Lift;
             return renderer;
         }
 
@@ -66,7 +69,7 @@ namespace Game.Runtime
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.richText = false;
-            text.sortingOrder = order;
+            text.sortingOrder = order + m_Lift;
             return text;
         }
 
@@ -114,5 +117,6 @@ namespace Game.Runtime
         public const int Rising = 260;
         public const int Hint = 300;
         public const int HintText = 310;
+        public const int Question = 400; // the lift of a whole screen over another
     }
 }

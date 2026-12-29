@@ -177,5 +177,27 @@ namespace Game.Tests
             run.StartFight();
             Assert.That(run.FightIndex, Is.EqualTo(1));
         }
+
+        [Test]
+        public void ARunThatIsGivenUpIsLostWhereItStood([Values] bool isDuringAFight)
+        {
+            var run = new Run(HeroClass.Rogue, Element.Electricity, 1);
+            Fight fight = run.StartFight();
+            if (!isDuringAFight)
+                fight.DestroyRandom(100);
+            run.GiveUp();
+            Assert.That((run.IsLost, run.IsWon, run.IsFighting), Is.EqualTo((true, false, false)));
+            Assert.That(run.FightIndex, Is.EqualTo(isDuringAFight ? 0 : 1), "after a win the next enemy is the one it gave up against");
+            Assert.That(() => run.StartFight(), Throws.InvalidOperationException);
+        }
+
+        [Test]
+        public void ARunThatIsOverCannotBeGivenUp()
+        {
+            var run = new Run(HeroClass.Rogue, Element.Electricity, 1) { FightIndex = Enemies.All.Count - 1 };
+            run.StartFight().DestroyRandom(100);
+            run.GiveUp();
+            Assert.That((run.IsWon, run.IsLost, run.FightIndex), Is.EqualTo((true, false, Enemies.All.Count - 1)));
+        }
     }
 }

@@ -287,5 +287,92 @@ namespace Game.Tests
             Flow.GoBack();
             Assert.That(Flow.Current, Is.SameAs(Flow.Heroes));
         }
+
+        [Test]
+        public void OnlyARunCanBeGivenUp([ValueSource(nameof(s_Screens))] string screen)
+        {
+            GoTo(screen);
+            Tap("Settings");
+            Assert.That(IsThere("Give Up"), Is.EqualTo(screen != "Heroes" && screen != "End"));
+        }
+
+        [Test]
+        public void ARunIsGivenUpAfterAQuestion([Values("Table", "Next Enemy", "Shop")] string screen)
+        {
+            GoTo(screen);
+            Tap("Settings");
+            UnityEngine.Vector2 first = Place("Give Up");
+            Tap("Give Up");
+            Assert.That(Words("Question"), Is.EqualTo($"{Texts.GiveUpQuestion} {Texts.GiveUpMeans}"));
+            Assert.That(IsThere("Done"), "the settings stay in sight");
+            Assert.That(Look("Yes").Find("Box").GetComponent<UnityEngine.SpriteRenderer>().bounds.Contains(first), Is.False, "the finger is still there");
+            Tap("Yes");
+            Assert.That(Flow.Current, Is.InstanceOf<EndScreen>());
+            Assert.That((IsThere("Done"), IsThere("Question")), Is.EqualTo((false, false)));
+            Assert.That((Words("Title"), Words("How Far")), Is.EqualTo(("You lost", screen == "Table" ? "Fight 1 of 5" : "Fight 2 of 5")));
+            Assert.That(Look("Enemy").GetComponent<UnityEngine.SpriteRenderer>().sprite.name, Does.EndWith("_1"), "it laughs");
+            Tap("Another");
+            Assert.That(Words("Longest Run"), Does.EndWith(screen == "Table" ? "Fight 1 of 5" : "Fight 2 of 5"));
+            Tap("Go");
+            Assert.That((Flow.Current, Flow.Run.FightIndex), Is.EqualTo(((IScreen)Flow.Table, 0)));
+        }
+
+        [Test]
+        public void TheRunGoesOnWhenItIsNotGivenUp([Values("Table", "Shop")] string screen)
+        {
+            GoTo(screen);
+            IScreen before = Flow.Current;
+            Tap("Settings");
+            Tap("Give Up");
+            Tap("Keep Playing");
+            Assert.That((Flow.Current, Flow.Run.IsLost, IsThere("Licences")), Is.EqualTo((before, false, false)));
+        }
+
+        [Test]
+        public void ATapBesideTheQuestionOnlyClosesIt([Values] bool isBackButton)
+        {
+            GoTo("Table");
+            Tap("Settings");
+            Tap("Give Up");
+            Tap(Place("Question") + new UnityEngine.Vector2(-125, 105)); // the buttons are lower
+            Wait();
+            Assert.That(IsThere("Question"), "a tap on the panel itself does nothing");
+            if (isBackButton)
+                Flow.GoBack();
+            else
+                Tap(Place("Done"));
+            Wait();
+            Assert.That((IsThere("Question"), Flow.Current is SettingsScreen, Flow.Run.IsLost), Is.EqualTo((false, true, false)));
+        }
+
+        [Test]
+        public void ADoubleTapOnGiveUpOnlyAsks()
+        {
+            GoTo("Table");
+            Tap("Settings");
+            UnityEngine.Vector2 giveUp = Place("Give Up");
+            Tap(giveUp);
+            Flow.Tick(.1f);
+            Tap(giveUp);
+            Assert.That((IsThere("Question"), Flow.Run.IsLost), Is.EqualTo((true, false)));
+        }
+
+        [Test]
+        public void TheQuestionFitsAndLiesOverTheSettings([Values(Stage.MinHeight, 760)] float height, [Values] Language language)
+        {
+            Phone = language;
+            Start(null, height);
+            GoTo("Table");
+            Tap("Settings");
+            AssertThatEverythingFits("settings", height);
+            int highest = Orders(Flow.Current).Max();
+            Tap("Give Up");
+            AssertThatEverythingFits("question", height);
+            Assert.That(Orders(Flow.Current).Min(), Is.GreaterThan(highest));
+            foreach (string button in new[] { "Keep Playing", "Yes" })
+                Assert.That(Look(button).Find("Box").GetComponent<UnityEngine.Renderer>().sortingOrder, Is.GreaterThan(Look("Question").GetComponent<UnityEngine.Renderer>().sortingOrder), button);
+        }
+
+        private int[] Orders(IScreen screen) => Look(screen is SettingsScreen ? "Settings Page" : "Give Up Page").GetComponentsInChildren<UnityEngine.Renderer>().Select(part => part.sortingOrder).ToArray();
     }
 }

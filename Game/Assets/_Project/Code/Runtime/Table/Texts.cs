@@ -60,6 +60,10 @@ namespace Game.Runtime
         public static string Vibration => In("Vibration", "Titreşim");
         public static string Licences => In("Licences", "Lisanslar");
         public static string Credits => In("Credits", "Emeği Geçenler");
+        public static string GiveUp => In("Give up", "Turu bırak");
+        public static string GiveUpQuestion => In("Give up this run?", "Turu bırakıyor musun?");
+        public static string GiveUpMeans => In("It ends here. The next one starts with the first enemy.", "Tur burada biter. Sonraki tur ilk düşmandan başlar.");
+        public static string KeepPlaying => In("Keep playing", "Oynamaya devam");
         public static string Back => In("Back", "Geri");
         public static string CreditsText => In(
             "Game, ideas and decisions\nMuhammed Can Yalçın\n\nFont\nBaloo 2 by The Baloo 2 Project Authors",
