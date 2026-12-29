@@ -40,7 +40,7 @@ namespace Game.Runtime
         private bool m_CanBuy;
 
         /// <param name="look">Shows one of the player's own things on its page.</param>
-        public ShopScreen(Painter painter, Feedback feedback, Action<Page> open, Action done, Action<Thing> look) : base(painter, feedback, Page.Shop, open, done)
+        public ShopScreen(Painter painter, Feedback feedback, Action<Page> open, Action done, Action settings, Action<Thing> look) : base(painter, feedback, Page.Shop, open, done, settings)
         {
             m_Look = look;
             m_Keeper = painter.Picture("Shopkeeper", painter.Art.Shopkeeper, Order.Enemy);

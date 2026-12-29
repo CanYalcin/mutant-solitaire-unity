@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace Game.Runtime
 
         private readonly ArtSet m_Art;
         private readonly SpriteRenderer m_Picture;
+        private readonly List<FightEvent> m_Heard = new List<FightEvent>(); // what the open card tells
         private ShownFight m_Fight;
         private Vector2 m_Feet;
         private float m_Height;
@@ -50,6 +52,7 @@ namespace Game.Runtime
             {
                 m_Fight = fight;
                 m_Swollen = m_Lean = m_Hop = 0;
+                m_Heard.Clear();
                 Open.Hide();
             }
             int mood = fight.Outcome switch
@@ -70,26 +73,22 @@ namespace Game.Runtime
         /// <summary>The last card of the enemy stays open until the next one.</summary>
         public void Hear(in FightEvent happened)
         {
+            Tell(happened);
             switch (happened.Kind)
             {
                 case FightEventKind.EnemyPlayed:
-                    Lay(happened);
                     Open.Turn(IsKnown(happened.EnemyCard));
                     m_Lean = k_LeanTime;
                     break;
                 case FightEventKind.ChargeReleased:
-                    Lay(happened);
                     Open.Pop();
                     m_Lean = k_LeanTime;
-                    break;
-                case FightEventKind.ChargeTicked:
-                    Lay(happened);
-                    Open.PopClock();
                     break;
                 case FightEventKind.NextHitStronger:
                     m_Puff.Start();
                     break;
                 case FightEventKind.ChargeStarted:
+                case FightEventKind.ChargeTicked:
                 case FightEventKind.ChargeDelayed:
                     Open.PopClock();
                     break;
@@ -97,14 +96,18 @@ namespace Game.Runtime
                     m_Hop = k_HopTime;
                     break;
                 case FightEventKind.EnemySkipped:
-                    Open.Show(m_Art.Item(ItemId.DoNotDisturbSign), "…", Texts.Skips); // nothing else makes it skip
                     Open.Pop();
                     break;
-                case FightEventKind.NothingHappened:
-                case FightEventKind.GuardUsed:
-                    Open.Show(Open.Picture.sprite, Open.Title, $"{Open.Text}. {Texts.NothingHappens}");
-                    break;
             }
+        }
+
+        /// <summary>Lays the same card open as the view before, and what it had not shown yet of the last command.</summary>
+        public void TakeOver(EnemyView before)
+        {
+            foreach (FightEvent happened in before.m_Heard)
+                Tell(happened);
+            foreach (FightEvent happened in m_Fight.Fight.Events)
+                Tell(happened);
         }
 
         public void Tick(float seconds)
@@ -142,7 +145,29 @@ namespace Game.Runtime
             return false;
         }
 
-        private void Lay(in FightEvent played) =>
-            Open.Show(m_Art.Action(played.EnemyCard), Texts.Name(played.EnemyCard), Texts.Effect(played.EnemyCard, played.Amount));
+        /// <summary>Changes the words of the open card.</summary>
+        private void Tell(in FightEvent happened)
+        {
+            switch (happened.Kind)
+            {
+                case FightEventKind.EnemyPlayed:
+                case FightEventKind.ChargeReleased:
+                case FightEventKind.ChargeTicked:
+                    m_Heard.Clear();
+                    Open.Show(m_Art.Action(happened.EnemyCard), Texts.Name(happened.EnemyCard), Texts.Effect(happened.EnemyCard, happened.Amount));
+                    break;
+                case FightEventKind.EnemySkipped:
+                    m_Heard.Clear();
+                    Open.Show(m_Art.Item(ItemId.DoNotDisturbSign), "…", Texts.Skips); // nothing else makes it skip
+                    break;
+                case FightEventKind.NothingHappened:
+                case FightEventKind.GuardUsed:
+                    Open.Show(Open.Picture.sprite, Open.Title, $"{Open.Text}. {Texts.NothingHappens}");
+                    break;
+                default:
+                    return;
+            }
+            m_Heard.Add(happened);
+        }
     }
 }

@@ -128,6 +128,16 @@ namespace Game.Tests
                 Assert.That(bounds.max.y, Is.LessThanOrEqualTo(box.bounds.max.y), message + " in " + box.bounds);
             }
             AssertThatTheCornersAreFree(what);
+            AssertThatTheTitleLeavesTheUpperRightCorner(what);
+        }
+
+        private void AssertThatTheTitleLeavesTheUpperRightCorner(string what)
+        {
+            foreach (string name in new[] { "Gold", "Settings" })
+            {
+                if (IsThere("Title") && IsThere(name))
+                    Assert.That(Look("Title").GetComponent<TextMeshPro>().textBounds.max.x + Place("Title").x, Is.LessThan(Look(name).GetComponentInChildren<SpriteRenderer>().bounds.min.x), $"{what}: {name}");
+            }
         }
 
         /// <summary>The ball of the thumb touches the lower corners when the phone lies in the hand.</summary>

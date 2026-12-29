@@ -74,6 +74,13 @@ namespace Game.Runtime
             Draw();
         }
 
+        /// <summary>Goes on with a fight that another director has shown until now.</summary>
+        public void TakeOver(Director before)
+        {
+            Enemy.TakeOver(before.Enemy);
+            Draw(); // the clock hangs on the open card
+        }
+
         /// <summary>Shows what the last command did. Taking and swapping cards never makes anybody wait.</summary>
         public void Play()
         {

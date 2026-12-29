@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
 using TMPro;
@@ -40,13 +41,14 @@ namespace Game.Runtime
         private readonly Director m_Director;
         private readonly Feedback m_Feedback;
         private readonly HintView m_Hint;
+        private readonly GearView m_Gear;
         private readonly SpriteRenderer m_ResultPanel;
         private readonly TextMeshPro m_Result;
         private float m_StageHeight;
         private int m_Held = -1; // the skill slot under the finger
         private float m_HeldTime;
         private float m_ResultAge;
-        private float m_Age; // of the fight
+        private float m_Age; // since the fight began or came back from the settings
         private Spot m_LastSpot;
         private int m_LastIndex;
         private float m_SinceTap;
@@ -57,12 +59,13 @@ namespace Game.Runtime
         private Card m_WaitingCard;
         private int m_WaitingRank;
 
-        public FightScreen(Painter painter, Feedback feedback)
+        public FightScreen(Painter painter, Feedback feedback, Action settings)
         {
             m_Root = painter.Root;
             m_Feedback = feedback;
             m_Director = new Director(painter, feedback);
             m_Hint = new HintView(painter);
+            m_Gear = new GearView(painter, settings);
             m_ResultPanel = painter.Picture("Result", painter.Art.Bubble, Order.Hint);
             m_ResultPanel.drawMode = SpriteDrawMode.Sliced;
             m_ResultPanel.size = new Vector2(250, 96);
@@ -74,7 +77,11 @@ namespace Game.Runtime
         public bool IsShown
         {
             get => m_Root.activeSelf;
-            set => m_Root.SetActive(value);
+            set
+            {
+                m_Root.SetActive(value);
+                m_Age = 0;
+            }
         }
 
         public Fight Fight { get; private set; }
@@ -100,7 +107,7 @@ namespace Game.Runtime
             m_LastSpot = Spot.Nothing;
             m_NewColumn = -1;
             LetGo();
-            m_Director.Layout = new TableLayout(m_StageHeight, fight.ColumnCount);
+            Place();
             Refresh();
         }
 
@@ -111,9 +118,15 @@ namespace Game.Runtime
             if (Fight == null)
                 return;
             LetGo();
-            m_Director.Layout = new TableLayout(stageHeight, Fight.ColumnCount);
+            Place();
             m_Director.Draw();
             ShowResult();
+        }
+
+        private void Place()
+        {
+            m_Director.Layout = new TableLayout(m_StageHeight, Fight.ColumnCount);
+            m_Gear.Place(Layout);
         }
 
         /// <summary>After a change of the fight that no command has made.</summary>
@@ -158,7 +171,13 @@ namespace Game.Runtime
         {
             LetGo();
             if (m_Age < DoubleTapTime)
-                return; // the tap that closed the last result
+                return; // the tap that closed the last result or the settings
+            if (TableLayout.Touch(Layout.Settings).Contains(point))
+            {
+                m_Feedback.Play(Sound.Button);
+                m_Gear.Tapped();
+                return;
+            }
             if (m_IsEnemysTurn)
                 return; // it is short, and a tap that still counts after it would mostly be a mistake
             (Spot spot, int index) = Find(point);
