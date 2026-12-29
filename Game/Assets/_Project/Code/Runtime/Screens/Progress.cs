@@ -8,8 +8,12 @@ namespace Game.Runtime
     [Serializable]
     internal sealed class Progress
     {
-        [SerializeField] private HeroClass m_Hero;
-        [SerializeField] private Element m_Element = Element.Poison;
+        // the first start offers the easiest pair
+        private const HeroClass k_FirstHero = HeroClass.Rogue;
+        private const Element k_FirstElement = Element.Electricity;
+
+        [SerializeField] private HeroClass m_Hero = k_FirstHero;
+        [SerializeField] private Element m_Element = k_FirstElement;
         [SerializeField] private int[] m_LongestRuns = new int[0]; // by hero
         [SerializeField] private int m_KnownTips; // one bit for each
         [SerializeField] private Language m_Language;
@@ -64,9 +68,9 @@ namespace Game.Runtime
             if (!Enum.IsDefined(typeof(Language), progress.m_Language))
                 progress.m_Language = phone;
             if (!Enum.IsDefined(typeof(HeroClass), progress.m_Hero))
-                progress.m_Hero = HeroClass.Warrior;
+                progress.m_Hero = k_FirstHero;
             if (!Enum.IsDefined(typeof(Element), progress.m_Element) || progress.m_Element == Element.None)
-                progress.m_Element = Element.Poison;
+                progress.m_Element = k_FirstElement;
             int heroes = Enum.GetValues(typeof(HeroClass)).Length;
             progress.m_LongestRuns ??= new int[0];
             if (progress.m_LongestRuns.Length < heroes)

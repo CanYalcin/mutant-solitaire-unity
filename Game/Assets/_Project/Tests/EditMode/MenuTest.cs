@@ -11,6 +11,9 @@ namespace Game.Tests
     /// <summary>The whole game without its scene, played by taps.</summary>
     public abstract class MenuTest
     {
+        /// <summary>The first hero in the row with the first element, before any run.</summary>
+        internal const string Warrior = "{\"m_Hero\":0,\"m_Element\":1}";
+
         private GameObject m_Root;
 
         internal Flow Flow { get; private set; }
@@ -29,7 +32,7 @@ namespace Game.Tests
         {
             Saved = null;
             Phone = Language.English;
-            Start(null);
+            Start(Warrior);
         }
 
         [TearDown]
