@@ -29,6 +29,7 @@ namespace Game.Core
         private readonly List<int> m_Picks = new List<int>(MaxColumns);
         private readonly List<FightEvent> m_Events = new List<FightEvent>(64);
         private int m_NextId;
+        private bool m_IsSwapOpen; // it can still be taken back
 
         internal Fight(Run run, EnemyDefinition enemy) : this(run, enemy, new List<Card>[enemy.Columns], null)
         {
@@ -125,6 +126,7 @@ namespace Game.Core
             if (Chain > BestChain)
                 BestChain = Chain;
             Add(new FightEvent(FightEventKind.CardTaken, column, Current.Id, Current.Type, after: Current.Rank));
+            KeepSwap();
             GainEnergy(Current.Type, 1);
             OpenFront(column);
             UseKey(Current);
@@ -147,6 +149,7 @@ namespace Game.Core
             LastChain = Chain;
             Chain = 0;
             NextFitsAnything = false;
+            KeepSwap();
             if (SpareTurns > 0)
             {
                 SpareTurns--;
@@ -161,15 +164,26 @@ namespace Game.Core
             return true;
         }
 
+        /// <summary>A second swap takes the first one back, as long as the current card is still the same.</summary>
         public bool SwapSpare()
         {
             m_Events.Clear();
             if (Outcome != Outcome.None || Spare == null || SpareTurns > 0)
                 return false;
             (Current, Spare) = (Spare, Current);
-            SpareTurns = SpareRecharge;
+            m_IsSwapOpen = !m_IsSwapOpen;
             Add(new FightEvent(FightEventKind.SpareSwapped, id: Current.Id, type: Current.Type, after: Current.Rank));
             return true;
+        }
+
+        /// <summary>The swapped card was used or is gone.</summary>
+        private void KeepSwap()
+        {
+            if (!m_IsSwapOpen)
+                return;
+            m_IsSwapOpen = false;
+            SpareTurns = SpareRecharge;
+            Add(new FightEvent(FightEventKind.SpareWaits, id: Spare.Id, after: SpareTurns));
         }
 
         private void Add(FightEvent happened) => m_Events.Add(happened);

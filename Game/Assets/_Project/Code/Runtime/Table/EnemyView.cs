@@ -6,6 +6,12 @@ namespace Game.Runtime
     /// <summary>The enemy with its deck and the card it has played last.</summary>
     internal sealed class EnemyView
     {
+        /// <summary>A mood, see <see cref="ArtSet.Enemy"/>.</summary>
+        public const int Laughs = 1;
+
+        /// <summary>A mood, see <see cref="ArtSet.Enemy"/>.</summary>
+        public const int Cries = 2;
+
         private const float k_LeanTime = .3f;
         private const float k_LeanAngle = -9;
         private const float k_Swell = .04f; // while it charges
@@ -14,8 +20,6 @@ namespace Game.Runtime
         private const float k_Tremble = 1.3f;
         private const float k_HopTime = .6f;
         private const float k_HopHeight = 12;
-        private const int k_Laughs = 1;
-        private const int k_Cries = 2;
 
         private readonly ArtSet m_Art;
         private readonly SpriteRenderer m_Picture;
@@ -50,8 +54,8 @@ namespace Game.Runtime
             }
             int mood = fight.Outcome switch
             {
-                Outcome.Won => k_Cries,
-                Outcome.Lost => k_Laughs,
+                Outcome.Won => Cries,
+                Outcome.Lost => Laughs,
                 _ => 0
             };
             m_Picture.sprite = m_Art.Enemy(fight.Enemy.Id, mood);

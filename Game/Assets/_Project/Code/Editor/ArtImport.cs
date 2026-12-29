@@ -37,17 +37,19 @@ namespace Game.Editor
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             // round corners are small, so a tight outline would save little and cost many vertices
-            settings.spriteMeshType = folder == "Enemies" ? SpriteMeshType.Tight : SpriteMeshType.FullRect;
+            settings.spriteMeshType = folder is "Enemies" or "People" ? SpriteMeshType.Tight : SpriteMeshType.FullRect;
             settings.spriteGenerateFallbackPhysicsOutline = false;
             importer.SetTextureSettings(settings);
             importer.spriteBorder = Path.GetFileNameWithoutExtension(assetPath) switch
             {
                 "Pill" => Vector4.one * 44,
                 "Bubble" => Vector4.one * 72,
+                "Picked" => Vector4.one * 64,
+                "Tag" => Vector4.one * 42,
                 _ => Vector4.zero
             };
             // the atlas compresses its pictures itself, twice would only blur them
-            bool isAlone = folder is "Enemies" or "Background";
+            bool isAlone = folder is "Enemies" or "People" or "Background";
             importer.textureCompression = isAlone ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
@@ -82,13 +84,16 @@ namespace Game.Editor
             Fill(target, "m_Elements", elements.Select(element => $"Ui/Element_{element}"));
             Fill(target, "m_ElementsOff", elements.Select(element => $"Ui/ElementOff_{element}"));
             Fill(target, "m_HeroBacks", new[] { "Cards/Back_Sword", "Cards/Back_Mask" });
+            Fill(target, "m_Heroes", Enum.GetNames(typeof(HeroClass)).Select(hero => $"People/Hero_{hero}"));
+            target.FindProperty("m_Shopkeeper").objectReferenceValue = Load("People/Shopkeeper");
             target.FindProperty("m_EnemyBack").objectReferenceValue = Load("Cards/Back_Enemy");
             target.FindProperty("m_Background").objectReferenceValue = Load("Background/Street");
             foreach (string name in new[] { "Target", "Lock", "Key" })
                 target.FindProperty("m_" + name).objectReferenceValue = Load("Cards/" + name);
-            foreach (string name in new[] { "SkillEmpty", "Heart", "Shield", "Clock", "Pill", "Bubble", "BubbleTail", "ElementRing", "ElementQuarter", "Badge", "Coin", "Fist", "ActionFront", "ActionBack" })
+            foreach (string name in new[] { "SkillEmpty", "Heart", "Shield", "Clock", "Pill", "Bubble", "BubbleTail", "ElementRing", "ElementQuarter", "Badge", "Coin", "Fist", "ActionFront", "ActionBack", "ShopTab", "SkillsTab", "ItemEmpty", "Picked", "Tag", "Arrow", "Gear", "Licences", "Credits" })
                 target.FindProperty("m_" + name).objectReferenceValue = Load("Ui/" + name);
             target.FindProperty("m_OutlinedFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Fonts/Baloo2-ExtraBold Outline.mat");
+            target.FindProperty("m_FontLicence").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Fonts/OFL.txt");
             target.FindProperty("m_PictureMaterial").objectReferenceValue = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
             target.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssetIfDirty(set);

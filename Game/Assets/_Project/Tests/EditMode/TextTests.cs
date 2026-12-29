@@ -70,6 +70,23 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheTextsOfItemsHaveTheNumbersOfTheRules()
+        {
+            var ids = (ItemId[])Enum.GetValues(typeof(ItemId));
+            Assert.That(ids.Select(Texts.Name), Is.Unique);
+            Assert.That(ids.Select(Texts.Effect), Is.Unique);
+            Assert.That(ids.Count(id => Texts.Effect(id).Contains($"{Fight.ItemEnergy} {CardName(id)} energy")), Is.EqualTo(4));
+            Assert.That(Texts.Effect(ItemId.LastToiletRoll), Does.Contain($"{Fight.ItemArmor} armor"));
+
+            static string CardName(ItemId id) => id <= ItemId.WornOutShoe ? ((CardType)(int)id).ToString().ToLowerInvariant() : "no";
+        }
+
+        [TestCase(Element.Poison, "destroys 1 random card.", "it is 6.")]
+        [TestCase(Element.Electricity, "makes 1 front card fit yours.", "it is 5.")]
+        public void TheTextsOfElementsHaveTheNumbersOfTheRules(Element element, string first, string most) =>
+            Assert.That(Texts.Effect(element), Does.Contain(first).And.EndWith(most));
+
+        [Test]
         public void EveryTextFitsItsPlace()
         {
             Painter painter = TableViewTests.PainterFor(m_Root);

@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using Game.Core;
 
 namespace Game.Runtime
@@ -10,10 +11,140 @@ namespace Game.Runtime
         public const string NothingHappens = "Nothing happens.";
         public const string GoOn = "Tap to go on";
 
-        public static string Outcome(Run run) =>
-            run.IsWon ? "You beat them all!" : run.IsLost ? "You lost" : "You won!";
+        public const string Won = "You won!";
+        public const string FightNow = "Fight!";
+        public const string Done = "Done";
+        public const string TapToSee = "Tap to see what it does.";
+        public const string Sold = "Sold!";
+        public const string Yours = "Yours";
+        public const string InTheNextFight = "In the next fight";
+        public const string InTheBag = "In the bag";
+        public const string NothingYet = "Nothing yet";
+        public const string YourSkills = "Your skills";
+        public const string YourItems = "Your items";
+        public const string OnlySlotsWork = "Only what is in a slot works in a fight. Tap something twice to move it.";
+        public const string TakeAlong = "Take along";
+        public const string PutAway = "Put away";
+        public const string Swap = "Swap";
+        public const string Cancel = "Cancel";
+        public const string WhichGoesOut = "Tap the one above that goes out.";
+        public const string New = "New!";
+        public const string Again = "Again!";
+        public const string AnotherHero = "Another hero";
+        public const string LongestRunEver = "Longest run!";
+
+        public const string Settings = "Settings";
+        public const string Licences = "Licences";
+        public const string Credits = "Credits";
+        public const string Back = "Back";
+        public const string CreditsText =
+            "Game, ideas and decisions\nMuhammed Can Yalçın\n\nFont\nBaloo 2 by The Baloo 2 Project Authors";
+
+        /// <param name="page">From 1.</param>
+        public static string PageNumber(int page, int count) => $"{page} / {count}";
+
+        /// <summary>Joins the lines of a text file to paragraphs. Headings in capitals and rulers stay alone.</summary>
+        public static string Paragraphs(string file) =>
+            Regex.Replace(file.Replace("\r", ""), @"(?<=[^\n-])(?<!^[A-Z &]{1,30})\n(?=[^\n-])", " ", RegexOptions.Multiline);
+
+        private static readonly string[] s_Jokes =
+        {
+            "No refunds.", "Cash only. I am the cash.", "You break it, you buy it. You buy it, you break it.", "Everything is fresh. Except the milk."
+        };
+
+        /// <param name="number">Any, they come again and again.</param>
+        public static string Joke(int number) => s_Jokes[number % s_Jokes.Length];
+
+        public static string Buy(int price) => $"Buy {price}";
+
+        /// <param name="gold">What is left, or less than 0 when there is not enough.</param>
+        public static string After(int gold) => gold < 0 ? $"You need {-gold} more gold." : $"After that you have {gold} gold.";
+
+        public static string WhereItIs(bool hasSlot) => hasSlot ? "It is ready for the next fight." : "It is in the bag, no slot was free.";
+
+        public static string Name(Page page) => page switch
+        {
+            Page.Shop => "Shop",
+            Page.Skills => "Skills",
+            Page.Items => "Items",
+            _ => throw new ArgumentOutOfRangeException(nameof(page), page, null)
+        };
+
+        public static string End(Run run) => run.IsWon ? "You beat them all!" : "You lost";
+
+        public static string HowFar(Run run) => run.IsWon ? $"All {Enemies.All.Count} fights!" : FightNumber(run.FightIndex);
 
         public static string SkillBan(int turns) => $"No skills for {Count(turns, "turn")}";
+
+        public const string WhoGoesOut = "Who goes out?";
+        public const string GoOut = "Go out";
+
+        public static string Name(HeroClass hero) => hero switch
+        {
+            HeroClass.Warrior => "Warrior",
+            HeroClass.Rogue => "Rogue",
+            _ => throw new ArgumentOutOfRangeException(nameof(hero), hero, null)
+        };
+
+        public static string Rule(HeroClass hero) => hero switch
+        {
+            HeroClass.Warrior => "Each hit it takes gives 1 sword energy.",
+            HeroClass.Rogue => "Keeps a spare card to swap in.",
+            _ => throw new ArgumentOutOfRangeException(nameof(hero), hero, null)
+        };
+
+        public static string Name(Element element) => element switch
+        {
+            Element.Poison => "Poison",
+            Element.Electricity => "Electricity",
+            _ => throw new ArgumentOutOfRangeException(nameof(element), element, null)
+        };
+
+        public static string Effect(Element element)
+        {
+            int first = Fight.ElementCards(element, 1);
+            string tap = element == Element.Poison ? $"destroys {Count(first, "random card")}" : $"makes {Count(first, "front card")} fit yours";
+            return $"{Fight.CardsPerCharge} cards in one chain fill the ring. A tap then {tap}. With {Fight.MaxCharges} rings saved up it is {Fight.ElementCards(element, Fight.MaxCharges)}.";
+        }
+
+        /// <param name="reached">See <see cref="Progress.LongestRun"/>.</param>
+        public static string LongestRun(int reached) =>
+            reached <= 0 ? "No run yet" : $"Longest run: {(reached > Enemies.All.Count ? $"all {Enemies.All.Count} fights!" : FightNumber(reached - 1))}";
+
+        /// <param name="index">From 0.</param>
+        public static string FightNumber(int index) => $"Fight {index + 1} of {Enemies.All.Count}";
+
+        public static string Name(EnemyId id) => id switch
+        {
+            EnemyId.QueueCutter => "Queue Cutter",
+            EnemyId.SalesStaff => "Sales Staff",
+            EnemyId.Landlord => "Landlord",
+            EnemyId.TrafficOfficer => "Traffic Officer",
+            EnemyId.AngryCustomer => "Angry Customer",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
+        /// <summary>What there is to know before the fight.</summary>
+        public static string About(EnemyId id) => id switch
+        {
+            EnemyId.QueueCutter => "Was here first. Always.",
+            EnemyId.SalesStaff => "Can I help you? Can I? Can I?",
+            EnemyId.Landlord => "The rent is due. Again.",
+            EnemyId.TrafficOfficer => "You were going too fast.",
+            EnemyId.AngryCustomer => "Has not kept the receipt.",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
+        /// <summary>What the enemy says about the end of the run.</summary>
+        public static string LastWord(EnemyId id, bool isBeaten) => isBeaten ? "I want a refund!" : id switch
+        {
+            EnemyId.QueueCutter => "Get in line!",
+            EnemyId.SalesStaff => "Please come again!",
+            EnemyId.Landlord => "The rent was due!",
+            EnemyId.TrafficOfficer => "Nothing to see here!",
+            EnemyId.AngryCustomer => "One star!",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
 
         public static string Name(SkillId id) => id switch
         {
@@ -59,6 +190,28 @@ namespace Game.Runtime
             SkillId.Peek => "Turn over the card behind every front card.",
             SkillId.MicrowavedFish => $"Destroy {Count(amount, "random card")}.",
             SkillId.FakeCharger => amount > 0 ? "Get a new card that fits a front card. Your chain goes on." : "Get a new card. Your chain goes on.",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
+        public static string Name(ItemId id) => id switch
+        {
+            ItemId.BluntBreadKnife => "Blunt Bread Knife",
+            ItemId.BrokenSelfieStick => "Broken Selfie Stick",
+            ItemId.HalfEatenChocolateHeart => "Half-eaten Chocolate Heart",
+            ItemId.WornOutShoe => "Worn-out Shoe",
+            ItemId.LastToiletRoll => "Last Toilet Roll",
+            ItemId.DoNotDisturbSign => "Do Not Disturb Sign",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
+        public static string Effect(ItemId id) => id switch
+        {
+            ItemId.BluntBreadKnife => StartWith($"{Fight.ItemEnergy} sword energy"),
+            ItemId.BrokenSelfieStick => StartWith($"{Fight.ItemEnergy} staff energy"),
+            ItemId.HalfEatenChocolateHeart => StartWith($"{Fight.ItemEnergy} heart energy"),
+            ItemId.WornOutShoe => StartWith($"{Fight.ItemEnergy} mask energy"),
+            ItemId.LastToiletRoll => StartWith($"{Fight.ItemArmor} armor"),
+            ItemId.DoNotDisturbSign => "The enemy skips its first turn.",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
 
@@ -110,6 +263,8 @@ namespace Game.Runtime
                 _ => throw new ArgumentOutOfRangeException(nameof(card), card.Effect, null)
             };
         }
+
+        private static string StartWith(string gain) => $"Start every fight with {gain}.";
 
         private static string Count(int amount, string thing) => amount == 1 ? $"1 {thing}" : $"{amount} {thing}s";
     }

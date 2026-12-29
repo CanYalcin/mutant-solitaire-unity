@@ -83,7 +83,7 @@ namespace Game.DevTools
                 int index = i;
                 rows.Add(new (string, Action)[] { (Enemies.All[i].Id.ToString(), () => Restart(m_Hero, m_Element, index)) });
             }
-            rows.Add(new (string, Action)[] { ("Win now", Win), ("Full energy", FillEnergy), ("Fortune", RestartWithFortune) });
+            rows.Add(new (string, Action)[] { ("Win now", Win), ("Full energy", FillEnergy), ("+20 gold", AddGold) });
             rows.Add(new[] { Tempo(.75f), Tempo(1), Tempo(1.25f) });
             rows.Add(new (string, Action)[] { ("Measure 10 seconds", Measure) });
             return rows;
@@ -105,21 +105,25 @@ namespace Game.DevTools
         {
             m_Hero = hero;
             m_Element = element;
-            m_Game.Play(new Run(hero, element, GameRoot.NewSeed()) { FightIndex = enemy });
+            m_Game.Play(new Run(hero, element, Seed()) { FightIndex = enemy });
             Show(false);
         }
 
-        /// <summary>With Coffee Fortune and the energy for it.</summary>
-        private void RestartWithFortune()
+        private void AddGold()
         {
-            var run = new Run(m_Hero, m_Element, GameRoot.NewSeed()) { FightIndex = m_Game.Run.FightIndex };
-            run.Wear(SkillId.CoffeeFortune);
-            m_Game.Play(run);
-            FillEnergy();
+            if (m_Game.Run == null)
+                return;
+            m_Game.Run.Gold += 20;
+            m_Game.Refresh();
+            Show(false);
         }
+
+        private static uint Seed() => (uint)UnityEngine.Random.Range(int.MinValue, int.MaxValue);
 
         private void Win()
         {
+            if (m_Game.Fight == null)
+                return;
             // a taken or destroyed key opens its lock, so this ends
             while (m_Game.Fight.Outcome == Outcome.None)
                 m_Game.Fight.DestroyRandom(1);
@@ -136,6 +140,8 @@ namespace Game.DevTools
 
         private void FillEnergy()
         {
+            if (m_Game.Fight == null)
+                return;
             foreach (CardType type in (CardType[])Enum.GetValues(typeof(CardType)))
                 m_Game.Fight.GainEnergy(type, 20);
             m_Game.Refresh();

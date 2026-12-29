@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace Game.Runtime
 {
-    /// <summary>Starts the game and leads from fight to fight. The scene has exactly one.</summary>
+    /// <summary>Starts the game and gives it the screen, the finger and the memory of the phone. The scene has exactly one.</summary>
     public sealed class GameRoot : MonoBehaviour
     {
         [SerializeField] private Camera m_Camera;
@@ -13,36 +13,41 @@ namespace Game.Runtime
         [SerializeField] private TMP_FontAsset m_BoldFont;
         [SerializeField] private TMP_FontAsset m_NormalFont;
 
-        private FightScreen m_Table;
+        private const string k_Saved = "Progress";
+
+        private Flow m_Flow;
         private SpriteRenderer m_Background;
         private Stage m_Stage;
         private Vector2 m_ScreenSize;
         private Rect m_SafeArea;
 
-        public Run Run { get; private set; }
-        public Fight Fight => m_Table.Fight;
+        /// <summary>Nothing before the first one.</summary>
+        public Run Run => m_Flow.Run;
 
-        /// <summary>For the developer panel, which lies over the table.</summary>
+        /// <summary>The one that is fought or was fought last, nothing before the first one.</summary>
+        public Fight Fight => m_Flow.Table.Fight;
+
+        /// <summary>For the developer panel, which lies over the game.</summary>
         public bool IsInputOff { get; set; }
 
         /// <summary>The last command is still being shown.</summary>
-        public bool IsBusy => m_Table.IsBusy;
+        public bool IsBusy => m_Flow.Table.IsBusy;
 
-        /// <summary>How fast everything is shown, 1 is normal.</summary>
+        /// <summary>How fast a fight is shown, 1 is normal.</summary>
         public float Speed
         {
-            get => m_Table.Director.Speed;
-            set => m_Table.Director.Speed = value;
+            get => m_Flow.Table.Director.Speed;
+            set => m_Flow.Table.Director.Speed = value;
         }
 
         private void Awake()
         {
             FrameRate.Apply();
+            MotionSetting.AskPhone();
             var painter = new Painter(m_Art, m_BoldFont, m_NormalFont, transform);
             m_Background = painter.Picture("Background", m_Art.Background, Order.Background);
-            m_Table = new FightScreen(painter);
+            m_Flow = new Flow(painter, PlayerPrefs.GetString(k_Saved), Save);
             FitScreen();
-            Play(new Run(HeroClass.Warrior, Element.Poison, NewSeed()));
         }
 
         private void Update()
@@ -50,50 +55,30 @@ namespace Game.Runtime
             FitScreen();
             if (!IsInputOff)
                 ReadPointer();
-            m_Table.Tick(Time.deltaTime);
-            if (m_Table.IsDone)
-                GoOn();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && m_Flow.GoBack()) // Android's back button
+                Application.Quit();
+            m_Flow.Tick(Time.deltaTime);
         }
 
         private void OnApplicationFocus(bool hasFocus)
         {
             if (!hasFocus)
-                m_Table?.Move(Vector2.negativeInfinity); // the finger will not come back
+                m_Flow?.LoseFocus();
         }
 
         /// <summary>Starts the next fight of this run.</summary>
-        public void Play(Run run)
-        {
-            Run = run;
-            m_Table.Begin(run.StartFight());
-        }
+        public void Play(Run run) => m_Flow.Play(run);
 
-        /// <summary>After a change of the fight that no command has made.</summary>
-        public void Refresh() => m_Table.Refresh();
+        /// <summary>After a change that no tap has made.</summary>
+        public void Refresh() => m_Flow.Current.Refresh();
 
         /// <summary>Shows a command that did not come from a tap.</summary>
-        public void ShowCommand() => m_Table.Play();
+        public void ShowCommand() => m_Flow.Table.Play();
 
-        public static uint NewSeed() => (uint)Random.Range(int.MinValue, int.MaxValue);
-
-        private void GoOn()
+        private static void Save(string progress)
         {
-            if (Run.IsLost || Run.IsWon)
-            {
-                Play(new Run(Run.Hero, Run.Element, NewSeed()));
-                return;
-            }
-            Shop(Run.OpenShop());
-            Play(Run);
-        }
-
-        // shortcut: buys whatever comes first and has a slot, until there is a shop to look at
-        private void Shop(Shop shop)
-        {
-            for (int i = shop.Skills.Count - 1; i >= 0 && Run.Skills.Count < Run.SkillSlots; i--)
-                shop.Buy(shop.Skills[i]);
-            for (int i = shop.Items.Count - 1; i >= 0 && Run.Items.Count < Run.ItemSlots; i--)
-                shop.Buy(shop.Items[i]);
+            PlayerPrefs.SetString(k_Saved, progress);
+            PlayerPrefs.Save();
         }
 
         private void FitScreen()
@@ -109,7 +94,7 @@ namespace Game.Runtime
             Vector2 picture = m_Art.Background.bounds.size;
             m_Background.transform.localPosition = screen.center;
             m_Background.transform.localScale = Vector3.one * Mathf.Max(screen.width / picture.x, screen.height / picture.y);
-            m_Table.Resize(m_Stage.Height);
+            m_Flow.Resize(m_Stage.Height);
         }
 
         private void ReadPointer()
@@ -117,14 +102,19 @@ namespace Game.Runtime
             Pointer pointer = Pointer.current;
             if (pointer == null)
                 return;
+            if (pointer is Touchscreen screen && screen.primaryTouch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
+            {
+                m_Flow.Current.Move(Vector2.negativeInfinity); // the phone took it for a gesture of its own
+                return;
+            }
             Vector2 point = m_Stage.FromScreen(pointer.position.ReadValue());
             // a quick tap can begin and end in the same frame
             if (pointer.press.wasPressedThisFrame)
-                m_Table.Press(point);
+                m_Flow.Current.Press(point);
             if (pointer.press.wasReleasedThisFrame)
-                m_Table.Release(point);
+                m_Flow.Current.Release(point);
             else if (pointer.press.isPressed)
-                m_Table.Move(point);
+                m_Flow.Current.Move(point);
         }
     }
 }

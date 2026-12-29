@@ -1,0 +1,146 @@
+using System;
+using System.Linq;
+using Game.Core;
+using UnityEngine;
+
+namespace Game.Runtime
+{
+    /// <summary>Owns the screens and the run, and decides what comes next.</summary>
+    internal sealed class Flow
+    {
+        private readonly Progress m_Progress;
+        private readonly Action<string> m_Save;
+        private readonly HeroScreen m_Heroes;
+        private readonly NextEnemyScreen m_Next;
+        private readonly PageScreen[] m_Pages;
+        private readonly EndScreen m_End;
+        private readonly SettingsScreen m_Settings;
+        private readonly TextScreen m_Licences;
+        private readonly TextScreen m_Credits;
+        private readonly IScreen[] m_All;
+        private int m_LongestBefore; // this run
+
+        /// <param name="saved">What the last call of <paramref name="save"/> got, or nothing.</param>
+        public Flow(Painter painter, string saved, Action<string> save)
+        {
+            m_Progress = Progress.FromJson(saved);
+            m_Save = save;
+            Table = new FightScreen(painter.On("Table"));
+            m_Heroes = new HeroScreen(painter.On("Heroes"), m_Progress, StartRun, () => Show(m_Settings));
+            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), Open, () => Play(Run));
+            m_Pages = new PageScreen[]
+            {
+                new ShopScreen(painter.On("Shop Page"), Open, () => Show(m_Next), thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
+                new ThingsScreen(painter.On("Skills Page"), Page.Skills, Open, () => Show(m_Next)),
+                new ThingsScreen(painter.On("Items Page"), Page.Items, Open, () => Show(m_Next))
+            };
+            m_End = new EndScreen(painter.On("End"), StartRun, () => Show(m_Heroes));
+            m_Settings = new SettingsScreen(painter.On("Settings Page"), () => Show(m_Licences), () => Show(m_Credits), () => Show(m_Heroes));
+            m_Licences = new TextScreen(painter.On("Licences Page"), Texts.Licences, Texts.Paragraphs(painter.Art.FontLicence), 13, isCentered: false, () => Show(m_Settings));
+            m_Credits = new TextScreen(painter.On("Credits Page"), Texts.Credits, Texts.CreditsText, 18, isCentered: true, () => Show(m_Settings));
+            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End, m_Settings, m_Licences, m_Credits }).ToArray();
+            Table.IsShown = false;
+            Show(m_Heroes);
+        }
+
+        public Run Run { get; private set; }
+        public FightScreen Table { get; }
+        public IScreen Current { get; private set; }
+
+        internal HeroScreen Heroes => m_Heroes;
+        internal Progress Progress => m_Progress;
+
+        public void Resize(float stageHeight)
+        {
+            foreach (IScreen screen in m_All)
+                screen.Resize(stageHeight);
+        }
+
+        public void Tick(float seconds)
+        {
+            Current.Tick(seconds);
+            if (Current == Table && Table.IsDone)
+                LeaveTable();
+        }
+
+        /// <summary>The back button of the phone. Returns whether the game is to be left.</summary>
+        public bool GoBack()
+        {
+            if (Current == m_Heroes)
+            {
+                Save();
+                return true;
+            }
+            if (Current is PageScreen)
+                Show(m_Next);
+            else if (Current is TextScreen)
+                Show(m_Settings);
+            else if (Current == m_Settings || Current == m_End)
+                Show(m_Heroes);
+            return false; // a run is only left by losing or winning it
+        }
+
+        /// <summary>The finger will not come back, and the game may be closed.</summary>
+        public void LoseFocus()
+        {
+            Current.Move(Vector2.negativeInfinity);
+            Save();
+        }
+
+        /// <summary>Starts the next fight of this run.</summary>
+        public void Play(Run run)
+        {
+            if (run != Run)
+                m_LongestBefore = m_Progress.LongestRun(run.Hero);
+            Run = run;
+            Show(Table);
+            Table.Begin(run.StartFight());
+            KeepProgress(); // the game may be closed during the fight
+        }
+
+        private void StartRun() => Play(new Run(m_Progress.Hero, m_Progress.Element, NewSeed()));
+
+        private void KeepProgress()
+        {
+            m_Progress.Reach(Run);
+            Save();
+        }
+
+        public static uint NewSeed() => (uint)UnityEngine.Random.Range(int.MinValue, int.MaxValue);
+
+        private void LeaveTable()
+        {
+            if (Run.IsLost || Run.IsWon)
+            {
+                m_End.Run = Run;
+                KeepProgress();
+                m_End.IsRecord = m_Progress.LongestRun(Run.Hero) > m_LongestBefore && Run.FightIndex > 0; // losing to the first enemy is nothing to celebrate
+                Show(m_End);
+                return;
+            }
+            m_Next.Run = Run;
+            m_Next.IsShopNew = true;
+            Show(m_Next);
+        }
+
+        private void Open(Page page) => Open(page, null);
+
+        private void Open(Page page, Thing? picked)
+        {
+            if (page == Page.Shop)
+                m_Next.IsShopNew = false;
+            m_Pages[(int)page].Enter(Run, picked);
+            Show(m_Pages[(int)page]);
+        }
+
+        private void Show(IScreen screen)
+        {
+            if (Current != null)
+                Current.IsShown = false;
+            Current = screen;
+            Current.IsShown = true;
+        }
+
+        private void Save() => m_Save(m_Progress.ToJson());
+    }
+}

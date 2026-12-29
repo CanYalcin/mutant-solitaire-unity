@@ -14,6 +14,9 @@ namespace Game.Core
         public bool CanUseElement =>
             Outcome == Outcome.None && Charges > 0;
 
+        /// <summary>How many cards the element destroys or changes with so many charges.</summary>
+        public static int ElementCards(Element element, int charges) => (element == Element.Poison ? s_PoisonHits : s_ElectricCards)[charges - 1];
+
         /// <summary>Spends all charges at once. More charges do more.</summary>
         public bool UseElement()
         {
@@ -23,10 +26,11 @@ namespace Game.Core
             int charges = Charges;
             Charges = 0;
             Add(new FightEvent(FightEventKind.ElementUsed, amount: charges, before: charges));
+            int cards = ElementCards(Run.Element, charges);
             if (Run.Element == Element.Poison)
-                DestroyRandom(s_PoisonHits[charges - 1]);
+                DestroyRandom(cards);
             else
-                MakeCardsFollow(s_ElectricCards[charges - 1]);
+                MakeCardsFollow(cards);
             return true;
         }
 
@@ -204,6 +208,7 @@ namespace Game.Core
             if (mustFit)
                 Current.Rank = Ranks.Near(m_Columns[m_Picks[Run.Random.Next(m_Picks.Count)]][^1].Rank, Run.Random);
             Add(new FightEvent(FightEventKind.CardDrawn, id: Current.Id, type: Current.Type, after: Current.Rank));
+            KeepSwap();
         }
     }
 }

@@ -192,12 +192,31 @@ namespace Game.Tests
             Card spare = Fight.Spare;
             Tap(m_Screen.Layout.Spare.center);
             Assert.That(Fight.Current, Is.EqualTo(spare));
+            Tap(m_Screen.Layout.Spare.center);
+            Assert.That(Fight.Current, Is.EqualTo(spare), "a double tap does not take it back");
             Wait();
             m_Screen.Tick(FightScreen.DoubleTapTime);
             Tap(m_Screen.Layout.Spare.center);
-            Assert.That(Fight.Current, Is.EqualTo(spare), "not again so soon");
+            Assert.That(Fight.Spare, Is.EqualTo(spare), "taken back");
             Tap(m_Screen.Layout.Deck.center);
             Assert.That(Fight.Current, Is.Not.EqualTo(spare));
+        }
+
+        [Test]
+        public void AnHourglassTellsHowLongTheSpareCardIsAway()
+        {
+            Begin("9H 9H 9H", "5S", HeroClass.Rogue);
+            SpriteRenderer clock = m_Root.transform.Find("Cards/Spare Clock").GetComponent<SpriteRenderer>();
+            Tap(m_Screen.Layout.Spare.center);
+            Wait();
+            Assert.That(clock.enabled, Is.False, "it can still be taken back");
+            Tap(m_Screen.Layout.Deck.center);
+            Wait();
+            Assert.That(clock.enabled);
+            Assert.That(clock.GetComponentInChildren<TextMeshPro>().text, Is.EqualTo("2"));
+            Rect card = m_Screen.Layout.Spare;
+            Assert.That((clock.bounds.min.x, clock.bounds.max.x), Is.EqualTo((card.xMin, card.xMax)).Using<float>((a, b) => Mathf.Abs(a - b) < .1f ? 0 : 1), "as wide as the card it belongs to");
+            Assert.That(clock.bounds.min.y, Is.EqualTo(m_Screen.Layout.Current.yMin).Within(1), "both cards end on one line");
         }
 
         [Test]
