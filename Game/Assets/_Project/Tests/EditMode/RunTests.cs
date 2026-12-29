@@ -117,5 +117,41 @@ namespace Game.Tests
         [Test]
         public void WhatIsNotOwnedCannotBeMoved() =>
             Assert.That(NewRun().Toggle(SkillId.Peek) || NewRun().Toggle(ItemId.LastToiletRoll), Is.False);
+
+        [Test]
+        public void SwappingKeepsThePlaces()
+        {
+            Run run = NewRun();
+            foreach (SkillId id in new[] { SkillId.Headbutt, SkillId.Peek, SkillId.Vaccine, SkillId.JumpStart })
+                run.Add(id);
+            Assert.That(run.Swap(SkillId.ShuffleAndHope, SkillId.Vaccine), Is.True);
+            Assert.That(run.Skills, Is.EqualTo(new[] { SkillId.Smash, SkillId.Vaccine, SkillId.Plaster, SkillId.BackDoor, SkillId.Headbutt, SkillId.Peek }));
+            Assert.That(run.SkillBag, Is.EqualTo(new[] { SkillId.ShuffleAndHope, SkillId.JumpStart }));
+        }
+
+        [Test]
+        public void OnlyAWornThingAndOneFromTheBagCanBeSwapped()
+        {
+            Run run = NewRun();
+            foreach (ItemId id in Enum.GetValues(typeof(ItemId)))
+                run.Add(id);
+            ItemId worn = run.Items[0], other = run.ItemBag[0];
+            Assert.That(run.Swap(worn, run.Items[1]) || run.Swap(other, worn) || run.Swap(SkillId.Smash, SkillId.Peek), Is.False);
+            Fight fight = run.StartFight();
+            Assert.That(run.Swap(worn, other), Is.False, "not during a fight");
+            Win(fight);
+            Assert.That(run.Swap(worn, other), Is.True);
+        }
+
+        [Test]
+        public void TheRunKnowsWhichEnemyComesNext()
+        {
+            Run run = NewRun();
+            Assert.That(run.NextIndex, Is.Zero);
+            Win(run.StartFight());
+            Assert.That((run.FightIndex, run.NextIndex), Is.EqualTo((0, 1)));
+            run.StartFight();
+            Assert.That(run.FightIndex, Is.EqualTo(1));
+        }
     }
 }

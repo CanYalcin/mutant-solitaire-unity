@@ -56,6 +56,9 @@ namespace Game.Core
         /// <summary>The enemy that is fought or was fought last, from 0.</summary>
         public int FightIndex { get; internal set; }
 
+        /// <summary>The enemy that <see cref="StartFight"/> brings.</summary>
+        public int NextIndex => m_Fight == null ? FightIndex : FightIndex + 1;
+
         public bool IsFighting => m_Fight?.Outcome == Outcome.None;
         public bool IsWon => m_Fight?.Outcome == Outcome.Won && FightIndex == Enemies.All.Count - 1;
         public bool IsLost => m_Fight?.Outcome == Outcome.Lost;
@@ -86,8 +89,7 @@ namespace Game.Core
         {
             if (IsFighting || IsWon || IsLost)
                 throw new InvalidOperationException("The run is over or its fight is still going on.");
-            if (m_Fight != null)
-                FightIndex++;
+            FightIndex = NextIndex;
             m_Shop = null;
             return m_Fight = new Fight(this, Enemies.All[FightIndex]);
         }
@@ -100,6 +102,12 @@ namespace Game.Core
 
         /// <summary>Moves an item between the slots and the bag. Not during a fight and not into a full row.</summary>
         public bool Toggle(ItemId id) => Toggle(m_Items, m_ItemBag, ItemSlots, id);
+
+        /// <summary>Puts a skill from the bag into the place of one that goes into the bag. Not during a fight.</summary>
+        public bool Swap(SkillId worn, SkillId other) => Swap(m_Skills, m_SkillBag, worn, other);
+
+        /// <summary>Puts an item from the bag into the place of one that goes into the bag. Not during a fight.</summary>
+        public bool Swap(ItemId worn, ItemId other) => Swap(m_Items, m_ItemBag, worn, other);
 
         internal bool Wears(SkillId id) => m_Skills.Contains(id);
 
@@ -126,6 +134,17 @@ namespace Game.Core
             if (slots.Count >= max || !bag.Remove(id))
                 return false;
             slots.Add(id);
+            return true;
+        }
+
+        private bool Swap<T>(List<T> slots, List<T> bag, T worn, T other)
+        {
+            int slot = slots.IndexOf(worn);
+            int place = bag.IndexOf(other);
+            if (IsFighting || slot < 0 || place < 0)
+                return false;
+            slots[slot] = other;
+            bag[place] = worn;
             return true;
         }
     }
