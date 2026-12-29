@@ -33,6 +33,9 @@ namespace Game.Runtime
         /// <summary>The end of the fight can be seen for a moment before the result covers it.</summary>
         public const float EndTime = .5f;
 
+        /// <summary>The same before the end of a run, which has its own screen.</summary>
+        public const float RunEndTime = 1;
+
         private readonly GameObject m_Root;
         private readonly Director m_Director;
         private readonly HintView m_Hint;
@@ -63,6 +66,7 @@ namespace Game.Runtime
             m_ResultPanel.size = new Vector2(250, 96);
             m_Result = painter.Text("Result Text", 27, Order.HintText, m_ResultPanel.transform);
             m_Result.lineSpacing = -30;
+            m_Result.text = $"{Texts.Won}\n{Texts.GoOn}";
         }
 
         public bool IsShown
@@ -73,11 +77,13 @@ namespace Game.Runtime
 
         public Fight Fight { get; private set; }
 
-        /// <summary>The player has seen the result and wants to go on.</summary>
+        /// <summary>The run is over, or the player has seen the result and wants to go on.</summary>
         public bool IsDone { get; private set; }
 
         /// <summary>The last command is still being shown.</summary>
         public bool IsBusy => m_Director.IsBusy;
+
+        private bool IsRunOver => Fight.Run.IsLost || Fight.Run.IsWon;
 
         internal HintView Hint => m_Hint;
         internal Director Director => m_Director;
@@ -123,9 +129,7 @@ namespace Game.Runtime
 
         private void ShowResult()
         {
-            bool isOver = m_ResultAge >= EndTime;
-            if (isOver && !m_ResultPanel.enabled)
-                m_Result.text = $"{Texts.Outcome(Fight.Run)}\n{Texts.GoOn}";
+            bool isOver = m_ResultAge >= EndTime && !IsRunOver;
             m_ResultPanel.enabled = m_Result.enabled = isOver;
             m_ResultPanel.transform.localPosition = new Vector2(0, Layout.Element.yMax + 60);
         }
@@ -163,7 +167,7 @@ namespace Game.Runtime
             m_Director.Hurry();
             if (Fight.Outcome != Outcome.None)
             {
-                IsDone = m_ResultAge >= EndTime + ResultTime;
+                IsDone |= m_ResultAge >= EndTime + ResultTime && !IsRunOver;
                 return;
             }
             m_LastSpot = spot;
@@ -228,6 +232,7 @@ namespace Game.Runtime
                 m_ResultAge += seconds;
                 if (!wasOver && m_ResultAge >= EndTime)
                     ShowResult();
+                IsDone |= IsRunOver && m_ResultAge >= RunEndTime;
                 return;
             }
             Spot spot = m_WaitingSpot;

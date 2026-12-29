@@ -10,7 +10,10 @@ namespace Game.Runtime
         private readonly Progress m_Progress;
         private readonly Action<string> m_Save;
         private readonly HeroScreen m_Heroes;
+        private readonly NextEnemyScreen m_Next;
+        private readonly EndScreen m_End;
         private readonly IScreen[] m_All;
+        private int m_LongestBefore; // this run
 
         /// <param name="saved">What the last call of <paramref name="save"/> got, or nothing.</param>
         public Flow(Painter painter, string saved, Action<string> save)
@@ -19,7 +22,9 @@ namespace Game.Runtime
             m_Save = save;
             Table = new FightScreen(painter.On("Table"));
             m_Heroes = new HeroScreen(painter.On("Heroes"), m_Progress, StartRun);
-            m_All = new IScreen[] { Table, m_Heroes };
+            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), () => Play(Run));
+            m_End = new EndScreen(painter.On("End"), StartRun, () => Show(m_Heroes));
+            m_All = new IScreen[] { Table, m_Heroes, m_Next, m_End };
             Table.IsShown = false;
             Show(m_Heroes);
         }
@@ -54,6 +59,8 @@ namespace Game.Runtime
         /// <summary>Starts the next fight of this run.</summary>
         public void Play(Run run)
         {
+            if (run != Run)
+                m_LongestBefore = m_Progress.LongestRun(run.Hero);
             Run = run;
             Show(Table);
             Table.Begin(run.StartFight());
@@ -74,12 +81,15 @@ namespace Game.Runtime
         {
             if (Run.IsLost || Run.IsWon)
             {
+                m_End.Run = Run;
                 KeepProgress();
-                Show(m_Heroes);
+                m_End.IsRecord = m_Progress.LongestRun(Run.Hero) > m_LongestBefore && Run.FightIndex > 0; // losing to the first enemy is nothing to celebrate
+                Show(m_End);
                 return;
             }
             Shop(Run.OpenShop());
-            Play(Run);
+            m_Next.Run = Run;
+            Show(m_Next);
         }
 
         // shortcut: buys whatever comes first and has a slot, until there is a shop to look at

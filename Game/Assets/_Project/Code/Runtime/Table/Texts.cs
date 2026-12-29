@@ -10,8 +10,19 @@ namespace Game.Runtime
         public const string NothingHappens = "Nothing happens.";
         public const string GoOn = "Tap to go on";
 
-        public static string Outcome(Run run) =>
-            run.IsWon ? "You beat them all!" : run.IsLost ? "You lost" : "You won!";
+        public const string Won = "You won!";
+        public const string FightNow = "Fight!";
+        public const string Shop = "Shop";
+        public const string SkillsPage = "Skills";
+        public const string ItemsPage = "Items";
+        public const string New = "New!";
+        public const string Again = "Again!";
+        public const string AnotherHero = "Another hero";
+        public const string LongestRunEver = "Longest run!";
+
+        public static string End(Run run) => run.IsWon ? "You beat them all!" : "You lost";
+
+        public static string HowFar(Run run) => run.IsWon ? $"All {Enemies.All.Count} fights!" : FightNumber(run.FightIndex);
 
         public static string SkillBan(int turns) => $"No skills for {Count(turns, "turn")}";
 
@@ -52,6 +63,38 @@ namespace Game.Runtime
 
         /// <param name="index">From 0.</param>
         public static string FightNumber(int index) => $"Fight {index + 1} of {Enemies.All.Count}";
+
+        public static string Name(EnemyId id) => id switch
+        {
+            EnemyId.QueueCutter => "Queue Cutter",
+            EnemyId.SalesStaff => "Sales Staff",
+            EnemyId.Landlord => "Landlord",
+            EnemyId.TrafficOfficer => "Traffic Officer",
+            EnemyId.AngryCustomer => "Angry Customer",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
+        /// <summary>What there is to know before the fight.</summary>
+        public static string About(EnemyId id) => id switch
+        {
+            EnemyId.QueueCutter => "Was here first. Always.",
+            EnemyId.SalesStaff => "Can I help you? Can I? Can I?",
+            EnemyId.Landlord => "The rent is due. Again.",
+            EnemyId.TrafficOfficer => "You were going too fast.",
+            EnemyId.AngryCustomer => "Has not kept the receipt.",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
+
+        /// <summary>What the enemy says about the end of the run.</summary>
+        public static string LastWord(EnemyId id, bool isBeaten) => isBeaten ? "I want a refund!" : id switch
+        {
+            EnemyId.QueueCutter => "Get in line!",
+            EnemyId.SalesStaff => "Please come again!",
+            EnemyId.Landlord => "The rent was due!",
+            EnemyId.TrafficOfficer => "Nothing to see here!",
+            EnemyId.AngryCustomer => "One star!",
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
+        };
 
         public static string Name(SkillId id) => id switch
         {
