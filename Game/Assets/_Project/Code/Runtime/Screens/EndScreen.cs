@@ -17,9 +17,9 @@ namespace Game.Runtime
         private readonly ButtonView m_Again;
         private readonly ButtonView m_Another;
 
-        public EndScreen(Painter painter, Action again, Action another) : base(painter)
+        public EndScreen(Painter painter, Feedback feedback, Action again, Action another, Action settings) : base(painter, feedback, settings)
         {
-            m_Title = Title("", 36, isCentered: true);
+            m_Title = Title("", 30, isCentered: true);
             m_Words = new BoxView(painter, "Last Word", 19, 14, isCentered: true);
             m_Tail = painter.Picture("Tail", painter.Art.BubbleTail, Order.Panel + 1);
             m_Tail.transform.localRotation = Quaternion.Euler(0, 0, 90);

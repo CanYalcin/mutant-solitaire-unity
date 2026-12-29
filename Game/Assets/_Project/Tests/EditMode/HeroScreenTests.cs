@@ -115,8 +115,9 @@ namespace Game.Tests
         }
 
         [Test]
-        public void EverythingFits([Values(Stage.MinHeight, 760)] float height, [Values(0, 3, 6)] int longest)
+        public void EverythingFits([Values(Stage.MinHeight, 760)] float height, [Values(0, 3, 6)] int longest, [Values] Language language)
         {
+            Phone = language;
             Start($"{{\"m_LongestRuns\":[{longest},{longest}]}}", height);
             foreach (string next in new[] { "Electricity", "Next", "Poison" })
             {

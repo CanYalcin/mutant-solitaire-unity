@@ -13,6 +13,8 @@ namespace Game.Runtime
         public static readonly Color Quiet = new Color32(0xcf, 0xc3, 0xea, 0xff);
         public static readonly Color Off = new Color32(0xa9, 0xa2, 0xb4, 0xff);
 
+        private static readonly Color s_OffPicture = new Color(1, 1, 1, .45f);
+
         private readonly SpriteRenderer m_Box;
         private readonly SpriteRenderer m_Picture;
         private readonly TextMeshPro m_Text;
@@ -28,6 +30,16 @@ namespace Game.Runtime
         }
 
         public Color Color { set => m_Box.color = value; }
+
+        /// <summary>For something that can be switched on and off.</summary>
+        public bool IsOn
+        {
+            set
+            {
+                m_Box.color = value ? Plain : Off;
+                m_Picture.color = value ? Color.white : s_OffPicture;
+            }
+        }
 
         public string Text { set => m_Text.text = value; }
 

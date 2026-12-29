@@ -21,7 +21,7 @@ namespace Game.Runtime
         private readonly BadgeView m_New;
         private readonly ButtonView m_Fight;
 
-        public NextEnemyScreen(Painter painter, Action<Page> open, Action fight) : base(painter)
+        public NextEnemyScreen(Painter painter, Feedback feedback, Action<Page> open, Action fight, Action settings) : base(painter, feedback, settings)
         {
             m_Title = Title("");
             m_Gold = new GoldView(painter);
@@ -48,7 +48,7 @@ namespace Game.Runtime
             EnemyId enemy = Enemies.All[Run.NextIndex].Id;
             m_Title.text = Texts.FightNumber(Run.NextIndex);
             m_Title.transform.localPosition = Place(1, 187, 2, 0, 40).center;
-            m_Gold.Show(Run.Gold, Place(1, 301, 10, 45, 28));
+            m_Gold.Show(Run.Gold, Corner.Gold);
             Rect bar = Place(1, 12, 46, 230, 17);
             Fill(m_Bar, bar);
             Fill(m_Done, new Rect(bar.position, new Vector2(bar.width * Run.NextIndex / Enemies.All.Count, bar.height)));

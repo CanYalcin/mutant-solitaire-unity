@@ -10,7 +10,7 @@ namespace Game.Editor
     internal static class FontBaker
     {
         private const string k_Letters =
-            "ABCÇDEFGĞHIİJKLMNOÖPQRSŞTUÜVWXYZabcçdefgğhıijklmnoöpqrsştuüvwxyz0123456789 .,:;!?'\"’‘“”-–+/()%&×…";
+            "ABCÇDEFGĞHIİJKLMNOÖPQRSŞTUÜVWXYZÂÎÛabcçdefgğhıijklmnoöpqrsştuüvwxyzâîû0123456789 .,:;!?'\"’‘“”-–+/()%&×…";
 
         private const string k_Fonts = "Assets/_Project/Fonts/";
 
@@ -30,8 +30,7 @@ namespace Game.Editor
                 baked.material.name = name + " Material";
                 baked.material.shader = Shader.Find("TextMeshPro/Mobile/Distance Field");
                 baked.atlasTexture.name = name + " Atlas";
-                AssetDatabase.DeleteAsset(path);
-                AssetDatabase.CreateAsset(baked, path);
+                AssetDatabase.CreateAsset(baked, path); // in place of the old one, so everything that uses it finds it again
                 AssetDatabase.AddObjectToAsset(baked.material, baked);
                 AssetDatabase.AddObjectToAsset(baked.atlasTexture, baked);
             }
@@ -48,7 +47,6 @@ namespace Game.Editor
             material.SetFloat("_OutlineWidth", .32f);
             material.SetFloat("_FaceDilate", .32f);
             material.SetColor("_OutlineColor", new Color32(0x2a, 0x20, 0x36, 0xff));
-            AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(material, path);
         }
     }

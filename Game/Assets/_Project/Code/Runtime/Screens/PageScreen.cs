@@ -23,13 +23,13 @@ namespace Game.Runtime
         private readonly ButtonView[] m_Tabs = new ButtonView[PageCount];
         private readonly ButtonView m_Done;
 
-        protected PageScreen(Painter painter, Page page, Action<Page> open, Action done) : base(painter)
+        protected PageScreen(Painter painter, Feedback feedback, Page page, Action<Page> open, Action done, Action settings) : base(painter, feedback, settings)
         {
             m_Page = page;
             m_Title = Title(Texts.Name(page));
             m_Gold = new GoldView(painter);
             for (int i = 0; i < m_Tabs.Length; i++)
-                m_Tabs[i] = Add(CreateButton(painter, (Page)i, 12.5f, open).TextAt(new Vector2(0, -18)).PictureAt(new Vector2(0, 8), .62f));
+                m_Tabs[i] = Add(CreateButton(painter, (Page)i, 12, open).TextAt(new Vector2(0, -16)).PictureAt(new Vector2(0, 9), .62f));
             m_Tabs[(int)page].Color = ButtonView.Plain;
             m_Done = Add(new ButtonView(painter, "Done", ButtonView.Main, 21, Texts.Done, done));
         }
@@ -37,7 +37,7 @@ namespace Game.Runtime
         public Run Run { get; private set; }
 
         /// <summary>What the words are about.</summary>
-        protected Thing? Picked { get; set; }
+        public Thing? Picked { get; protected set; }
 
         /// <summary>The way to a page looks the same everywhere.</summary>
         public static ButtonView CreateButton(Painter painter, Page page, float textSize, Action<Page> open)
@@ -61,9 +61,9 @@ namespace Game.Runtime
         protected override void Draw()
         {
             m_Title.transform.localPosition = Place(1, 187, 2, 0, 40).center;
-            m_Gold.Show(Run.Gold, Place(1, 301, 10, 45, 28));
+            m_Gold.Show(Run.Gold, Corner.Gold);
             for (int i = 0; i < m_Tabs.Length; i++)
-                m_Tabs[i].Place(Bar(22 + i * 57, 54));
+                m_Tabs[i].Place(Bar(22 + i * 58, 55));
             m_Done.Place(Bar(234, 94)); // far from the tabs, so that the right hand does not leave by accident
         }
 

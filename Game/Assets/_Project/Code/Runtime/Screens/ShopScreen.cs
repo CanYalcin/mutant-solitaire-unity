@@ -40,7 +40,7 @@ namespace Game.Runtime
         private bool m_CanBuy;
 
         /// <param name="look">Shows one of the player's own things on its page.</param>
-        public ShopScreen(Painter painter, Action<Page> open, Action done, Action<Thing> look) : base(painter, Page.Shop, open, done)
+        public ShopScreen(Painter painter, Feedback feedback, Action<Page> open, Action done, Action settings, Action<Thing> look) : base(painter, feedback, Page.Shop, open, done, settings)
         {
             m_Look = look;
             m_Keeper = painter.Picture("Shopkeeper", painter.Art.Shopkeeper, Order.Enemy);
@@ -60,7 +60,7 @@ namespace Game.Runtime
                 int slot = i;
                 m_Slots[i] = Add(new ThingView(painter, "Own " + i, i < Run.SkillSlots, () => m_Look(m_Slots[slot].Thing.Value)));
             }
-            m_Buy = Add(new ButtonView(painter, "Buy", ButtonView.Good, 17, "", BuyPicked, painter.Art.Coin, Order.Mark + 2)); // over the frame
+            m_Buy = Add(new ButtonView(painter, "Buy", ButtonView.Good, 17, "", BuyPicked, painter.Art.Coin, Order.Mark + 2) { Sound = null }); // over the frame
             m_Buy.TextAt(new Vector2(-10, 0)).PictureAt(new Vector2(25, 0), .85f);
             m_After = Label("After", "");
             m_Yours = Label("Yours", Texts.Yours);
@@ -182,7 +182,9 @@ namespace Game.Runtime
                 return;
             Thing thing = Picked.Value;
             m_HadSlot = Thing.HasFreeSlot(Run, thing.IsSkill);
-            if (!thing.Buy(m_Shop))
+            bool isSold = thing.Buy(m_Shop);
+            Feedback.Play(isSold ? Sound.Gold : Sound.No);
+            if (!isSold)
                 return;
             m_HasSold = true;
             m_Joke++;

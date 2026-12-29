@@ -65,6 +65,7 @@ namespace Game.Tests
                 ["enemy card"] = layout.EnemyCard,
                 ["enemy deck"] = EnemyDeck(layout),
                 ["gold"] = layout.Gold,
+                ["settings"] = layout.Settings,
                 ["element"] = layout.Element,
                 ["heart"] = layout.Heart,
                 ["spare"] = layout.Spare,
@@ -86,7 +87,9 @@ namespace Game.Tests
                 Assert.That(stage.Contains(area.min) && stage.Contains(area.max), $"{all[i].Key} {area} leaves the stage {stage}");
                 for (int k = i + 1; k < all.Length; k++)
                 {
-                    if (area.Overlaps(all[k].Value))
+                    // the open card stands in front of the hand of the enemy
+                    bool mayTouch = all[i].Key == "enemy" && all[k].Key == "enemy card" && area.xMax - all[k].Value.xMin <= 10;
+                    if (area.Overlaps(all[k].Value) && !mayTouch)
                         overlaps.Add($"{all[i].Key} and {all[k].Key}");
                 }
             }

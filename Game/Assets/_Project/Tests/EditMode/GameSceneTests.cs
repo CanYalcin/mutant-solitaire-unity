@@ -19,6 +19,7 @@ namespace Game.Tests
             {
                 Assert.That(Count<GameRoot>(scene), Is.EqualTo(1), "game root");
                 Assert.That(Count<Camera>(scene), Is.EqualTo(1), "camera");
+                Assert.That(Count<AudioListener>(scene), Is.EqualTo(1), "ear");
                 Assert.That(Count<SafeAreaFitter>(scene), Is.EqualTo(1), "safe area");
             }
             finally
@@ -34,7 +35,7 @@ namespace Game.Tests
             try
             {
                 using var game = new SerializedObject(scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<GameRoot>(true)).First(found => found != null));
-                foreach (string name in new[] { "m_Camera", "m_Art", "m_BoldFont", "m_NormalFont" })
+                foreach (string name in new[] { "m_Camera", "m_Art", "m_BoldFont", "m_NormalFont", "m_Sounds", "m_Voice" })
                     Assert.That(game.FindProperty(name).objectReferenceValue != null, name);
             }
             finally

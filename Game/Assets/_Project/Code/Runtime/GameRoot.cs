@@ -12,6 +12,8 @@ namespace Game.Runtime
         [SerializeField] private ArtSet m_Art;
         [SerializeField] private TMP_FontAsset m_BoldFont;
         [SerializeField] private TMP_FontAsset m_NormalFont;
+        [SerializeField] private SoundSet m_Sounds;
+        [SerializeField] private AudioSource m_Voice;
 
         private const string k_Saved = "Progress";
 
@@ -46,7 +48,8 @@ namespace Game.Runtime
             MotionSetting.AskPhone();
             var painter = new Painter(m_Art, m_BoldFont, m_NormalFont, transform);
             m_Background = painter.Picture("Background", m_Art.Background, Order.Background);
-            m_Flow = new Flow(painter, PlayerPrefs.GetString(k_Saved), Save);
+            Language phone = Application.systemLanguage == SystemLanguage.Turkish ? Language.Turkish : Language.English;
+            m_Flow = new Flow(painter, phone, PlayerPrefs.GetString(k_Saved), Save, m_Sounds, m_Voice.PlayOneShot, new TouchFeedback().Play);
             FitScreen();
         }
 

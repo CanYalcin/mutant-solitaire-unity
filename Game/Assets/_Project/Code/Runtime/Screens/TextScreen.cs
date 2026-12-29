@@ -19,7 +19,7 @@ namespace Game.Runtime
         private int m_Page = 1;
 
         /// <param name="isCentered">For a few short lines.</param>
-        public TextScreen(Painter painter, string title, string words, float size, bool isCentered, Action back) : base(painter)
+        public TextScreen(Painter painter, Feedback feedback, string title, string words, float size, bool isCentered, Action back) : base(painter, feedback)
         {
             m_Title = Title(title);
             m_Box = painter.Box("Paper", painter.Art.Bubble, Order.Panel);

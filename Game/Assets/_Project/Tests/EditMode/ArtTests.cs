@@ -72,7 +72,7 @@ namespace Game.Tests
         public void TheFontsHaveEveryLetterOfBothLanguages([Values("ExtraBold", "SemiBold")] string weight)
         {
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>($"Assets/_Project/Fonts/Baloo2-{weight} SDF.asset");
-            const string letters = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZQWXabcçdefgğhıijklmnoöprsştuüvyzqwx0123456789 .,:;!?'\"’“”-+/()%";
+            const string letters = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZQWXÂÎÛâîûabcçdefgğhıijklmnoöprsştuüvyzqwx0123456789 .,:;!?'\"’“”-+/()%";
             Assert.That(letters.Where(letter => !font.HasCharacter(letter)), Is.Empty);
             Assert.That(font.atlasPopulationMode, Is.EqualTo(AtlasPopulationMode.Static));
             Assert.That(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Fonts/OFL.txt").text, Does.Contain("The Baloo 2 Project Authors").And.Contain("PERMISSION & CONDITIONS"));

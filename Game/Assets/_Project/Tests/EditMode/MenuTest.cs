@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Runtime;
@@ -15,10 +16,19 @@ namespace Game.Tests
         internal Flow Flow { get; private set; }
         internal string Saved { get; private set; }
 
+        /// <summary>The names of the sounds that were played.</summary>
+        internal List<string> Heard { get; } = new List<string>();
+
+        internal List<Buzz> Felt { get; } = new List<Buzz>();
+
+        /// <summary>The language of the phone.</summary>
+        internal Language Phone { get; set; }
+
         [SetUp]
         public void SetUp()
         {
             Saved = null;
+            Phone = Language.English;
             Start(null);
         }
 
@@ -26,6 +36,7 @@ namespace Game.Tests
         public void TearDown()
         {
             MotionSetting.IsReduced = false;
+            Texts.Language = Language.English;
             Object.DestroyImmediate(m_Root);
         }
 
@@ -33,8 +44,10 @@ namespace Game.Tests
         internal void Start(string saved, float height = Stage.MinHeight)
         {
             Object.DestroyImmediate(m_Root);
+            Heard.Clear();
+            Felt.Clear();
             m_Root = new GameObject("Game");
-            Flow = new Flow(TableViewTests.PainterFor(m_Root), saved, json => Saved = json);
+            Flow = new Flow(TableViewTests.PainterFor(m_Root), Phone, saved, json => Saved = json, SoundTests.Sounds, clip => Heard.Add(clip.name), Felt.Add);
             Flow.Resize(height);
             Wait();
         }
@@ -59,6 +72,8 @@ namespace Game.Tests
         }
 
         internal Vector2 Place(string button) => Look(button).position;
+
+        internal int Count() => m_Root.GetComponentsInChildren<Transform>(true).Length;
 
         internal bool IsThere(string name) => Find(name) != null;
 
@@ -106,12 +121,23 @@ namespace Game.Tests
                 Transform boxOfButton = parent.Find("Box");
                 if (!(boxOfButton != null ? boxOfButton : parent).TryGetComponent(out SpriteRenderer box))
                     continue;
-                Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(box.bounds.min.x), message + " in " + box.bounds);
-                Assert.That(bounds.max.x, Is.LessThanOrEqualTo(box.bounds.max.x), message + " in " + box.bounds);
+                float outline = boxOfButton != null ? 4 : 0;
+                Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(box.bounds.min.x + outline), message + " in " + box.bounds);
+                Assert.That(bounds.max.x, Is.LessThanOrEqualTo(box.bounds.max.x - outline), message + " in " + box.bounds);
                 Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(box.bounds.min.y), message + " in " + box.bounds);
                 Assert.That(bounds.max.y, Is.LessThanOrEqualTo(box.bounds.max.y), message + " in " + box.bounds);
             }
             AssertThatTheCornersAreFree(what);
+            AssertThatTheTitleLeavesTheUpperRightCorner(what);
+        }
+
+        private void AssertThatTheTitleLeavesTheUpperRightCorner(string what)
+        {
+            foreach (string name in new[] { "Gold", "Settings" })
+            {
+                if (IsThere("Title") && IsThere(name))
+                    Assert.That(Look("Title").GetComponent<TextMeshPro>().textBounds.max.x + Place("Title").x, Is.LessThan(Look(name).GetComponentInChildren<SpriteRenderer>().bounds.min.x), $"{what}: {name}");
+            }
         }
 
         /// <summary>The ball of the thumb touches the lower corners when the phone lies in the hand.</summary>

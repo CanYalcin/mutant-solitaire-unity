@@ -21,17 +21,69 @@ namespace Game.Tests
         public void SetUp() => m_Root = new GameObject("Table");
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(m_Root);
-
-        [Test]
-        public void EverySkillHasItsOwnName() => Assert.That(Ids.Select(Texts.Name), Is.Unique);
-
-        [Test]
-        public void EveryEnemyCardHasItsOwnName() => Assert.That(Cards.Select(Texts.Name), Is.Unique);
-
-        [Test]
-        public void TheTextsOfSkillsHaveTheNumbersOfTheRules()
+        public void TearDown()
         {
+            Texts.Language = Language.English;
+            Object.DestroyImmediate(m_Root);
+        }
+
+        [Test]
+        public void EverySkillHasItsOwnName([Values] Language language)
+        {
+            Texts.Language = language;
+            Assert.That(Ids.Select(Texts.Name), Is.Unique);
+        }
+
+        [Test]
+        public void EveryEnemyCardHasItsOwnName([Values] Language language)
+        {
+            Texts.Language = language;
+            Assert.That(Cards.Select(Texts.Name), Is.Unique);
+        }
+
+        [Test]
+        public void EveryTextIsTranslatedAndCanBeWritten()
+        {
+            string[] english = All().ToArray();
+            Texts.Language = Language.Turkish;
+            string[] turkish = All().ToArray();
+            Assert.That(english.Where((text, i) => text == turkish[i]), Is.Empty);
+            Assert.That(turkish.Where(string.IsNullOrWhiteSpace), Is.Empty);
+            foreach (string name in new[] { "ExtraBold", "SemiBold" })
+            {
+                TMP_FontAsset font = TableViewTests.Font(name);
+                Assert.That(string.Concat(english.Concat(turkish)).Where(letter => letter > ' ' && !font.HasCharacter(letter)).Distinct(), Is.Empty, name);
+            }
+        }
+
+        /// <summary>"5'ten" is right and "2'ten" is not.</summary>
+        [Test]
+        public void NoNumberHasATurkishEnding()
+        {
+            Texts.Language = Language.Turkish;
+            Assert.That(All().Where(text => System.Text.RegularExpressions.Regex.IsMatch(text, @"\d['’\p{L}]")), Is.Empty);
+        }
+
+        private static IEnumerable<string> All()
+        {
+            var texts = new List<string>();
+            texts.AddRange(typeof(Texts).GetProperties().Where(property => property.PropertyType == typeof(string)).Select(property => (string)property.GetValue(null)));
+            texts.AddRange(Enumerable.Range(0, Texts.JokeCount).Select(Texts.Joke));
+            texts.AddRange(((Page[])Enum.GetValues(typeof(Page))).Select(Texts.Name));
+            texts.AddRange(((HeroClass[])Enum.GetValues(typeof(HeroClass))).SelectMany(hero => new[] { Texts.Name(hero), Texts.Rule(hero) }));
+            texts.AddRange(new[] { Element.Poison, Element.Electricity }.SelectMany(element => new[] { Texts.Name(element), Texts.Effect(element) }));
+            texts.AddRange(((EnemyId[])Enum.GetValues(typeof(EnemyId))).SelectMany(id => new[] { Texts.Name(id), Texts.About(id), Texts.LastWord(id, true), Texts.LastWord(id, false) }));
+            texts.AddRange(Cards.SelectMany(card => new[] { Texts.Name(card), Texts.Effect(card, 0) }));
+            texts.AddRange(Skills.All.SelectMany(skill => new[] { Texts.Name(skill.Id), Texts.Effect(skill.Id, skill.Amount), Texts.Effect(skill.Id, skill.MatchedAmount) }));
+            texts.AddRange(((ItemId[])Enum.GetValues(typeof(ItemId))).SelectMany(id => new[] { Texts.Name(id), Texts.Effect(id) }));
+            texts.AddRange(new[] { Texts.Buy(8), Texts.After(3), Texts.After(-3), Texts.WhereItIs(true), Texts.WhereItIs(false), Texts.LongestRun(0), Texts.LongestRun(2), Texts.LongestRun(9) });
+            return texts;
+        }
+
+        [Test]
+        public void TheTextsOfSkillsHaveTheNumbersOfTheRules([Values] Language language)
+        {
+            Texts.Language = language;
             foreach (SkillDefinition skill in Skills.All)
             {
                 foreach (int amount in new[] { skill.Amount, skill.MatchedAmount }.Where(amount => amount > 0))
@@ -51,11 +103,19 @@ namespace Game.Tests
             Assert.That(Texts.Effect(SkillId.Headbutt, 0), Does.Contain("not locked"));
             Assert.That(Texts.Effect(SkillId.Vaccine, 3), Does.Contain("no damage on it"), "cards that take gold or hurt are not stopped");
             Assert.That(Texts.Effect(SkillId.ShockingDoorHandle, 1), Does.Not.Contain("cards"));
+            Texts.Language = Language.Turkish;
+            Assert.That(Texts.Effect(SkillId.AnyCard, 0), Does.Contain("çekince biter"));
+            Assert.That(Texts.Effect(SkillId.Headbutt, 0), Does.Contain("kilitli olmayan").IgnoreCase);
+            Assert.That(Texts.Effect(SkillId.Vaccine, 3), Does.Contain("hasar yazmayan ilk"), "hits before it change nothing");
+            Assert.That(Texts.Effect(SkillId.ForkInTheSocket, 1), Does.Contain("uydur"), "it is done to the card");
+            Assert.That(Texts.Effect(SkillId.ShockingDoorHandle, 1), Does.Contain("uydur"));
         }
 
         [Test]
-        public void TheTextsOfEnemyCardsHaveTheNumbersOfTheRules()
+        public void TheTextsOfEnemyCardsHaveTheNumbersOfTheRules([Values] Language language)
         {
+            Texts.Language = language;
+            string damage = language == Language.English ? "damage" : "hasar";
             foreach (EnemyCard card in Cards)
             {
                 string text = Texts.Effect(card, 0);
@@ -63,8 +123,8 @@ namespace Game.Tests
                     Assert.That(text, Does.Contain(card.Amount.ToString()), card.Id);
                 if (card.Damage > 0)
                 {
-                    Assert.That(text, Does.Contain($"{card.Damage} damage"), card.Id);
-                    Assert.That(Texts.Effect(card, 2), Does.Contain($"{card.Damage + 2} damage"), card.Id);
+                    Assert.That(text, Does.Contain($"{card.Damage} {damage}"), card.Id);
+                    Assert.That(Texts.Effect(card, 2), Does.Contain($"{card.Damage + 2} {damage}"), card.Id);
                 }
             }
         }
@@ -87,8 +147,9 @@ namespace Game.Tests
             Assert.That(Texts.Effect(element), Does.Contain(first).And.EndWith(most));
 
         [Test]
-        public void EveryTextFitsItsPlace()
+        public void EveryTextFitsItsPlace([Values] Language language)
         {
+            Texts.Language = language;
             Painter painter = TableViewTests.PainterFor(m_Root);
             var layout = new TableLayout(Stage.MinHeight, 7);
             var open = new OpenCardView(painter);
@@ -110,8 +171,9 @@ namespace Game.Tests
 
         /// <summary>The eye goes from the text over the hourglass to the player's own cards.</summary>
         [Test]
-        public void TheHourglassHangsBetweenTheTextAndTheColumns()
+        public void TheHourglassHangsBetweenTheTextAndTheColumns([Values] Language language)
         {
+            Texts.Language = language;
             var layout = new TableLayout(Stage.MinHeight, 7);
             Painter painter = TableViewTests.PainterFor(m_Root);
             var open = new OpenCardView(painter);

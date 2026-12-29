@@ -35,7 +35,7 @@ namespace Game.Runtime
         public Rect Enemy => FromTop(4, 8, 140, 160);
 
         /// <summary>The most room the open card of the enemy can have.</summary>
-        public Rect EnemyCard => FromTop(150, 8, EnemyCardWidth, 176);
+        public Rect EnemyCard => FromTop(134, 8, EnemyCardWidth, 176);
 
         /// <summary>The next cards of the enemy. The first one comes first and lies in front.</summary>
         public Rect Known(int index) => FromTop(292, 130 - index * k_KnownStep, 40, 40 * 52 / 44f);
@@ -48,7 +48,9 @@ namespace Game.Runtime
             return place;
         }
 
-        public Rect Gold => FromTop(301, 10, 45, 28);
+        // the upper right corner is the same on every screen
+        public Rect Gold => FromTop(263, 11, 45, 28);
+        public Rect Settings => FromTop(312, 8, 34, 34);
 
         public Rect Element => FromBottom(143, 268, 64, 64);
         public Rect Heart => FromBottom(6, 168, 68, 68);

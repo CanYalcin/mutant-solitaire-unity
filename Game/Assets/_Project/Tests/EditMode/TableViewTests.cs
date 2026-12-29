@@ -24,7 +24,7 @@ namespace Game.Tests
 
         internal static Painter PainterFor(GameObject root) => new Painter(Art, Font("ExtraBold"), Font("SemiBold"), root.transform);
 
-        private static TMP_FontAsset Font(string weight) => AssetDatabase.LoadAssetAtPath<TMP_FontAsset>($"Assets/_Project/Fonts/Baloo2-{weight} SDF.asset");
+        internal static TMP_FontAsset Font(string weight) => AssetDatabase.LoadAssetAtPath<TMP_FontAsset>($"Assets/_Project/Fonts/Baloo2-{weight} SDF.asset");
 
         [SetUp]
         public void SetUp()

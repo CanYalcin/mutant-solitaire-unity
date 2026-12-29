@@ -25,7 +25,7 @@ namespace Game.Tests
         public void SetUp()
         {
             m_Root = new GameObject("Table");
-            m_Screen = new FightScreen(TableViewTests.PainterFor(m_Root));
+            m_Screen = new FightScreen(TableViewTests.PainterFor(m_Root), new Feedback(new Progress(), SoundTests.Sounds, _ => { }, _ => { }), () => { });
             m_Screen.Resize(Stage.MinHeight);
         }
 

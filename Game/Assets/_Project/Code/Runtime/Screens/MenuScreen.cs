@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -10,15 +11,20 @@ namespace Game.Runtime
         private static readonly Color s_Title = new Color32(0xff, 0xfd, 0xf5, 0xff);
 
         private readonly List<Tappable> m_Tappables = new List<Tappable>();
+        private readonly GearView m_Gear;
         private Tappable m_Pressed;
         private Tappable m_LastTapped;
         private float m_SinceTap;
         private bool m_IsSecondTap;
         private float m_Age;
 
-        protected MenuScreen(Painter painter)
+        /// <param name="settings">Nothing for a screen without the way to the settings.</param>
+        protected MenuScreen(Painter painter, Feedback feedback, Action settings = null)
         {
             Painter = painter;
+            Feedback = feedback;
+            if (settings != null)
+                m_Gear = Add(new GearView(painter, settings));
             painter.Root.SetActive(false);
         }
 
@@ -32,7 +38,7 @@ namespace Game.Runtime
                 m_LastTapped = null;
                 m_Age = 0;
                 if (value)
-                    Draw();
+                    Refresh();
             }
         }
 
@@ -40,7 +46,12 @@ namespace Game.Runtime
         protected virtual float DeafTime => FightScreen.DoubleTapTime;
 
         protected Painter Painter { get; }
+        protected Feedback Feedback { get; }
         protected float Height { get; private set; } = Stage.MinHeight;
+
+        /// <summary>For what lies in the upper right corner, where it also lies during a fight.</summary>
+        protected TableLayout Corner => new TableLayout(Height, 1);
+
         protected bool IsDeaf => m_Age < DeafTime;
 
         public void Resize(float stageHeight)
@@ -49,10 +60,14 @@ namespace Game.Runtime
             if (!IsShown)
                 return;
             LetGo();
-            Draw();
+            Refresh();
         }
 
-        public void Refresh() => Draw();
+        public void Refresh()
+        {
+            m_Gear?.Place(Corner);
+            Draw();
+        }
 
         public virtual void Tick(float seconds)
         {
@@ -96,6 +111,8 @@ namespace Game.Runtime
                 pressed.DoubleTapped();
             else
                 pressed.Tapped();
+            if (pressed.Sound.HasValue)
+                Feedback.Play(pressed.Sound.Value); // after it, so that the switch for the sound is heard when it goes on
         }
 
         /// <summary>Puts everything in its place with its words.</summary>

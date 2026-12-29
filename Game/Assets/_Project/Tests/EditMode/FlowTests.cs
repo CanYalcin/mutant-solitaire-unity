@@ -1,6 +1,7 @@
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 
 namespace Game.Tests
@@ -132,8 +133,31 @@ namespace Game.Tests
         }
 
         [Test]
-        public void EverythingFits([Values(Stage.MinHeight, 760)] float height)
+        public void TheWordsOnTheTableFitTheirBoxes([Values] Language language)
         {
+            Phone = language;
+            Start(null);
+            Tap("Go");
+            End(Outcome.Won);
+            AssertThatItFits("Result", "Result Text");
+            Assert.That(Words("Result"), Is.EqualTo($"{Texts.Won}\n{Texts.GoOn}"));
+            Look("Ban Text").GetComponent<TextMeshPro>().text = Texts.SkillBan(2);
+            AssertThatItFits("Ban", "Ban Text");
+        }
+
+        private void AssertThatItFits(string box, string name)
+        {
+            var text = Look(box).Find(name).GetComponent<TextMeshPro>();
+            text.ForceMeshUpdate();
+            Vector2 room = Look(box).GetComponent<SpriteRenderer>().size;
+            Assert.That(text.textBounds.size.x, Is.LessThan(room.x - 10), text.text);
+            Assert.That(text.textBounds.size.y, Is.LessThan(room.y), text.text);
+        }
+
+        [Test]
+        public void EverythingFits([Values(Stage.MinHeight, 760)] float height, [Values] Language language)
+        {
+            Phone = language;
             Start(null, height);
             for (int i = 0; i < Enemies.All.Count; i++)
             {

@@ -10,41 +10,35 @@ namespace Game.Runtime
     {
         private readonly Progress m_Progress;
         private readonly Action<string> m_Save;
-        private readonly HeroScreen m_Heroes;
-        private readonly NextEnemyScreen m_Next;
-        private readonly PageScreen[] m_Pages;
-        private readonly EndScreen m_End;
-        private readonly SettingsScreen m_Settings;
-        private readonly TextScreen m_Licences;
-        private readonly TextScreen m_Credits;
-        private readonly IScreen[] m_All;
+        private readonly Feedback m_Feedback;
+        private readonly Painter m_Painter;
+        private Painter m_Screens;
+        private HeroScreen m_Heroes;
+        private NextEnemyScreen m_Next;
+        private PageScreen[] m_Pages;
+        private EndScreen m_End;
+        private SettingsScreen m_Settings;
+        private TextScreen m_Licences;
+        private TextScreen m_Credits;
+        private IScreen[] m_All;
+        private IScreen m_Behind; // the settings
+        private float m_StageHeight = Stage.MinHeight;
         private int m_LongestBefore; // this run
 
+        /// <param name="phone">The language of the first start.</param>
         /// <param name="saved">What the last call of <paramref name="save"/> got, or nothing.</param>
-        public Flow(Painter painter, string saved, Action<string> save)
+        public Flow(Painter painter, Language phone, string saved, Action<string> save, SoundSet sounds, Action<AudioClip> play, Action<Buzz> vibrate)
         {
-            m_Progress = Progress.FromJson(saved);
+            m_Painter = painter;
+            m_Progress = Progress.FromJson(saved, phone);
             m_Save = save;
-            Table = new FightScreen(painter.On("Table"));
-            m_Heroes = new HeroScreen(painter.On("Heroes"), m_Progress, StartRun, () => Show(m_Settings));
-            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), Open, () => Play(Run));
-            m_Pages = new PageScreen[]
-            {
-                new ShopScreen(painter.On("Shop Page"), Open, () => Show(m_Next), thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
-                new ThingsScreen(painter.On("Skills Page"), Page.Skills, Open, () => Show(m_Next)),
-                new ThingsScreen(painter.On("Items Page"), Page.Items, Open, () => Show(m_Next))
-            };
-            m_End = new EndScreen(painter.On("End"), StartRun, () => Show(m_Heroes));
-            m_Settings = new SettingsScreen(painter.On("Settings Page"), () => Show(m_Licences), () => Show(m_Credits), () => Show(m_Heroes));
-            m_Licences = new TextScreen(painter.On("Licences Page"), Texts.Licences, Texts.Paragraphs(painter.Art.FontLicence), 13, isCentered: false, () => Show(m_Settings));
-            m_Credits = new TextScreen(painter.On("Credits Page"), Texts.Credits, Texts.CreditsText, 18, isCentered: true, () => Show(m_Settings));
-            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End, m_Settings, m_Licences, m_Credits }).ToArray();
-            Table.IsShown = false;
+            m_Feedback = new Feedback(m_Progress, sounds, play, vibrate);
+            CreateScreens();
             Show(m_Heroes);
         }
 
         public Run Run { get; private set; }
-        public FightScreen Table { get; }
+        public FightScreen Table { get; private set; }
         public IScreen Current { get; private set; }
 
         internal HeroScreen Heroes => m_Heroes;
@@ -52,6 +46,7 @@ namespace Game.Runtime
 
         public void Resize(float stageHeight)
         {
+            m_StageHeight = stageHeight;
             foreach (IScreen screen in m_All)
                 screen.Resize(stageHeight);
         }
@@ -75,7 +70,9 @@ namespace Game.Runtime
                 Show(m_Next);
             else if (Current is TextScreen)
                 Show(m_Settings);
-            else if (Current == m_Settings || Current == m_End)
+            else if (Current == m_Settings)
+                Show(m_Behind);
+            else if (Current == m_End)
                 Show(m_Heroes);
             return false; // a run is only left by losing or winning it
         }
@@ -98,6 +95,61 @@ namespace Game.Runtime
             KeepProgress(); // the game may be closed during the fight
         }
 
+        private void CreateScreens()
+        {
+            Texts.Language = m_Progress.Language;
+            m_Screens = m_Painter.On("Screens");
+            Painter painter = m_Screens;
+            Table = new FightScreen(painter.On("Table"), m_Feedback, OpenSettings);
+            m_Heroes = new HeroScreen(painter.On("Heroes"), m_Feedback, m_Progress, StartRun, OpenSettings);
+            m_Next = new NextEnemyScreen(painter.On("Next Enemy"), m_Feedback, Open, () => Play(Run), OpenSettings);
+            m_Pages = new PageScreen[]
+            {
+                new ShopScreen(painter.On("Shop Page"), m_Feedback, Open, () => Show(m_Next), OpenSettings, thing => Open(thing.IsSkill ? Page.Skills : Page.Items, thing)),
+                new ThingsScreen(painter.On("Skills Page"), m_Feedback, Page.Skills, Open, () => Show(m_Next), OpenSettings),
+                new ThingsScreen(painter.On("Items Page"), m_Feedback, Page.Items, Open, () => Show(m_Next), OpenSettings)
+            };
+            m_End = new EndScreen(painter.On("End"), m_Feedback, StartRun, () => Show(m_Heroes), OpenSettings);
+            m_Settings = new SettingsScreen(painter.On("Settings Page"), m_Feedback, m_Progress, Speak, () => Show(m_Licences), () => Show(m_Credits), () => Show(m_Behind));
+            m_Licences = new TextScreen(painter.On("Licences Page"), m_Feedback, Texts.Licences, Texts.Paragraphs(painter.Art.FontLicence), 13, isCentered: false, () => Show(m_Settings));
+            m_Credits = new TextScreen(painter.On("Credits Page"), m_Feedback, Texts.Credits, Texts.CreditsText, 18, isCentered: true, () => Show(m_Settings));
+            m_All = m_Pages.Concat(new IScreen[] { Table, m_Heroes, m_Next, m_End, m_Settings, m_Licences, m_Credits }).ToArray();
+            Table.IsShown = false;
+        }
+
+        /// <summary>All screens are made anew, so no word of the other language can stay. What the player saw there goes over, but not a half-finished tap or swap.</summary>
+        private void Speak(Language language)
+        {
+            if (language == m_Progress.Language)
+                return;
+            m_Progress.Language = language;
+            Save();
+            int behind = Array.IndexOf(m_All, m_Behind);
+            Thing? picked = (m_Behind as PageScreen)?.Picked;
+            FightScreen table = Table;
+            (bool isShopNew, bool isRecord) = (m_Next.IsShopNew, m_End.IsRecord);
+            UnityEngine.Object.DestroyImmediate(m_Screens.Root);
+            Current = null;
+            CreateScreens();
+            Resize(m_StageHeight);
+            m_Behind = m_All[behind];
+            (m_Next.Run, m_Next.IsShopNew) = (Run, isShopNew);
+            (m_End.Run, m_End.IsRecord) = (Run, isRecord);
+            (m_Behind as PageScreen)?.Enter(Run, picked);
+            if (table.Fight != null)
+            {
+                Table.Begin(table.Fight);
+                Table.Director.TakeOver(table.Director);
+            }
+            Show(m_Settings);
+        }
+
+        private void OpenSettings()
+        {
+            m_Behind = Current;
+            Show(m_Settings);
+        }
+
         private void StartRun() => Play(new Run(m_Progress.Hero, m_Progress.Element, NewSeed()));
 
         private void KeepProgress()
@@ -115,6 +167,7 @@ namespace Game.Runtime
                 m_End.Run = Run;
                 KeepProgress();
                 m_End.IsRecord = m_Progress.LongestRun(Run.Hero) > m_LongestBefore && Run.FightIndex > 0; // losing to the first enemy is nothing to celebrate
+                m_Feedback.Vibrate(Buzz.Knock);
                 Show(m_End);
                 return;
             }

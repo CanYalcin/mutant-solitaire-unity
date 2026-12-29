@@ -9,8 +9,9 @@ namespace Game.Tests
     public class SettingsTests : MenuTest
     {
         [Test]
-        public void TheWholeLicenceOfTheFontCanBeRead([Values(Stage.MinHeight, 760)] float height)
+        public void TheWholeLicenceOfTheFontCanBeRead([Values(Stage.MinHeight, 760)] float height, [Values] Language language)
         {
+            Phone = language;
             Start(null, height);
             Tap("Settings");
             AssertThatEverythingFits("settings", height);
@@ -35,13 +36,227 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TheCreditsFitOnOnePage()
+        public void TheFirstStartSpeaksTheLanguageOfThePhone([Values] Language language)
         {
+            Phone = language;
+            Start(null);
+            Assert.That(Words("Title"), Is.EqualTo(language == Language.Turkish ? "Sokağa kim çıkıyor?" : "Who goes out?"));
+        }
+
+        [Test]
+        public void ALanguageIsChosenAtOnceAndKept()
+        {
+            Tap("Next");
+            Tap("Settings");
+            Tap("Turkish");
+            Assert.That((Words("Title"), Words("Done")), Is.EqualTo(("Ayarlar", "Tamam")));
+            Assert.That((Words("English"), Words("Turkish")), Is.EqualTo(("English", "Türkçe")), "everybody finds the own word");
+            Assert.That(Look("Picked").position.x, Is.EqualTo(Place("Turkish").x).Within(.1f));
+            AssertThatEverythingFits("Turkish settings");
+            Tap("Done");
+            Assert.That((Words("Title"), Flow.Progress.Hero), Is.EqualTo(("Sokağa kim çıkıyor?", HeroClass.Rogue)));
+            Start(Saved);
+            Assert.That(Words("Title"), Is.EqualTo("Sokağa kim çıkıyor?"), "although the phone speaks English");
+            Tap("Settings");
+            Tap("English");
+            Tap("Done");
+            Tap("Go");
+            End(Outcome.Lost);
+            Assert.That(Words("Title"), Is.EqualTo("You lost"));
+        }
+
+        [Test]
+        public void TheScreensOfTheOldLanguageAreGone()
+        {
+            int before = Count();
+            Tap("Settings");
+            Tap("Turkish");
+            Tap("English");
+            Assert.That(Count(), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void TheSameLanguageAgainChangesNothing()
+        {
+            Tap("Settings");
+            IScreen settings = Flow.Current;
+            Tap("English");
+            Assert.That(Flow.Current, Is.SameAs(settings));
+        }
+
+        [Test]
+        public void TheSecondTapOnALanguageHitsNothing()
+        {
+            Tap("Settings");
+            UnityEngine.Vector2 turkish = Place("Turkish");
+            Tap(turkish);
+            Flow.Tick(.1f);
+            Tap(turkish);
+            Assert.That(Words("Title"), Is.EqualTo("Ayarlar"));
+        }
+
+        [Test]
+        public void TheCreditsFitOnOnePage([Values] Language language)
+        {
+            Phone = language;
+            Start(null);
             Tap("Settings");
             Tap("Credits");
             Assert.That((IsThere("Next"), Look("Number").GetComponent<TextMeshPro>().enabled), Is.EqualTo((false, false)));
             AssertThatEverythingFits("credits");
             Assert.That(Words("Paper"), Does.Contain("Muhammed Can Yalçın").And.Contain("Baloo 2"));
+        }
+
+        private static readonly string[] s_Screens = { "Heroes", "Table", "Next Enemy", "Shop", "Skills", "Items", "End" };
+
+        private void GoTo(string screen)
+        {
+            if (screen == "Heroes")
+                return;
+            Tap("Go");
+            if (screen == "Table")
+                return;
+            if (screen == "End")
+            {
+                End(Outcome.Lost);
+                return;
+            }
+            End(Outcome.Won);
+            Tap(new UnityEngine.Vector2(0, 300));
+            Wait();
+            if (screen != "Next Enemy")
+                Tap(screen);
+        }
+
+        [Test]
+        public void TheSettingsOpenInTheSameCornerOnEveryScreenAndLeadBack([ValueSource(nameof(s_Screens))] string screen, [Values] bool isBackButton)
+        {
+            UnityEngine.Vector2 corner = Place("Settings");
+            GoTo(screen);
+            IScreen before = Flow.Current;
+            Assert.That(Place("Settings"), Is.EqualTo(corner));
+            Tap("Settings");
+            Assert.That(Flow.Current, Is.InstanceOf<SettingsScreen>());
+            Tap("Licences");
+            Tap("Back");
+            if (isBackButton)
+                Flow.GoBack();
+            else
+                Tap("Done");
+            Assert.That(Flow.Current, Is.SameAs(before));
+        }
+
+        [Test]
+        public void ANewLanguageLeadsBackToTheSameScreen([ValueSource(nameof(s_Screens))] string screen)
+        {
+            GoTo(screen);
+            System.Type before = Flow.Current.GetType();
+            (Run run, Fight fight) = (Flow.Run, Flow.Table.Fight);
+            bool isNew = IsThere("New");
+            bool isRecord = IsThere("Record");
+            Tap("Settings");
+            Tap("Turkish");
+            Tap("Done");
+            Assert.That(Flow.Current, Is.InstanceOf(before));
+            Assert.That((Flow.Run, Flow.Table.Fight), Is.EqualTo((run, fight)));
+            Assert.That((IsThere("New"), IsThere("Record")), Is.EqualTo((isNew, isRecord)));
+            if (screen != "Table") // it has its own tests
+                AssertThatEverythingFits(screen);
+        }
+
+        [Test]
+        public void ANewLanguageKeepsWhatIsLookedAtInTheShop()
+        {
+            GoTo("Shop");
+            Tap("Good 0");
+            Texts.Language = Language.Turkish;
+            string words = Texts.Name(((ShopScreen)Flow.Current).Picked.Value.Skill);
+            Texts.Language = Language.English;
+            Tap("Settings");
+            Tap("Turkish");
+            Tap("Done");
+            Assert.That(Words("Words"), Does.StartWith(words));
+        }
+
+        [Test]
+        public void AFightCanBeWonAfterANewLanguage()
+        {
+            GoTo("Table");
+            Tap("Settings");
+            Tap("Turkish");
+            Tap("Done");
+            End(Outcome.Won);
+            Assert.That(Words("Result"), Does.StartWith("Kazandın!"));
+            Tap(new UnityEngine.Vector2(0, 300));
+            Wait();
+            Assert.That(Words("Title"), Does.StartWith("Savaş 2"));
+        }
+
+        [Test]
+        public void ANewLanguageKeepsTheOpenCardOfTheEnemy([Values] bool isStillBeingShown)
+        {
+            GoTo("Table");
+            var ticket = new EnemyCard("Ticket", EnemyEffect.Damage, damage: 4, wait: 2);
+            Flow.Table.Begin(Boards.Fight("9S | 9S", "5S", enemy: Boards.Enemy(ticket)));
+            Flow.Tick(1);
+            Tap(Flow.Table.Layout.Deck.center);
+            if (!isStillBeingShown)
+                Wait(5);
+            Assert.That(Flow.Table.IsBusy, Is.EqualTo(isStillBeingShown));
+            Tap("Settings");
+            Tap("Turkish");
+            Tap("Done");
+            OpenCardView open = Flow.Table.Director.Enemy.Open;
+            Assert.That((open.IsVisible, open.Title, open.Text), Is.EqualTo((true, Texts.Name(ticket), Texts.Effect(ticket, 0))));
+            Assert.That(Texts.Language, Is.EqualTo(Language.Turkish));
+            Assert.That(Look("EnemyCard").Find("Clock").GetComponent<UnityEngine.SpriteRenderer>().enabled, "a strong hit is never a surprise");
+            Assert.That((UnityEngine.Vector2)open.Front.localPosition, Is.EqualTo(open.Area.center), "it lies still");
+        }
+
+        [Test]
+        public void ANewLanguageKeepsThatACardDidNothing()
+        {
+            GoTo("Table");
+            Flow.Table.Begin(Boards.Fight("9S", "5S", enemy: Boards.Enemy(new EnemyCard("RoadClosed", EnemyEffect.LockColumn, amount: 2))));
+            Flow.Tick(1);
+            Tap(Flow.Table.Layout.Deck.center);
+            Wait(5);
+            Tap("Settings");
+            Tap("Turkish");
+            Tap("English");
+            Tap("Turkish");
+            Tap("Done");
+            string text = Flow.Table.Director.Enemy.Open.Text;
+            Assert.That(text, Does.EndWith(Texts.NothingHappens));
+            Assert.That(text.IndexOf(Texts.NothingHappens), Is.EqualTo(text.Length - Texts.NothingHappens.Length), "once");
+        }
+
+        [Test]
+        public void TheFightWaitsWhileTheSettingsAreOpen()
+        {
+            GoTo("Table");
+            Tap(Flow.Table.Layout.Deck.center);
+            Assert.That(Flow.Table.IsBusy, "the enemy has its turn");
+            Tap("Settings");
+            Wait(5);
+            Assert.That(Flow.Table.IsBusy);
+            Tap(Place("Done"));
+            Assert.That(Flow.Table.IsBusy, "it goes on from the same moment");
+            Wait(5);
+            Assert.That(Flow.Table.IsBusy, Is.False);
+        }
+
+        [Test]
+        public void ADoubleTapThatClosesTheSettingsDoesNotUseASkill()
+        {
+            GoTo("Table");
+            Tap("Settings");
+            UnityEngine.Vector2 done = Place("Done") + new UnityEngine.Vector2(20, 0); // over a skill of the table
+            Tap(done);
+            Heard.Clear();
+            Flow.Tick(.1f);
+            Tap(done);
+            Assert.That(Heard, Is.Empty);
         }
 
         [Test]

@@ -174,8 +174,9 @@ namespace Game.Tests
         }
 
         [Test]
-        public void EveryWordOfTheShopkeeperFits([Values(Stage.MinHeight, 760)] float height)
+        public void EveryWordOfTheShopkeeperFits([Values(Stage.MinHeight, 760)] float height, [Values] Language language)
         {
+            Phone = language;
             Start(null, height);
             foreach (HeroClass hero in Enum.GetValues(typeof(HeroClass)))
             {
