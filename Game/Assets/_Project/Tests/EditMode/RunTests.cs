@@ -7,6 +7,21 @@ namespace Game.Tests
 {
     public class RunTests
     {
+        [Test]
+        public void AFightLaysTheSkillsOutByTypeAndThenByCost()
+        {
+            var run = new Run(HeroClass.Rogue, Element.Poison, 1);
+            run.Add(SkillId.MicrowavedFish);
+            run.Add(SkillId.ExpiredMilk);
+            foreach (SkillId id in new[] { SkillId.Headbutt, SkillId.AnyCard, SkillId.Plaster })
+            {
+                run.Toggle(id);
+                run.Toggle(id);
+            }
+            run.StartFight();
+            Assert.That(run.Skills, Is.EqualTo(new[] { SkillId.Headbutt, SkillId.ExpiredMilk, SkillId.ShuffleAndHope, SkillId.Plaster, SkillId.AnyCard, SkillId.MicrowavedFish }));
+        }
+
         private static Run NewRun(HeroClass hero = HeroClass.Warrior) => new Run(hero, Element.Poison, 1);
 
         /// <summary>Destroys every card.</summary>

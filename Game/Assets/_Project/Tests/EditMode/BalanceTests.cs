@@ -9,14 +9,14 @@ namespace Game.Tests
     public class BalanceTests
     {
         // measured over 8000 runs; a planned change of the rules changes them too
-        [TestCase(HeroClass.Warrior, Element.Poison, true, 23)]
-        [TestCase(HeroClass.Warrior, Element.Electricity, true, 56)]
-        [TestCase(HeroClass.Rogue, Element.Poison, true, 77)]
+        [TestCase(HeroClass.Warrior, Element.Poison, true, 27)]
+        [TestCase(HeroClass.Warrior, Element.Electricity, true, 58)]
+        [TestCase(HeroClass.Rogue, Element.Poison, true, 76)]
         [TestCase(HeroClass.Rogue, Element.Electricity, true, 98)]
         [TestCase(HeroClass.Warrior, Element.Poison, false, 6)]
         [TestCase(HeroClass.Warrior, Element.Electricity, false, 18)]
-        [TestCase(HeroClass.Rogue, Element.Poison, false, 58)]
-        [TestCase(HeroClass.Rogue, Element.Electricity, false, 82)]
+        [TestCase(HeroClass.Rogue, Element.Poison, false, 59)]
+        [TestCase(HeroClass.Rogue, Element.Electricity, false, 83)]
         public void WinRatesStayWhereTheyWereMeasured(HeroClass hero, Element element, bool isCareful, double percent) =>
             Assert.That(BalanceReport.Play(hero, element, isCareful, 2000, 1).WinRate * 100, Is.EqualTo(percent).Within(3));
 

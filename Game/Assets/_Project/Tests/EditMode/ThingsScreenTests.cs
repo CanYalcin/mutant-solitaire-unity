@@ -18,7 +18,7 @@ namespace Game.Tests
         public void AThingCanBePutAwayAndTakenAlongAgain()
         {
             Open("Skills", s_Bought);
-            Tap("Slot 0");
+            Tap("Slot 1");
             Assert.That((Words("About"), Words("Move")), Is.EqualTo(("Smash Destroy a card you pick.", "Put away")));
             Tap("Move");
             Assert.That(Run.SkillBag, Is.EqualTo(new[] { SkillId.Vaccine, SkillId.JumpStart, SkillId.Smash }));
@@ -115,12 +115,12 @@ namespace Game.Tests
             Tap("Move");
             Assert.That(Words("About"), Is.EqualTo($"Jump-start {Texts.WhichGoesOut}"));
             Assert.That(Screen.Slots.All(slot => slot.IsMarked));
-            Tap("Slot 2");
-            Assert.That(Run.Skills[2], Is.EqualTo(SkillId.JumpStart));
+            Tap("Slot 3");
+            Assert.That(Run.Skills[3], Is.EqualTo(SkillId.JumpStart));
             Assert.That(Run.SkillBag, Is.EqualTo(new[] { SkillId.Vaccine, SkillId.Plaster }));
             Assert.That(Screen.Slots.Count(slot => slot.IsMarked), Is.EqualTo(1));
-            Tap("Slot 3");
-            Assert.That(Run.Skills[3], Is.EqualTo(SkillId.BackDoor), "the next tap only reads");
+            Tap("Slot 4");
+            Assert.That(Run.Skills[4], Is.EqualTo(SkillId.BackDoor), "the next tap only reads");
         }
 
         [Test]
