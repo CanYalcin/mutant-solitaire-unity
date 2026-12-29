@@ -40,7 +40,7 @@ namespace Game.Runtime
         protected override void Draw()
         {
             m_Title.transform.localPosition = Place(1, 187, 2, 0, 40).center;
-            Rect box = Place(1, 8, 50, 334, 536 + Height - Stage.MinHeight);
+            Rect box = Place(1, 8, 50, 334, 508 + Height - Stage.MinHeight);
             m_Box.size = box.size;
             m_Box.transform.localPosition = box.center;
             m_Text.rectTransform.sizeDelta = box.size - 2 * k_Margin * Vector2.one;
@@ -48,14 +48,14 @@ namespace Game.Runtime
             int count = m_Text.textInfo.pageCount;
             m_Page = Mathf.Clamp(m_Page, 1, count);
             m_Text.pageToDisplay = m_Page;
-            m_Previous.Place(Place(0, 8, 602, 52, 60));
-            m_Next.Place(Place(0, 124, 602, 52, 60));
-            m_Number.transform.localPosition = Place(0, 60, 602, 64, 60).center;
+            m_Previous.Place(Bar(22, 52));
+            m_Next.Place(Bar(138, 52));
+            m_Number.transform.localPosition = Bar(74, 64).center;
             m_Previous.IsShown = m_Page > 1;
             m_Next.IsShown = m_Page < count;
             m_Number.enabled = count > 1;
             m_Number.text = Texts.PageNumber(m_Page, count);
-            m_Back.Place(Place(0, 238, 602, 104, 60));
+            m_Back.Place(Bar(234, 94));
         }
 
         private void Turn(int direction)

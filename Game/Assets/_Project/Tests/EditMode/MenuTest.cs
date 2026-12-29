@@ -111,6 +111,19 @@ namespace Game.Tests
                 Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(box.bounds.min.y), message + " in " + box.bounds);
                 Assert.That(bounds.max.y, Is.LessThanOrEqualTo(box.bounds.max.y), message + " in " + box.bounds);
             }
+            AssertThatTheCornersAreFree(what);
+        }
+
+        /// <summary>The ball of the thumb touches the lower corners when the phone lies in the hand.</summary>
+        private void AssertThatTheCornersAreFree(string what)
+        {
+            foreach (SpriteRenderer box in m_Root.GetComponentsInChildren<SpriteRenderer>().Where(box => box.name == "Box" && box.bounds.max.y < 150))
+            {
+                string message = $"{what}: {box.transform.parent.name} {box.bounds}";
+                Assert.That(box.bounds.min.y, Is.GreaterThanOrEqualTo(30), message);
+                Assert.That(box.bounds.min.x, Is.GreaterThanOrEqualTo(20 - Stage.Width / 2), message);
+                Assert.That(box.bounds.max.x, Is.LessThanOrEqualTo(Stage.Width / 2 - 20), message);
+            }
         }
 
         private Transform Find(string name) => m_Root.GetComponentsInChildren<Transform>().FirstOrDefault(child => child.name == name);

@@ -34,7 +34,7 @@ namespace Game.Runtime
                 m_Symbols[i].Place(Place(.5f, 74 + i * 108, 250, 94, 94));
                 m_Words[i].transform.localPosition = Place(.5f, 74 + i * 108, 346, 94, 22).center;
             }
-            m_Done.Place(Place(0, 75, 586, 200, 66));
+            m_Done.Place(Place(0, 75, 566, 200, 66));
         }
     }
 }

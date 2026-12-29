@@ -80,8 +80,8 @@ namespace Game.Runtime
             m_Picked.size = picked.size + new Vector2(8, 8);
             m_Picked.transform.localPosition = picked.center;
             m_Demo.Show(m_Progress.Element, Place(.4f, 10, 412, 330, 124));
-            m_Go.Place(Place(0, 75, 586, 200, 66));
-            m_Settings.Place(Place(0, 292, 602, 50, 50));
+            m_Go.Place(Place(0, 85, 566, 180, 66));
+            m_Settings.Place(Place(0, 277, 574, 50, 50));
         }
 
         public override void Tick(float seconds)

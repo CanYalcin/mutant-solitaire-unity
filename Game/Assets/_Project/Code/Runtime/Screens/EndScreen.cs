@@ -52,8 +52,8 @@ namespace Game.Runtime
             Rect howFar = Place(.5f, 65, 436, 220, 44);
             m_HowFar.Show(howFar, Texts.HowFar(Run), "");
             m_Record.Show(IsRecord, new Vector2(howFar.xMax - 34, howFar.yMax + 3));
-            m_Again.Place(Place(0, 50, 540, 250, 62));
-            m_Another.Place(Place(0, 50, 612, 250, 46));
+            m_Again.Place(Place(0, 50, 520, 250, 62));
+            m_Another.Place(Place(0, 50, 592, 250, 46));
         }
     }
 }

@@ -120,6 +120,9 @@ namespace Game.Runtime
         protected Rect Place(float rise, float x, float y, float width, float height) =>
             new Rect(x - Stage.Width / 2, Stage.MinHeight - y - height + rise * (Height - Stage.MinHeight), width, height);
 
+        /// <summary>The place of a button in the row at the bottom. The ball of the thumb touches the corners below and beside it.</summary>
+        protected Rect Bar(float x, float width) => Place(0, x, 572, width, 60);
+
         protected TextMeshPro Title(string words, float size = 27, bool isCentered = false)
         {
             TextMeshPro title = Painter.Text("Title", size, Order.Text);

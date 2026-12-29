@@ -63,8 +63,8 @@ namespace Game.Runtime
             m_Title.transform.localPosition = Place(1, 187, 2, 0, 40).center;
             m_Gold.Show(Run.Gold, Place(1, 301, 10, 45, 28));
             for (int i = 0; i < m_Tabs.Length; i++)
-                m_Tabs[i].Place(Place(0, 8 + i * 62, 602, 58, 60));
-            m_Done.Place(Place(0, 238, 602, 104, 60)); // far from the tabs, so that the right hand does not leave by accident
+                m_Tabs[i].Place(Bar(22 + i * 57, 54));
+            m_Done.Place(Bar(234, 94)); // far from the tabs, so that the right hand does not leave by accident
         }
 
         protected TextMeshPro Label(string name, string words)
