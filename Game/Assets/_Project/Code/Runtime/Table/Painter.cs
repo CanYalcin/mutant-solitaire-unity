@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game.Runtime
 {
-    /// <summary>Makes the pictures and texts of the table.</summary>
+    /// <summary>Makes the pictures and texts of the table and the menus.</summary>
     internal sealed class Painter
     {
         private static readonly Color s_Ink = new Color32(0x2a, 0x20, 0x36, 0xff);
@@ -24,6 +24,12 @@ namespace Game.Runtime
 
         public ArtSet Art { get; }
 
+        /// <summary>Everything this painter makes hangs on it.</summary>
+        public GameObject Root => m_Root.gameObject;
+
+        /// <summary>The same painter with a root of its own, which can be hidden as a whole.</summary>
+        public Painter On(string name) => new Painter(Art, m_Bold, m_Normal, Group(name));
+
         public Transform Group(string name)
         {
             Transform group = new GameObject(name).transform;
@@ -39,6 +45,14 @@ namespace Game.Runtime
             renderer.sprite = sprite;
             renderer.sortingOrder = order;
             return renderer;
+        }
+
+        /// <summary>A box that can have any size without bending its corners.</summary>
+        public SpriteRenderer Box(string name, Sprite sprite, int order, Transform parent = null)
+        {
+            SpriteRenderer box = Picture(name, sprite, order, parent);
+            box.drawMode = SpriteDrawMode.Sliced;
+            return box;
         }
 
         public TextMeshPro Text(string name, float size, int order, Transform parent = null, bool isBold = true)

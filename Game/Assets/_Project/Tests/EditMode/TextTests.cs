@@ -69,6 +69,11 @@ namespace Game.Tests
             }
         }
 
+        [TestCase(Element.Poison, "destroys 1 random card.", "it is 6.")]
+        [TestCase(Element.Electricity, "makes 1 front card fit yours.", "it is 5.")]
+        public void TheTextsOfElementsHaveTheNumbersOfTheRules(Element element, string first, string most) =>
+            Assert.That(Texts.Effect(element), Does.Contain(first).And.EndWith(most));
+
         [Test]
         public void EveryTextFitsItsPlace()
         {

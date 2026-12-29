@@ -9,6 +9,7 @@ namespace Game.Runtime
         public const float GlideTime = .17f;
         public const float ShakeTime = .25f;
         private const float k_ShakeWidth = 4;
+        private const float k_CalmShakeWidth = 1.5f;
         private const float k_FlipTime = .14f;
         private static readonly Color s_Poisoned = new Color32(0x8f, 0xe0, 0x5a, 0xff);
 
@@ -121,7 +122,7 @@ namespace Game.Runtime
         }
 
         /// <summary>To the side, for something that has so many seconds of its shake left.</summary>
-        public static float ShakeOffset(float left) => left > 0 ? Mathf.Sin(left * 50) * k_ShakeWidth * left / ShakeTime : 0;
+        public static float ShakeOffset(float left) => left > 0 ? Mathf.Sin(left * 50) * (MotionSetting.IsReduced ? k_CalmShakeWidth : k_ShakeWidth) * left / ShakeTime : 0;
 
         private void Draw()
         {

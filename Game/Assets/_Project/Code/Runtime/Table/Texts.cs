@@ -15,6 +15,44 @@ namespace Game.Runtime
 
         public static string SkillBan(int turns) => $"No skills for {Count(turns, "turn")}";
 
+        public const string WhoGoesOut = "Who goes out?";
+        public const string GoOut = "Go out";
+
+        public static string Name(HeroClass hero) => hero switch
+        {
+            HeroClass.Warrior => "Warrior",
+            HeroClass.Rogue => "Rogue",
+            _ => throw new ArgumentOutOfRangeException(nameof(hero), hero, null)
+        };
+
+        public static string Rule(HeroClass hero) => hero switch
+        {
+            HeroClass.Warrior => "Each hit it takes gives 1 sword energy.",
+            HeroClass.Rogue => "Keeps a spare card to swap in.",
+            _ => throw new ArgumentOutOfRangeException(nameof(hero), hero, null)
+        };
+
+        public static string Name(Element element) => element switch
+        {
+            Element.Poison => "Poison",
+            Element.Electricity => "Electricity",
+            _ => throw new ArgumentOutOfRangeException(nameof(element), element, null)
+        };
+
+        public static string Effect(Element element)
+        {
+            int first = Fight.ElementCards(element, 1);
+            string tap = element == Element.Poison ? $"destroys {Count(first, "random card")}" : $"makes {Count(first, "front card")} fit yours";
+            return $"{Fight.CardsPerCharge} cards in one chain fill the ring. A tap then {tap}. With {Fight.MaxCharges} rings saved up it is {Fight.ElementCards(element, Fight.MaxCharges)}.";
+        }
+
+        /// <param name="reached">See <see cref="Progress.LongestRun"/>.</param>
+        public static string LongestRun(int reached) =>
+            reached <= 0 ? "No run yet" : $"Longest run: {(reached > Enemies.All.Count ? $"all {Enemies.All.Count} fights!" : FightNumber(reached - 1))}";
+
+        /// <param name="index">From 0.</param>
+        public static string FightNumber(int index) => $"Fight {index + 1} of {Enemies.All.Count}";
+
         public static string Name(SkillId id) => id switch
         {
             SkillId.Smash => "Smash",

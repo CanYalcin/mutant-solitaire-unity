@@ -9,7 +9,7 @@ namespace Game.Runtime
     /// One fight on the screen: turns taps into commands and shows the result. Cards are hit where they belong, not
     /// where they are drawn, so nobody has to wait for a moving card.
     /// </summary>
-    internal sealed class FightScreen
+    internal sealed class FightScreen : IScreen
     {
         private enum Spot
         {
@@ -33,6 +33,7 @@ namespace Game.Runtime
         /// <summary>The end of the fight can be seen for a moment before the result covers it.</summary>
         public const float EndTime = .5f;
 
+        private readonly GameObject m_Root;
         private readonly Director m_Director;
         private readonly HintView m_Hint;
         private readonly SpriteRenderer m_ResultPanel;
@@ -54,6 +55,7 @@ namespace Game.Runtime
 
         public FightScreen(Painter painter)
         {
+            m_Root = painter.Root;
             m_Director = new Director(painter);
             m_Hint = new HintView(painter);
             m_ResultPanel = painter.Picture("Result", painter.Art.Bubble, Order.Hint);
@@ -61,6 +63,12 @@ namespace Game.Runtime
             m_ResultPanel.size = new Vector2(250, 96);
             m_Result = painter.Text("Result Text", 27, Order.HintText, m_ResultPanel.transform);
             m_Result.lineSpacing = -30;
+        }
+
+        public bool IsShown
+        {
+            get => m_Root.activeSelf;
+            set => m_Root.SetActive(value);
         }
 
         public Fight Fight { get; private set; }

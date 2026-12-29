@@ -9,8 +9,6 @@ namespace Game.Runtime
     {
         private const int k_Types = 4;
         private const float k_SlamTime = .14f;
-        private static readonly Color s_RingEmpty = new Color32(0x6d, 0x61, 0x80, 0xff);
-        private static readonly Color s_RingFull = new Color32(0xff, 0xd3, 0x4d, 0xff);
         private static readonly Color s_Off = new Color(.5f, .5f, .55f);
         private static readonly Color s_Guarded = new Color(.6f, 1, .7f);
 
@@ -22,8 +20,7 @@ namespace Game.Runtime
         private readonly SpriteRenderer[] m_EnergyPills = new SpriteRenderer[k_Types];
         private readonly NumberView[] m_Energy = new NumberView[k_Types];
         private readonly Transform m_Element;
-        private readonly SpriteRenderer m_ElementPicture;
-        private readonly SpriteRenderer[] m_Quarters = new SpriteRenderer[Fight.CardsPerCharge];
+        private readonly ElementRing m_Ring;
         private readonly SpriteRenderer m_Badge;
         private readonly NumberView m_Charges;
         private readonly SkillSlot[] m_Skills = new SkillSlot[Run.SkillSlots];
@@ -31,8 +28,7 @@ namespace Game.Runtime
         private readonly TextMeshPro m_Ban;
         private readonly SpriteRenderer m_AnyBadge;
         private readonly TextMeshPro m_Any;
-        private readonly SpriteRenderer m_GoldPanel;
-        private readonly NumberView m_Gold;
+        private readonly GoldView m_Gold;
         private readonly Flights m_Flights;
         private ShownFight m_Fight;
         private Vector2 m_HeartPlace;
@@ -65,14 +61,8 @@ namespace Game.Runtime
                 m_Energy[i].Text.transform.localPosition = new Vector3(13, 0);
             }
 
-            m_Element = painter.Picture("Element", m_Art.ElementRing, Order.Panel, root).transform;
-            m_ElementPicture = painter.Picture("Picture", null, Order.Icon, m_Element);
-            for (int i = 0; i < m_Quarters.Length; i++)
-            {
-                m_Quarters[i] = painter.Picture("Quarter", m_Art.ElementQuarter, Order.Icon, m_Element);
-                m_Quarters[i].transform.localRotation = Quaternion.Euler(0, 0, -90 * i);
-                m_Quarters[i].transform.localPosition = m_Quarters[i].transform.localRotation * new Vector3(16, 16);
-            }
+            m_Ring = new ElementRing(painter, root);
+            m_Element = m_Ring.Transform;
             m_Badge = painter.Picture("Badge", m_Art.Badge, Order.Mark, m_Element);
             m_Badge.transform.localPosition = new Vector3(22, 20);
             m_Charges = painter.Number("Charges", 17, m_Badge.transform);
@@ -89,20 +79,14 @@ namespace Game.Runtime
             m_Any = painter.Text("Question Mark", 17, Order.Text, m_AnyBadge.transform);
             m_Any.text = "?";
 
-            m_GoldPanel = painter.Picture("Gold", m_Art.Pill, Order.Panel, root);
-            m_GoldPanel.drawMode = SpriteDrawMode.Sliced;
-            painter.Picture("Coin", m_Art.Coin, Order.Icon, m_GoldPanel.transform).transform.localPosition = TableLayout.CoinOnGold;
-            m_Gold = painter.Number("Amount", 17, m_GoldPanel.transform);
-            m_Gold.Text.transform.localPosition = new Vector3(10, 0);
+            m_Gold = new GoldView(painter, root);
         }
 
         /// <param name="isSettled">Everything has been shown. Until then the skills do not tell what is coming.</param>
         public void Show(ShownFight fight, in TableLayout layout, SkillId? aimed, bool isSettled)
         {
             m_Fight = fight;
-            m_GoldPanel.size = layout.Gold.size;
-            m_GoldPanel.transform.localPosition = layout.Gold.center;
-            m_Gold.Show(fight.Gold);
+            m_Gold.Show(fight.Gold, layout.Gold);
             m_HeartPlace = layout.Heart.center;
             m_Heart.transform.localPosition = m_HeartPlace;
             m_Health.Show(fight.Health);
@@ -118,10 +102,7 @@ namespace Game.Runtime
             ShowEnergy();
 
             m_Element.localPosition = layout.Element.center;
-            m_ElementPicture.sprite = m_Art.Element(fight.Run.Element, fight.Charges > 0);
-            bool isFull = fight.Charges == Fight.MaxCharges;
-            for (int i = 0; i < m_Quarters.Length; i++)
-                m_Quarters[i].color = isFull || i < fight.Chain % Fight.CardsPerCharge ? s_RingFull : s_RingEmpty;
+            m_Ring.Show(fight.Run.Element, fight.Charges > 0, fight.Charges == Fight.MaxCharges ? Fight.CardsPerCharge : fight.Chain % Fight.CardsPerCharge);
             m_Badge.enabled = fight.Charges > 0;
             m_Charges.Show(fight.Charges, fight.Charges > 0);
 
@@ -159,7 +140,7 @@ namespace Game.Runtime
         public void HopShield() => m_ShieldPulse.Start();
 
         /// <summary>The ban comes down on the skills like a stamp.</summary>
-        public void SlamBan() => m_BanSlam = k_SlamTime;
+        public void SlamBan() => m_BanSlam = MotionSetting.IsReduced ? 0 : k_SlamTime;
 
         public void ShakeSkill(int slot) => m_Skills[slot].Shake();
 
