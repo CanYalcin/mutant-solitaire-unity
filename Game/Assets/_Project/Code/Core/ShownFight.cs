@@ -118,8 +118,8 @@ namespace Game.Core
                     break;
                 case FightEventKind.SpareSwapped:
                     (Current, Spare) = (Spare, Current);
-                    SpareTurns = Fight.SpareRecharge;
                     break;
+                case FightEventKind.SpareWaits:
                 case FightEventKind.SpareTicked:
                 case FightEventKind.SpareReady:
                     SpareTurns = happened.After;

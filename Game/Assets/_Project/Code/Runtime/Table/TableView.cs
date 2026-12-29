@@ -28,6 +28,7 @@ namespace Game.Runtime
         private readonly SpriteRenderer[] m_Keys = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Targets = new SpriteRenderer[Fight.MaxColumns];
         private readonly SpriteRenderer[] m_Deck = new SpriteRenderer[2];
+        private readonly SpriteRenderer m_SpareClock;
         private readonly NumberView m_SpareTurns;
         private ShownFight m_Fight;
 
@@ -44,7 +45,9 @@ namespace Game.Runtime
             }
             for (int i = 0; i < m_Deck.Length; i++)
                 m_Deck[i] = painter.Picture("Deck", null, Order.Card + i, m_Root);
-            m_SpareTurns = painter.Number("Spare Turns", 20, m_Root);
+            m_SpareClock = painter.Picture("Spare Clock", painter.Art.Clock, Order.CardMark, m_Root);
+            m_SpareTurns = painter.Number("Turns", 24, m_SpareClock.transform);
+            m_SpareTurns.Text.transform.localPosition = new Vector3(11, 0);
         }
 
         internal IReadOnlyList<CardView> Views => m_Views;
@@ -85,7 +88,11 @@ namespace Game.Runtime
             if (fight.Spare != null)
                 ShowInHand(fight.Spare, layout.Spare, Order.Hand, layout.Spare, -k_SwapBow);
             m_SpareTurns.Show(fight.SpareTurns, fight.SpareTurns > 0);
-            m_SpareTurns.Text.transform.localPosition = new Vector2(layout.Spare.center.x, layout.Spare.yMin - 11);
+            m_SpareClock.enabled = fight.SpareTurns > 0;
+            Vector2 clock = m_SpareClock.sprite.bounds.size;
+            float clockSize = layout.Spare.width / clock.x; // as wide as its card
+            m_SpareClock.transform.localScale = Vector3.one * clockSize;
+            m_SpareClock.transform.localPosition = new Vector2(layout.Spare.center.x, layout.Current.yMin + clock.y * clockSize / 2);
             for (int i = 0; i < Fight.MaxColumns; i++)
             {
                 Card key = i < fight.ColumnCount ? fight.KeyOf(i) : null;

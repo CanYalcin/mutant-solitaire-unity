@@ -17,6 +17,7 @@ namespace Game.Core
         SkillUsed,
         ItemUsed,
         SpareSwapped,
+        SpareWaits,
         SpareTicked,
         SpareReady,
         EnemyPlayed,

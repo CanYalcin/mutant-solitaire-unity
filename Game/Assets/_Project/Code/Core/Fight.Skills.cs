@@ -208,6 +208,7 @@ namespace Game.Core
             if (mustFit)
                 Current.Rank = Ranks.Near(m_Columns[m_Picks[Run.Random.Next(m_Picks.Count)]][^1].Rank, Run.Random);
             Add(new FightEvent(FightEventKind.CardDrawn, id: Current.Id, type: Current.Type, after: Current.Rank));
+            KeepSwap();
         }
     }
 }

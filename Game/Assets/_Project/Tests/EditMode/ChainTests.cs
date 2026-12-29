@@ -86,19 +86,54 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ASwappedSpareCardIsBackAfterThreeDraws()
+        public void ASwappedSpareCardIsBackAfterThreeDraws([Values] bool isTakenFirst)
         {
-            Fight fight = Boards.Fight("9M 9M", "5S", HeroClass.Rogue);
+            Fight fight = Boards.Fight("9M 9M 9M 9M", "5S", HeroClass.Rogue);
+            fight.Spare.Rank = fight.Column(0)[^1].Rank - 1;
             Card spare = fight.Spare;
             Assert.That(fight.SwapSpare(), Is.True);
             Assert.That(fight.Current, Is.SameAs(spare));
-            for (int i = 0; i < 3; i++)
+            if (isTakenFirst)
             {
+                Assert.That(fight.Take(0), Is.True);
+                Assert.That(fight.SpareTurns, Is.EqualTo(3));
                 Assert.That(fight.SwapSpare(), Is.False);
+            }
+            for (int i = 2; i >= 0; i--)
+            {
                 fight.Draw();
+                Assert.That(fight.SpareTurns, Is.EqualTo(i));
+                if (i > 0)
+                    Assert.That(fight.SwapSpare(), Is.False);
             }
             Assert.That(fight.Events.Any(e => e.Kind == FightEventKind.SpareReady), Is.True);
             Assert.That(fight.SwapSpare(), Is.True);
+        }
+
+        [Test]
+        public void ASwapCanBeTakenBackAsIfNothingHadHappened()
+        {
+            Fight fight = Boards.Fight("9M 9M | 6M", "5S", HeroClass.Rogue);
+            (Card current, Card spare) = (fight.Current, fight.Spare);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(fight.SwapSpare() && fight.SwapSpare(), Is.True);
+                Assert.That((fight.Current, fight.Spare, fight.SpareTurns), Is.EqualTo((current, spare, 0)));
+            }
+            Assert.That(fight.Take(1), Is.True);
+            Assert.That(fight.SpareTurns, Is.Zero, "nothing was used");
+            fight.Draw();
+            Assert.That(fight.SwapSpare(), Is.True);
+        }
+
+        [Test]
+        public void ANewCurrentCardOfASkillEndsTheChanceToTakeItBack()
+        {
+            Fight fight = Boards.Fight("9M 9M", "5S", HeroClass.Rogue);
+            fight.GainEnergy(CardType.Mask, 9);
+            fight.SwapSpare();
+            Assert.That(fight.Cast(SkillId.FakeCharger), Is.True);
+            Assert.That((fight.SwapSpare(), fight.SpareTurns), Is.EqualTo((false, 3)));
         }
 
         [Test]
