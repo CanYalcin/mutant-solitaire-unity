@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game.Tests
 {
-    /// <summary>What is heard and when.</summary>
+    /// <summary>What is heard and felt, and when.</summary>
     public class FeedbackTests : MenuTest
     {
         [Test]
@@ -148,12 +148,64 @@ namespace Game.Tests
             Assert.That(Heard, Is.EqualTo(new[] { "Button" }), "the first thing that is heard again");
         }
 
+        [Test]
+        public void AHitIsAKnockAndTheFullRingATick()
+        {
+            Begin("9S 8S 7S 6S 5S | KS", "4H", new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1));
+            for (int i = 0; i < 3; i++)
+                Take(0);
+            Assert.That(Felt, Is.Empty, "cards are only heard");
+            Take(0);
+            Assert.That(Felt, Is.EqualTo(new[] { Buzz.Tick }));
+            Felt.Clear();
+            Tap(Flow.Table.Layout.Deck.center);
+            Assert.That(Felt, Is.Empty, "the fist is still on its way");
+            Wait(2);
+            Assert.That(Felt, Is.EqualTo(new[] { Buzz.Knock }));
+        }
+
+        [Test]
+        public void TheEndOfARunIsFeltButNotTheEndOfAFight([Values(Outcome.Won, Outcome.Lost)] Outcome outcome)
+        {
+            Flow.Play(new Run(HeroClass.Warrior, Element.Poison, 1) { FightIndex = outcome == Outcome.Won ? Enemies.All.Count - 2 : 0 });
+            Felt.Clear();
+            End(outcome);
+            if (outcome == Outcome.Won)
+            {
+                Tap(new Vector2(0, 300));
+                Wait();
+                Assert.That(Felt, Is.Empty);
+                Tap("Fight");
+                End(outcome);
+            }
+            Assert.That(Felt, Is.EqualTo(new[] { Buzz.Knock }));
+        }
+
+        [Test]
+        public void TheVibrationHasItsOwnSwitch()
+        {
+            Tap("Settings");
+            Tap("Vibration");
+            Assert.That(Felt, Is.Empty);
+            Flow.LoseFocus();
+            Start(Saved);
+            Tap("Go");
+            End(Outcome.Lost);
+            Assert.That(Felt, Is.Empty);
+            Assert.That(Heard, Is.Not.Empty);
+            Tap("Another");
+            Tap("Settings");
+            Tap("Vibration");
+            Assert.That(Felt, Is.EqualTo(new[] { Buzz.Knock }), "what it is like");
+        }
+
         private void Begin(string columns, string current, params EnemyCard[] deck)
         {
             Flow.Play(new Run(HeroClass.Warrior, Element.Poison, 1));
             Flow.Table.Begin(Boards.Fight(columns, current, enemy: deck.Length == 0 ? null : Boards.Enemy(deck)));
             Wait();
             Heard.Clear();
+            Felt.Clear();
         }
 
         private void Take(int column)

@@ -182,6 +182,7 @@ namespace Game.Runtime
                     m_Flights.LaunchEnergy(happened.Type, happened.Amount, m_Source, Layout.EnergySymbol(happened.Type), k_EnergyTime, m_SourceDelay);
                     break;
                 case FightEventKind.ChargeGained:
+                    m_Feedback.Vibrate(Buzz.Tick);
                     Player.HopElement();
                     break;
                 case FightEventKind.SkillsBanned:
@@ -299,6 +300,7 @@ namespace Game.Runtime
                     ShowLoss(happened.Amount, ShieldNumber);
                     break;
                 case FightEventKind.Hurt:
+                    m_Feedback.Vibrate(Buzz.Knock);
                     Player.HitHeart();
                     ShowLoss(happened.Amount, HeartNumber);
                     break;

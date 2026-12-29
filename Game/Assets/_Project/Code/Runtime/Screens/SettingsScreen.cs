@@ -14,6 +14,7 @@ namespace Game.Runtime
         private readonly ButtonView[] m_Languages = new ButtonView[s_Languages.Length];
         private readonly SpriteRenderer m_Picked;
         private readonly Symbol m_Sound;
+        private readonly Symbol m_Vibration;
         private readonly Symbol m_Licences;
         private readonly Symbol m_Credits;
         private readonly ButtonView m_Done;
@@ -29,6 +30,7 @@ namespace Game.Runtime
             }
             m_Picked = painter.Box("Picked", painter.Art.Picked, Order.Mark);
             m_Sound = new Symbol(this, "Sound", painter.Art.Sound, Texts.Sound, SwitchSound);
+            m_Vibration = new Symbol(this, "Vibration", painter.Art.Vibration, Texts.Vibration, SwitchVibration);
             m_Licences = new Symbol(this, "Licences", painter.Art.Licences, Texts.Licences, licences);
             m_Credits = new Symbol(this, "Credits", painter.Art.Credits, Texts.Credits, credits);
             m_Done = Add(new ButtonView(painter, "Done", ButtonView.Main, 24, Texts.Done, done));
@@ -42,8 +44,10 @@ namespace Game.Runtime
             Rect picked = m_Languages[Array.IndexOf(s_Languages, Texts.Language)].Area;
             m_Picked.size = picked.size + new Vector2(8, 8);
             m_Picked.transform.localPosition = picked.center;
-            m_Sound.Place(128, 200);
+            m_Sound.Place(67, 200);
+            m_Vibration.Place(189, 200);
             m_Sound.Button.IsOn = m_Progress.HasSound;
+            m_Vibration.Button.IsOn = m_Progress.HasVibration;
             m_Licences.Place(67, 350);
             m_Credits.Place(189, 350);
             m_Done.Place(Place(0, 75, 566, 200, 66));
@@ -52,6 +56,13 @@ namespace Game.Runtime
         private void SwitchSound()
         {
             m_Progress.HasSound = !m_Progress.HasSound;
+            Draw();
+        }
+
+        private void SwitchVibration()
+        {
+            m_Progress.HasVibration = !m_Progress.HasVibration;
+            Feedback.Vibrate(Buzz.Knock); // when it goes on, it shows what it is like
             Draw();
         }
 

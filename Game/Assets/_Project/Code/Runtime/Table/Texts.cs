@@ -57,6 +57,7 @@ namespace Game.Runtime
 
         public static string Settings => In("Settings", "Ayarlar");
         public static string Sound => In("Sound", "Ses");
+        public static string Vibration => In("Vibration", "Titreşim");
         public static string Licences => In("Licences", "Lisanslar");
         public static string Credits => In("Credits", "Emeği Geçenler");
         public static string Back => In("Back", "Geri");

@@ -19,6 +19,8 @@ namespace Game.Tests
         /// <summary>The names of the sounds that were played.</summary>
         internal List<string> Heard { get; } = new List<string>();
 
+        internal List<Buzz> Felt { get; } = new List<Buzz>();
+
         /// <summary>The language of the phone.</summary>
         internal Language Phone { get; set; }
 
@@ -43,8 +45,9 @@ namespace Game.Tests
         {
             Object.DestroyImmediate(m_Root);
             Heard.Clear();
+            Felt.Clear();
             m_Root = new GameObject("Game");
-            Flow = new Flow(TableViewTests.PainterFor(m_Root), Phone, saved, json => Saved = json, SoundTests.Sounds, clip => Heard.Add(clip.name));
+            Flow = new Flow(TableViewTests.PainterFor(m_Root), Phone, saved, json => Saved = json, SoundTests.Sounds, clip => Heard.Add(clip.name), Felt.Add);
             Flow.Resize(height);
             Wait();
         }

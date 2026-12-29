@@ -13,6 +13,7 @@ namespace Game.Runtime
         [SerializeField] private int[] m_LongestRuns = new int[0]; // by hero
         [SerializeField] private Language m_Language;
         [SerializeField] private bool m_HasSound = true;
+        [SerializeField] private bool m_HasVibration = true;
 
         /// <summary>The last choice.</summary>
         public HeroClass Hero
@@ -38,6 +39,12 @@ namespace Game.Runtime
         {
             get => m_HasSound;
             set => m_HasSound = value;
+        }
+
+        public bool HasVibration
+        {
+            get => m_HasVibration;
+            set => m_HasVibration = value;
         }
 
         /// <summary>Starts anew when nothing usable was saved.</summary>

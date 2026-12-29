@@ -26,12 +26,12 @@ namespace Game.Runtime
 
         /// <param name="phone">The language of the first start.</param>
         /// <param name="saved">What the last call of <paramref name="save"/> got, or nothing.</param>
-        public Flow(Painter painter, Language phone, string saved, Action<string> save, SoundSet sounds, Action<AudioClip> play)
+        public Flow(Painter painter, Language phone, string saved, Action<string> save, SoundSet sounds, Action<AudioClip> play, Action<Buzz> vibrate)
         {
             m_Painter = painter;
             m_Progress = Progress.FromJson(saved, phone);
             m_Save = save;
-            m_Feedback = new Feedback(m_Progress, sounds, play);
+            m_Feedback = new Feedback(m_Progress, sounds, play, vibrate);
             CreateScreens();
             Show(m_Heroes);
         }
@@ -145,6 +145,7 @@ namespace Game.Runtime
                 m_End.Run = Run;
                 KeepProgress();
                 m_End.IsRecord = m_Progress.LongestRun(Run.Hero) > m_LongestBefore && Run.FightIndex > 0; // losing to the first enemy is nothing to celebrate
+                m_Feedback.Vibrate(Buzz.Knock);
                 Show(m_End);
                 return;
             }

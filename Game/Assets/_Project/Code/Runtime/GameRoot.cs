@@ -49,7 +49,7 @@ namespace Game.Runtime
             var painter = new Painter(m_Art, m_BoldFont, m_NormalFont, transform);
             m_Background = painter.Picture("Background", m_Art.Background, Order.Background);
             Language phone = Application.systemLanguage == SystemLanguage.Turkish ? Language.Turkish : Language.English;
-            m_Flow = new Flow(painter, phone, PlayerPrefs.GetString(k_Saved), Save, m_Sounds, m_Voice.PlayOneShot);
+            m_Flow = new Flow(painter, phone, PlayerPrefs.GetString(k_Saved), Save, m_Sounds, m_Voice.PlayOneShot, new TouchFeedback().Play);
             FitScreen();
         }
 
