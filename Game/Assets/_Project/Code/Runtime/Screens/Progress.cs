@@ -11,6 +11,7 @@ namespace Game.Runtime
         [SerializeField] private HeroClass m_Hero;
         [SerializeField] private Element m_Element = Element.Poison;
         [SerializeField] private int[] m_LongestRuns = new int[0]; // by hero
+        [SerializeField] private Language m_Language;
 
         /// <summary>The last choice.</summary>
         public HeroClass Hero
@@ -26,19 +27,27 @@ namespace Game.Runtime
             set => m_Element = value;
         }
 
-        /// <summary>Starts anew when nothing usable was saved.</summary>
-        public static Progress FromJson(string json)
+        public Language Language
         {
-            Progress progress = null;
+            get => m_Language;
+            set => m_Language = value;
+        }
+
+        /// <summary>Starts anew when nothing usable was saved.</summary>
+        /// <param name="phone">The language of the first start.</param>
+        public static Progress FromJson(string json, Language phone)
+        {
+            var progress = new Progress { m_Language = phone };
             try
             {
-                progress = JsonUtility.FromJson<Progress>(json);
+                JsonUtility.FromJsonOverwrite(json, progress); // what is missing stays as it is
             }
             catch (ArgumentException)
             {
                 // damaged
             }
-            progress ??= new Progress();
+            if (!Enum.IsDefined(typeof(Language), progress.m_Language))
+                progress.m_Language = phone;
             if (!Enum.IsDefined(typeof(HeroClass), progress.m_Hero))
                 progress.m_Hero = HeroClass.Warrior;
             if (!Enum.IsDefined(typeof(Element), progress.m_Element) || progress.m_Element == Element.None)

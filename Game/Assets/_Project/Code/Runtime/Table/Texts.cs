@@ -21,6 +21,14 @@ namespace Game.Runtime
         /// <summary>Texts that are already shown do not change with it.</summary>
         public static Language Language { get; set; }
 
+        /// <summary>The same in every language, so that everybody finds the own one.</summary>
+        public static string OwnName(Language language) => language switch
+        {
+            Language.English => "English",
+            Language.Turkish => "Türkçe",
+            _ => throw new ArgumentOutOfRangeException(nameof(language), language, null)
+        };
+
         public static string Skips => In("Skips this turn", "Bu eli pas geçiyor");
         public static string NothingHappens => In("Nothing happens.", "Boşa gitti.");
         public static string GoOn => In("Tap to go on", "Devam için dokun");

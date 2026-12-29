@@ -39,8 +39,7 @@ namespace Game.Tests
         {
             Object.DestroyImmediate(m_Root);
             m_Root = new GameObject("Game");
-            Texts.Language = Phone;
-            Flow = new Flow(TableViewTests.PainterFor(m_Root), saved, json => Saved = json);
+            Flow = new Flow(TableViewTests.PainterFor(m_Root), Phone, saved, json => Saved = json);
             Flow.Resize(height);
             Wait();
         }
@@ -65,6 +64,8 @@ namespace Game.Tests
         }
 
         internal Vector2 Place(string button) => Look(button).position;
+
+        internal int Count() => m_Root.GetComponentsInChildren<Transform>(true).Length;
 
         internal bool IsThere(string name) => Find(name) != null;
 

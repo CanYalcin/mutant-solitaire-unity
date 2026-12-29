@@ -46,7 +46,7 @@ namespace Game.Runtime
             MotionSetting.AskPhone();
             var painter = new Painter(m_Art, m_BoldFont, m_NormalFont, transform);
             m_Background = painter.Picture("Background", m_Art.Background, Order.Background);
-            m_Flow = new Flow(painter, PlayerPrefs.GetString(k_Saved), Save);
+            m_Flow = new Flow(painter, Application.systemLanguage == SystemLanguage.Turkish ? Language.Turkish : Language.English, PlayerPrefs.GetString(k_Saved), Save);
             FitScreen();
         }
 
