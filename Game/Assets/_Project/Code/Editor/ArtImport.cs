@@ -74,6 +74,7 @@ namespace Game.Editor
             string[] elements = Enum.GetNames(typeof(Element)).Skip(1).ToArray();
             var target = new SerializedObject(set);
             Fill(target, "m_Cards", types.SelectMany(type => Enumerable.Range(0, Ranks.Count).Select(rank => $"Cards/Card_{type}_{rank}")));
+            Fill(target, "m_AnyCards", types.Select(type => $"Cards/Card_{type}_Any"));
             Fill(target, "m_Symbols", types.Select(type => $"Ui/Symbol_{type}"));
             Fill(target, "m_WhiteSymbols", types.Select(type => $"Ui/SymbolWhite_{type}"));
             Fill(target, "m_SkillFrames", types.Select(type => $"Ui/SkillFrame_{type}"));

@@ -209,7 +209,7 @@ namespace Game.Runtime
             if (isDrawn)
                 view.Show(m_Painter.Art.HeroBack(m_Fight.Run.Hero), order); // turns over on its way
             view.MoveTo(place.center, place.width, view.IsInHand ? bow : 0);
-            view.Show(Face(card), order);
+            view.Show(card == m_Fight.Current && m_Fight.NextFitsAnything ? m_Painter.Art.AnyFace(card.Type) : Face(card), order);
             view.IsInHand = true;
         }
 

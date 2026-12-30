@@ -26,8 +26,6 @@ namespace Game.Runtime
         private readonly SkillSlot[] m_Skills = new SkillSlot[Run.SkillSlots];
         private readonly SpriteRenderer m_BanPanel;
         private readonly TextMeshPro m_Ban;
-        private readonly SpriteRenderer m_AnyBadge;
-        private readonly TextMeshPro m_Any;
         private readonly GoldView m_Gold;
         private readonly Flights m_Flights;
         private ShownFight m_Fight;
@@ -77,11 +75,6 @@ namespace Game.Runtime
             m_BanPanel.size = new Vector2(210, 32);
             m_Ban = painter.Text("Ban Text", 17, Order.HintText, m_BanPanel.transform);
 
-            m_AnyBadge = painter.Picture("Any Card", art.Badge, Order.CardMark, root);
-            m_AnyBadge.transform.localScale = Vector3.one * 1.4f;
-            m_Any = painter.Text("Question Mark", 17, Order.Text, m_AnyBadge.transform);
-            m_Any.text = "?";
-
             m_Gold = new GoldView(painter, root);
         }
 
@@ -123,8 +116,6 @@ namespace Game.Runtime
                 m_BanTurns = fight.SkillBan;
                 m_Ban.text = Texts.SkillBan(m_BanTurns);
             }
-            m_AnyBadge.enabled = m_Any.enabled = fight.NextFitsAnything;
-            m_AnyBadge.transform.localPosition = layout.Current.max - new Vector2(4, 4);
         }
 
         /// <summary>It has got another charge or gives them away.</summary>

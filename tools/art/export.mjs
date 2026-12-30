@@ -40,6 +40,8 @@ const back = (color, content = '') =>
   card(color) + `<rect x="7" y="7" width="38" height="60" rx="5" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>${content}`;
 
 for (const type of Object.keys(COLORS)) RANKS.forEach((rank, i) => save(`Cards/Card_${capital(type)}_${i}`, CARD, 280, face(rank, type)));
+// the card in the hand while the next one can be anything
+for (const type of Object.keys(COLORS)) save(`Cards/Card_${capital(type)}_Any`, CARD, 280, face('?', type));
 save('Cards/Back_Enemy', CARD, 280, back('#c4574a'));
 save('Cards/Back_Sword', CARD, 280, back(COLORS.sword, symbol('sword', 26, 37, 31, PAPER)));
 save('Cards/Back_Mask', CARD, 280, back(COLORS.mask, symbol('mask', 26, 37, 31, PAPER)));

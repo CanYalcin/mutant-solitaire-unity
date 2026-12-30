@@ -61,6 +61,27 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheCardThatFitsAnythingShowsAQuestionMarkForItsNumber()
+        {
+            Fight fight = Boards.Fight("4P 9M | 6P", "5S", HeroClass.Rogue);
+            Show(fight, s_Seven, null);
+            Assert.That(InHand(fight), Is.EqualTo("Card_Sword_4"));
+            fight.LetNextFit();
+            Show(fight, s_Seven, null);
+            Assert.That(InHand(fight), Is.EqualTo("Card_Sword_Any"));
+            Assert.That(m_Table.Views.Single(view => view.Card.Id == fight.Spare.Id).Sprite.name, Does.Not.EndWith("Any"), "only the current card");
+            Assert.That(fight.SwapSpare());
+            Show(fight, s_Seven, null);
+            Assert.That(InHand(fight), Does.EndWith("Any"));
+            Assert.That(m_Table.Views.Single(view => view.Card.Id == fight.Spare.Id).Sprite.name, Is.EqualTo("Card_Sword_4"));
+            Assert.That(fight.Take(0));
+            Show(fight, s_Seven, null);
+            Assert.That(InHand(fight), Is.EqualTo("Card_Mask_8"));
+        }
+
+        private string InHand(Fight fight) => m_Table.Views.Single(view => view.Card.Id == fight.Current.Id).Sprite.name;
+
+        [Test]
         public void TheOldCardStaysUntilTheNewOneCoversIt()
         {
             Fight fight = Boards.Fight("4P | 6P", "5S");
@@ -190,7 +211,8 @@ namespace Game.Tests
             foreach (CardView view in m_Table.Views)
             {
                 Assert.That(Vector2.Distance(view.Position, places[view.Card]), Is.LessThan(.01f));
-                Assert.That(view.Sprite, Is.EqualTo(view.Card.IsOpen ? Art.Face(view.Card.Type, view.Card.Rank) : Art.EnemyBack));
+                bool isAny = view.Card == fight.Current && fight.NextFitsAnything;
+                Assert.That(view.Sprite, Is.EqualTo(isAny ? Art.AnyFace(view.Card.Type) : view.Card.IsOpen ? Art.Face(view.Card.Type, view.Card.Rank) : Art.EnemyBack));
             }
         }
     }
