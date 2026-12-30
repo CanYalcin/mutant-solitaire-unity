@@ -1,8 +1,10 @@
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Profile;
+using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 namespace Game.Tests
@@ -15,6 +17,24 @@ namespace Game.Tests
             Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.Portrait));
             Assert.That(PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android), Is.EqualTo(ScriptingImplementation.IL2CPP));
             Assert.That(PlayerSettings.Android.targetArchitectures, Is.EqualTo(AndroidArchitecture.ARM64));
+        }
+
+        [Test]
+        public void TheAppHasItsOwnIconInEverySize()
+        {
+            PlatformIconKind adaptive = PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android).Single(kind => kind.ToString().Trim() == "Adaptive");
+            PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, adaptive);
+            Assert.That(icons, Is.Not.Empty);
+            foreach (PlatformIcon icon in icons)
+                Assert.That(icon.GetTextures().Select(texture => texture == null ? "none" : texture.name), Is.EqualTo(new[] { "Background", "Foreground", "Monochrome" }), icon.ToString());
+        }
+
+        [Test]
+        public void TheIconIsNeitherScaledNorCompressed([Values("Background", "Foreground", "Monochrome")] string layer)
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/_Project/Art/Icon/{layer}.png");
+            Assert.That((texture.width, texture.height), Is.EqualTo((432, 432)));
+            Assert.That(texture.format, Is.EqualTo(TextureFormat.RGBA32).Or.EqualTo(TextureFormat.RGB24));
         }
 
         [Test]

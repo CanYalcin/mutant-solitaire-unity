@@ -65,7 +65,7 @@ namespace Game.Tests
         {
             Tap("Go");
             End(Outcome.Lost);
-            Assert.That(Look("Enemy").GetComponent<SpriteRenderer>().sprite.name, Is.EqualTo("Enemy_QueueCutter_1"), "it laughs");
+            Assert.That(Look("Enemy").GetComponent<SpriteRenderer>().sprite.name, Is.EqualTo("Enemy_QueueJumper_1"), "it laughs");
             Assert.That((Words("How Far"), Words("Last Word"), IsThere("Record")), Is.EqualTo(("Fight 1 of 5", "Get in line!", false)));
             Tap("Another");
             Assert.That(Words("Longest Run"), Is.EqualTo("Longest run: Fight 1 of 5"));

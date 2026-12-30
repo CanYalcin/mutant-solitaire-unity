@@ -16,49 +16,65 @@ namespace Game.Runtime
         private const int k_LongPress = 0;
         private const int k_ClockTick = 4;
 
-        private readonly AndroidJavaRunnable m_Tick;
-        private readonly AndroidJavaRunnable m_Knock;
+        private readonly object[] m_Tick; // kept as arguments, so that a call makes no garbage here
+        private readonly object[] m_Knock;
         private AndroidJavaObject m_Activity;
         private AndroidJavaObject m_View;
         private volatile bool m_HasFailed; // also set by Android's own thread
 
         public TouchFeedback()
         {
-            m_Tick = () => Try(() => Perform(k_ClockTick));
-            m_Knock = () => Try(() => Perform(k_LongPress));
-            Try(() =>
+            m_Tick = new object[] { new AndroidJavaRunnable(() => Perform(k_ClockTick)) };
+            m_Knock = new object[] { new AndroidJavaRunnable(() => Perform(k_LongPress)) };
+            try
             {
                 using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 m_Activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-            });
-        }
-
-        public void Play(Buzz buzz) => Try(() => m_Activity.Call("runOnUiThread", buzz == Buzz.Knock ? m_Knock : m_Tick));
-
-        private void Perform(int constant)
-        {
-            if (m_View == null)
-            {
-                using var window = m_Activity.Call<AndroidJavaObject>("getWindow");
-                m_View = window.Call<AndroidJavaObject>("getDecorView");
             }
-            m_View.Call<bool>("performHapticFeedback", constant);
+            catch (Exception exception)
+            {
+                Fail(exception);
+            }
         }
 
-        /// <summary>After the first failure nothing is tried again.</summary>
-        private void Try(Action action)
+        public void Play(Buzz buzz)
         {
             if (m_HasFailed)
                 return;
             try
             {
-                action();
+                m_Activity.Call("runOnUiThread", buzz == Buzz.Knock ? m_Knock : m_Tick);
             }
-            catch (Exception exception) // whatever it is, a vibration is not worth stopping the game
+            catch (Exception exception)
             {
-                m_HasFailed = true;
-                Debug.LogWarning($"No vibration on this phone: {exception.Message}");
+                Fail(exception);
             }
+        }
+
+        private void Perform(int constant)
+        {
+            if (m_HasFailed)
+                return;
+            try
+            {
+                if (m_View == null)
+                {
+                    using var window = m_Activity.Call<AndroidJavaObject>("getWindow");
+                    m_View = window.Call<AndroidJavaObject>("getDecorView");
+                }
+                m_View.Call<bool>("performHapticFeedback", constant);
+            }
+            catch (Exception exception)
+            {
+                Fail(exception);
+            }
+        }
+
+        /// <summary>Whatever it is, a vibration is not worth stopping the game. Nothing is tried again.</summary>
+        private void Fail(Exception exception)
+        {
+            m_HasFailed = true;
+            Debug.LogWarning($"No vibration on this phone: {exception.Message}");
         }
 #else
         public void Play(Buzz buzz)

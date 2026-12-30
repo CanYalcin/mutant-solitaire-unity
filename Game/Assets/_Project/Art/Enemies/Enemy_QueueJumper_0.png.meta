@@ -4,7 +4,7 @@ TextureImporter:
   internalIDToNameTable:
   - first:
       213: 7550114106238736168
-    second: Enemy_QueueCutter_0_0
+    second: Enemy_QueueJumper_0_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -141,7 +141,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Enemy_QueueCutter_0_0
+      name: Enemy_QueueJumper_0_0
       rect:
         serializedVersion: 2
         x: 111
@@ -176,7 +176,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Enemy_QueueCutter_0_0: 7550114106238736168
+      Enemy_QueueJumper_0_0: 7550114106238736168
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

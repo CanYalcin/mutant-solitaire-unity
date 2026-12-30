@@ -30,6 +30,7 @@ namespace Game.Tests
         [SetUp]
         public void SetUp()
         {
+            Random.InitState(1); // the game deals by chance, and a rare deal has no card for the test
             Saved = null;
             Phone = Language.English;
             Start(Warrior);

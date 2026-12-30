@@ -38,6 +38,12 @@ namespace Game.Runtime
         /// <summary>The last command is still being shown.</summary>
         public bool IsBusy => m_Flow.Table.IsBusy;
 
+        /// <summary>Commands are possible. Not in the menus and not after the end of a fight.</summary>
+        public bool IsFighting => IsAtTable && Fight.Outcome == Outcome.None;
+
+        /// <summary>The screen of the fight is in sight, also after its end.</summary>
+        public bool IsAtTable => m_Flow.Current == m_Flow.Table;
+
         /// <summary>How fast a fight is shown, 1 is normal.</summary>
         public float Speed
         {
@@ -84,6 +90,17 @@ namespace Game.Runtime
 
         /// <summary>Shows a command that did not come from a tap.</summary>
         public void ShowCommand() => m_Flow.Table.Play();
+
+        /// <summary>For a measurement, whose random taps also hit the switches in the settings.</summary>
+        public void TurnOnSoundAndVibration() => m_Flow.Progress.HasSound = m_Flow.Progress.HasVibration = true;
+
+        /// <param name="point">From 0 to 1, from the lower left corner of the screen.</param>
+        public void TapAnywhere(Vector2 point)
+        {
+            point = m_Stage.FromScreen(point * m_ScreenSize);
+            m_Flow.Current.Press(point);
+            m_Flow.Current.Release(point);
+        }
 
         private static void Save(string progress)
         {

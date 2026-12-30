@@ -4,7 +4,7 @@ namespace Game.Core
 {
     public enum EnemyId
     {
-        QueueCutter,
+        QueueJumper,
         SalesStaff,
         Landlord,
         TrafficOfficer,

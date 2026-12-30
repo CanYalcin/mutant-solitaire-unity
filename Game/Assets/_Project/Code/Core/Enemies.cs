@@ -8,7 +8,7 @@ namespace Game.Core
     {
         public static IReadOnlyList<EnemyDefinition> All { get; } = new[]
         {
-            new EnemyDefinition(EnemyId.QueueCutter, 5, 20,
+            new EnemyDefinition(EnemyId.QueueJumper, 5, 20,
                 new EnemyCard("QuickQuestion", EnemyEffect.Damage, damage: 1, copies: 2),
                 new EnemyCard("HereFirst", EnemyEffect.BanSkills, amount: 1),
                 new EnemyCard("SavedMyPlace", EnemyEffect.AddCards, amount: 1)),

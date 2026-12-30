@@ -39,11 +39,12 @@ namespace Game.DevTools
             panel.m_Overlay.Measurement = panel.m_Measurement;
             panel.m_Overlay.Rows = panel.CreateRows();
 #if UNITY_ANDROID && !UNITY_EDITOR
-            // adb shell am start -n <package>/com.unity3d.player.UnityPlayerGameActivity --ez measure true
+            // adb shell am start -n <package>/com.unity3d.player.UnityPlayerGameActivity --ez measure true, or --ei minutes 20
             using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
             using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
             using var intent = activity.Call<AndroidJavaObject>("getIntent");
-            panel.m_Measurement.enabled = intent.Call<bool>("getBooleanExtra", "measure", false);
+            panel.m_Measurement.Minutes = intent.Call<int>("getIntExtra", "minutes", 0);
+            panel.m_Measurement.enabled = panel.m_Measurement.Minutes > 0 || intent.Call<bool>("getBooleanExtra", "measure", false);
 #endif
         }
 
@@ -134,6 +135,7 @@ namespace Game.DevTools
         private void Measure()
         {
             m_Measurement.enabled = false;
+            m_Measurement.Minutes = 0;
             m_Measurement.enabled = true;
             Show(false);
         }
@@ -212,7 +214,7 @@ namespace Game.DevTools
                     return;
                 }
                 float bottom = Area(Rows.Count, 0).y;
-                float result = Measurement.Result == "" ? 0 : 76;
+                float result = Measurement.Result == "" ? 0 : 170;
                 Fill(new Rect(k_Margin, k_Margin, k_Width + 2 * k_Gap, bottom + result - k_Margin), Color.black, "");
                 Fill(new Rect(k_Margin, k_Margin, k_CornerDp, 28), s_Button, m_FpsText);
                 for (int i = 0; i < Rows.Count; i++)

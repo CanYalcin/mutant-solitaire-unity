@@ -45,7 +45,7 @@ const paper = (x, y, r, s, w = 30, h = 38) =>
         : line(`M${-w / 2 + 7} -8H${w / 2 - 7}M${-w / 2 + 7} 0H${w / 2 - 7}M${-w / 2 + 7} 8H${w / 2 - 12}`, 3, '#9a93a3')),
   );
 
-export function queueCutter(m) {
+export function queueJumper(m) {
   const s = '#f4c95d';
   return (
     legs('#54708f') +
