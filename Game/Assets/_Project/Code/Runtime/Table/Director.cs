@@ -31,6 +31,7 @@ namespace Game.Runtime
         private Sprite m_Shot; // of the skill or element that is carried out
         private float m_ShotSize;
         private float m_ShotTurn;
+        private bool m_IsLastCard; // the win is all that is heard of it
         private Vector2 m_KeyPlace; // of the last card that has left the board
 
         public Director(Painter painter, Feedback feedback)
@@ -85,15 +86,16 @@ namespace Game.Runtime
         public void Play()
         {
             Fight fight = Shown.Fight;
+            m_IsLastCard = fight.Events[0].Kind == FightEventKind.CardTaken && fight.Outcome == Outcome.Won;
             if (fight.Events[0].Kind != FightEventKind.CardTaken && fight.Events[0].Kind != FightEventKind.SpareSwapped)
             {
                 m_Steps.Play(fight.Events);
                 return;
             }
-            if (fight.Events[0].Kind == FightEventKind.CardTaken)
-                m_Feedback.PlayTake(Shown.Chain + 1);
-            else
+            if (fight.Events[0].Kind == FightEventKind.SpareSwapped)
                 m_Feedback.Play(Sound.Button);
+            else if (!m_IsLastCard)
+                m_Feedback.PlayTake(Shown.Chain + 1);
             for (int i = 0; i < fight.Events.Count; i++)
             {
                 Start(fight.Events[i], 0);
@@ -129,7 +131,7 @@ namespace Game.Runtime
         private void Start(FightEvent happened, float lead)
         {
             Enemy.Hear(happened);
-            if (SoundOfStart(happened) is Sound sound)
+            if (SoundOfStart(happened) is Sound sound && (!m_IsLastCard || sound == Sound.Win))
                 m_Feedback.Play(sound);
             switch (happened.Kind)
             {
