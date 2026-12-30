@@ -91,7 +91,6 @@ namespace Game.Core
             if (IsFighting || IsWon || IsLost)
                 throw new InvalidOperationException("The run is over or its fight is still going on.");
             FightIndex = NextIndex;
-            m_Skills.Sort(CompareForFight);
             m_Shop = null;
             return m_Fight = new Fight(this, Enemies.All[FightIndex]);
         }
@@ -110,13 +109,13 @@ namespace Game.Core
         public Shop OpenShop() => m_Shop ??= new Shop(this);
 
         /// <summary>Moves a skill between the slots and the bag. Not during a fight and not into a full row.</summary>
-        public bool Toggle(SkillId id) => Toggle(m_Skills, m_SkillBag, SkillSlots, id);
+        public bool Toggle(SkillId id) => Toggle(m_Skills, m_SkillBag, SkillSlots, id) && SortSkills();
 
         /// <summary>Moves an item between the slots and the bag. Not during a fight and not into a full row.</summary>
         public bool Toggle(ItemId id) => Toggle(m_Items, m_ItemBag, ItemSlots, id);
 
-        /// <summary>Puts a skill from the bag into the place of one that goes into the bag. Not during a fight.</summary>
-        public bool Swap(SkillId worn, SkillId other) => Swap(m_Skills, m_SkillBag, worn, other);
+        /// <summary>Takes a skill from the bag for one that goes into the bag. Not during a fight.</summary>
+        public bool Swap(SkillId worn, SkillId other) => Swap(m_Skills, m_SkillBag, worn, other) && SortSkills();
 
         /// <summary>Puts an item from the bag into the place of one that goes into the bag. Not during a fight.</summary>
         public bool Swap(ItemId worn, ItemId other) => Swap(m_Items, m_ItemBag, worn, other);
@@ -124,18 +123,33 @@ namespace Game.Core
         internal bool Wears(SkillId id) => m_Skills.Contains(id);
 
         /// <summary>Does not look at the number of slots, <see cref="Add(SkillId)"/> does.</summary>
-        internal void Wear(SkillId id) => m_Skills.Add(id);
+        internal void Wear(SkillId id)
+        {
+            m_Skills.Add(id);
+            SortSkills();
+        }
 
         internal bool Owns(SkillId id) => m_Skills.Contains(id) || m_SkillBag.Contains(id);
 
         internal bool Owns(ItemId id) => m_Items.Contains(id) || m_ItemBag.Contains(id);
 
-        internal void Add(SkillId id) => (m_Skills.Count < SkillSlots ? m_Skills : m_SkillBag).Add(id);
+        internal void Add(SkillId id)
+        {
+            (m_Skills.Count < SkillSlots ? m_Skills : m_SkillBag).Add(id);
+            SortSkills();
+        }
 
         internal void Add(ItemId id) => (m_Items.Count < ItemSlots ? m_Items : m_ItemBag).Add(id);
 
-        /// <summary>By type like the energy above them, and the cheap ones first. So a skill is easy to find in every fight.</summary>
-        private static int CompareForFight(SkillId left, SkillId right)
+        private bool SortSkills()
+        {
+            m_Skills.Sort(ByTypeAndCost);
+            m_SkillBag.Sort(ByTypeAndCost);
+            return true;
+        }
+
+        /// <summary>By type like the energy above them, and the cheap ones first. So a skill is easy to find in every fight and between them.</summary>
+        private static int ByTypeAndCost(SkillId left, SkillId right)
         {
             (SkillDefinition a, SkillDefinition b) = (Core.Skills.Get(left), Core.Skills.Get(right));
             return (a.Type, a.Cost, a.Id).CompareTo((b.Type, b.Cost, b.Id));

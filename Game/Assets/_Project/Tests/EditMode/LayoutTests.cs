@@ -96,6 +96,15 @@ namespace Game.Tests
             Assert.That(overlaps, Is.Empty);
         }
 
+        [Test]
+        public void TheSkillsStandInTheMiddle([NUnit.Framework.Range(1, Run.SkillSlots)] int count)
+        {
+            var layout = new TableLayout(Stage.MinHeight, 7, count);
+            Assert.That(layout.Skill(0).xMin + layout.Skill(count - 1).xMax, Is.Zero.Within(.01f));
+            for (int i = 1; i < count; i++)
+                Assert.That(layout.Skill(i).xMin - layout.Skill(i - 1).xMax, Is.EqualTo(6.1f).Within(.01f), "as close as in a full row");
+        }
+
         /// <summary>From its last closed card to the card that comes next.</summary>
         private static Rect EnemyDeck(in TableLayout layout)
         {

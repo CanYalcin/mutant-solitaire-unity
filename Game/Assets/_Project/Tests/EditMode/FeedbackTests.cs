@@ -82,6 +82,18 @@ namespace Game.Tests
             Assert.That(Heard[0], Is.EqualTo(sound));
         }
 
+        [Test]
+        public void TheLastCardOnlySoundsLikeTheWin()
+        {
+            Begin("8S 7S 6S 5S", "4P");
+            for (int i = 0; i < 3; i++)
+                Take(0);
+            Heard.Clear();
+            Take(0);
+            Assert.That(Flow.Table.Fight.Charges, Is.EqualTo(1), "it also fills the ring");
+            Assert.That(Heard, Is.EqualTo(new[] { "Win" }));
+        }
+
         [TestCase(Outcome.Won, "Win")]
         [TestCase(Outcome.Lost, "Lose")]
         public void TheEndOfAFightIsHeardOnce(Outcome outcome, string sound)

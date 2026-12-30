@@ -65,6 +65,11 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 5e5057be8da216e41bfa914e09f18748, type: 3}
   - {fileID: 21300000, guid: 6f44b660f7874774da766ab01ff4f781, type: 3}
   - {fileID: 21300000, guid: 0bfc99a3b75510248a65034fe3f0d243, type: 3}
+  m_AnyCards:
+  - {fileID: 21300000, guid: 92bfbcacf465ea04c82cfcd87294d191, type: 3}
+  - {fileID: 21300000, guid: bbd8410f4aabe744895220f5a43a8c25, type: 3}
+  - {fileID: 21300000, guid: 98f7bbc3c7f511e4dbfb7ace532c9338, type: 3}
+  - {fileID: 21300000, guid: 2f20986cd21340b4ea46a759afd81dfd, type: 3}
   m_Symbols:
   - {fileID: 21300000, guid: 93ed938a4f93e194ca4eb8ccd574227c, type: 3}
   - {fileID: 21300000, guid: 0ee99e2ea8a61c843aee6147962ba54b, type: 3}

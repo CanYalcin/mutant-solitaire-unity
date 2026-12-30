@@ -163,7 +163,7 @@ namespace Game.Runtime
             bool isSkill = slot < Run.SkillSlots;
             int index = isSkill ? slot : slot - Run.SkillSlots;
             Thing? thing = Thing.InSlot(Run, isSkill, index);
-            // the first free one is where the picked thing would go
+            // there is still room for the picked thing; a skill then goes to its place in the row
             bool isNext = !thing.HasValue && Picked.HasValue && Picked.Value.IsSkill == isSkill && (index == 0 || Thing.InSlot(Run, isSkill, index - 1).HasValue);
             m_Slots[slot].Show(thing, Place(.3f, 8 + slot * 33 + (isSkill ? 0 : 6), 466, 31, isSkill ? 40.5f : 31), isNext);
         }

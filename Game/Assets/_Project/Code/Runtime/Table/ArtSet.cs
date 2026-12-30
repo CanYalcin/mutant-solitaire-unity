@@ -11,6 +11,7 @@ namespace Game.Runtime
 
         [Header("By type and rank")]
         [SerializeField] private Sprite[] m_Cards;
+        [SerializeField] private Sprite[] m_AnyCards;
         [Header("By type")]
         [SerializeField] private Sprite[] m_Symbols;
         [SerializeField] private Sprite[] m_WhiteSymbols;
@@ -127,6 +128,9 @@ namespace Game.Runtime
         public string FontLicence => m_FontLicence.text;
 
         public Sprite Face(CardType type, int rank) => m_Cards[(int)type * Ranks.Count + rank];
+
+        /// <summary>With a question mark for its number.</summary>
+        public Sprite AnyFace(CardType type) => m_AnyCards[(int)type];
 
         public Sprite Symbol(CardType type) => m_Symbols[(int)type];
 

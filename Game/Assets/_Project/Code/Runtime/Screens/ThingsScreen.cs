@@ -124,9 +124,9 @@ namespace Game.Runtime
                 return;
             }
             worn.SwapFor(Picked.Value, Run);
-            m_Slots[slot].Hop();
             Pick(Picked);
             m_HasSwapped = true;
+            HopPicked();
         }
 
         /// <summary>The second tap on a thing moves it, but it never throws something else out.</summary>
@@ -147,7 +147,13 @@ namespace Game.Runtime
             }
             thing.Toggle(Run);
             Draw();
-            foreach (ThingView view in IsWorn(thing) ? m_Slots : m_Bag)
+            HopPicked();
+        }
+
+        /// <summary>It may lie in another place now, so the eye needs help.</summary>
+        private void HopPicked()
+        {
+            foreach (ThingView view in IsWorn(Picked.Value) ? m_Slots : m_Bag)
             {
                 if (view.IsMarked)
                     view.Hop();

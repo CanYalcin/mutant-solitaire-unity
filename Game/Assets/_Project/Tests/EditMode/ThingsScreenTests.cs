@@ -21,10 +21,10 @@ namespace Game.Tests
             Tap("Slot 1");
             Assert.That((Words("About"), Words("Move")), Is.EqualTo(("Smash Destroy a card you pick.", "Put away")));
             Tap("Move");
-            Assert.That(Run.SkillBag, Is.EqualTo(new[] { SkillId.Vaccine, SkillId.JumpStart, SkillId.Smash }));
+            Assert.That(Run.SkillBag, Is.EqualTo(new[] { SkillId.Smash, SkillId.Vaccine, SkillId.JumpStart }));
             Assert.That(Words("Move"), Is.EqualTo("Take along"), "it stays picked");
             Tap("Move");
-            Assert.That(Run.Skills.Last(), Is.EqualTo(SkillId.Smash));
+            Assert.That(Run.Skills[1], Is.EqualTo(SkillId.Smash), "in its place again");
         }
 
         [Test]
@@ -49,7 +49,7 @@ namespace Game.Tests
             Assert.That(Run.SkillBag, Is.EqualTo(new[] { moved }));
             Assert.That(Words("About"), Does.StartWith(Texts.Name(moved)));
             DoubleTap("Bag 0");
-            Assert.That((Run.Skills.Last(), Run.SkillBag.Count), Is.EqualTo((moved, 0)));
+            Assert.That((Run.Skills[1], Run.SkillBag.Count), Is.EqualTo((moved, 0)));
         }
 
         [Test]
@@ -82,7 +82,8 @@ namespace Game.Tests
             Tap("Bag 1");
             Tap("Move");
             DoubleTap("Slot 2");
-            Assert.That(Run.Skills[2], Is.EqualTo(SkillId.JumpStart));
+            Assert.That(Run.Skills, Does.Contain(SkillId.JumpStart));
+            Assert.That((Run.Skills.Count, Run.SkillBag.Count), Is.EqualTo((6, 2)));
         }
 
         [Test]
@@ -107,6 +108,21 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheNewSkillHopsWhereItLands()
+        {
+            Open("Skills", s_Bought);
+            Tap("Bag 1");
+            Tap("Move");
+            Vector3 still = Look("Slot 3").localScale;
+            Tap(Place("Slot 0"));
+            Flow.Tick(.05f);
+            Assert.That(Run.Skills[3], Is.EqualTo(SkillId.JumpStart));
+            Assert.That(Screen.Slots[3].IsMarked);
+            Assert.That(Look("Slot 3").localScale.x, Is.GreaterThan(still.x));
+            Assert.That(Look("Slot 0").localScale.x, Is.EqualTo(still.x), "not where the finger was");
+        }
+
+        [Test]
         public void WithFullSlotsATapTellsWhichOneGoesOut()
         {
             Open("Skills", s_Bought);
@@ -116,8 +132,8 @@ namespace Game.Tests
             Assert.That(Words("About"), Is.EqualTo($"Jump-start {Texts.WhichGoesOut}"));
             Assert.That(Screen.Slots.All(slot => slot.IsMarked));
             Tap("Slot 3");
-            Assert.That(Run.Skills[3], Is.EqualTo(SkillId.JumpStart));
-            Assert.That(Run.SkillBag, Is.EqualTo(new[] { SkillId.Vaccine, SkillId.Plaster }));
+            Assert.That(Run.Skills[3], Is.EqualTo(SkillId.JumpStart), "both are potions");
+            Assert.That(Run.SkillBag, Is.EqualTo(new[] { SkillId.Plaster, SkillId.Vaccine }));
             Assert.That(Screen.Slots.Count(slot => slot.IsMarked), Is.EqualTo(1));
             Tap("Slot 4");
             Assert.That(Run.Skills[4], Is.EqualTo(SkillId.BackDoor), "the next tap only reads");

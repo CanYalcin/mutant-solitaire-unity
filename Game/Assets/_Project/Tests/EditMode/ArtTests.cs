@@ -35,6 +35,8 @@ namespace Game.Tests
         public void PicturesAreFoundByWhatTheyShow()
         {
             Assert.That(Art.Face(CardType.Potion, 12).name, Is.EqualTo("Card_Potion_12"));
+            foreach (CardType type in Enum.GetValues(typeof(CardType)))
+                Assert.That(Art.AnyFace(type).name, Is.EqualTo($"Card_{type}_Any"));
             foreach (SkillId id in Enum.GetValues(typeof(SkillId)))
                 Assert.That(Art.Skill(id).name, Is.EqualTo("Skill_" + id));
             foreach (EnemyId id in Enum.GetValues(typeof(EnemyId)))

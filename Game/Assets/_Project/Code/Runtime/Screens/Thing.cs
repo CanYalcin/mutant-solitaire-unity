@@ -46,7 +46,7 @@ namespace Game.Runtime
 
         public bool Toggle(Run run) => IsSkill ? run.Toggle(Skill) : run.Toggle(Item);
 
-        /// <summary>Takes the slot of this one, which goes into the bag.</summary>
+        /// <summary>Is worn instead of this one, which goes into the bag.</summary>
         public bool SwapFor(Thing other, Run run) => IsSkill == other.IsSkill && (IsSkill ? run.Swap(Skill, other.Skill) : run.Swap(Item, other.Item));
 
         public bool Equals(Thing other) => IsSkill == other.IsSkill && m_Id == other.m_Id;

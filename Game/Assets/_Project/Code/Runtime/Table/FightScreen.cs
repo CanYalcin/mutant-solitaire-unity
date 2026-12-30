@@ -142,7 +142,7 @@ namespace Game.Runtime
 
         private void Place()
         {
-            m_Director.Layout = new TableLayout(m_StageHeight, Fight.ColumnCount);
+            m_Director.Layout = new TableLayout(m_StageHeight, Fight.ColumnCount, Mathf.Min(Fight.Run.Skills.Count, Run.SkillSlots));
             m_Gear.Place(Layout);
         }
 
