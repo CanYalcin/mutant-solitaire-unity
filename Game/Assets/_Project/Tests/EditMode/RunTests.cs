@@ -8,7 +8,7 @@ namespace Game.Tests
     public class RunTests
     {
         [Test]
-        public void AFightLaysTheSkillsOutByTypeAndThenByCost()
+        public void TheSkillsAlwaysLieByTypeAndThenByCost()
         {
             var run = new Run(HeroClass.Rogue, Element.Poison, 1);
             run.Add(SkillId.MicrowavedFish);
@@ -18,7 +18,6 @@ namespace Game.Tests
                 run.Toggle(id);
                 run.Toggle(id);
             }
-            run.StartFight();
             Assert.That(run.Skills, Is.EqualTo(new[] { SkillId.Headbutt, SkillId.ExpiredMilk, SkillId.ShuffleAndHope, SkillId.Plaster, SkillId.AnyCard, SkillId.MicrowavedFish }));
         }
 
@@ -27,7 +26,6 @@ namespace Game.Tests
         {
             var run = new Run(HeroClass.Warrior, Element.Poison, 1);
             run.Add(SkillId.Headbutt);
-            run.StartFight();
             Assert.That(run.Skills.Take(2), Is.EqualTo(new[] { SkillId.Headbutt, SkillId.Smash }), "2 energy before 3");
         }
 
@@ -41,7 +39,7 @@ namespace Game.Tests
         }
 
         [TestCase(HeroClass.Warrior, SkillId.Smash, SkillId.ShuffleAndHope, SkillId.Plaster, SkillId.BackDoor)]
-        [TestCase(HeroClass.Rogue, SkillId.AnyCard, SkillId.Headbutt, SkillId.ShuffleAndHope, SkillId.Plaster)]
+        [TestCase(HeroClass.Rogue, SkillId.Headbutt, SkillId.ShuffleAndHope, SkillId.Plaster, SkillId.AnyCard)]
         public void ARunStartsWithTheClassSkillAndTheOtherThreeBasics(HeroClass hero, params SkillId[] skills)
         {
             Run run = NewRun(hero);
@@ -143,13 +141,13 @@ namespace Game.Tests
             Assert.That(NewRun().Toggle(SkillId.Peek) || NewRun().Toggle(ItemId.LastToiletRoll), Is.False);
 
         [Test]
-        public void SwappingKeepsThePlaces()
+        public void SwappedSkillsGoToTheirPlaces()
         {
             Run run = NewRun();
             foreach (SkillId id in new[] { SkillId.Headbutt, SkillId.Peek, SkillId.Vaccine, SkillId.JumpStart })
                 run.Add(id);
             Assert.That(run.Swap(SkillId.ShuffleAndHope, SkillId.Vaccine), Is.True);
-            Assert.That(run.Skills, Is.EqualTo(new[] { SkillId.Smash, SkillId.Vaccine, SkillId.Plaster, SkillId.BackDoor, SkillId.Headbutt, SkillId.Peek }));
+            Assert.That(run.Skills, Is.EqualTo(new[] { SkillId.Headbutt, SkillId.Smash, SkillId.Plaster, SkillId.Vaccine, SkillId.BackDoor, SkillId.Peek }));
             Assert.That(run.SkillBag, Is.EqualTo(new[] { SkillId.ShuffleAndHope, SkillId.JumpStart }));
         }
 

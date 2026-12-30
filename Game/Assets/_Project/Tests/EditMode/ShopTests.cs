@@ -75,7 +75,8 @@ namespace Game.Tests
             SkillId[] offer = shop.Skills.ToArray();
             for (int i = 0; i < 3; i++)
                 Assert.That(shop.Buy(offer[i]), Is.True);
-            Assert.That(run.Skills.Skip(4), Is.EqualTo(offer.Take(2)));
+            Assert.That(run.Skills.Count, Is.EqualTo(6));
+            Assert.That(offer.Take(2), Is.SubsetOf(run.Skills));
             Assert.That(run.SkillBag, Is.EqualTo(offer.Skip(2).Take(1)));
             Assert.That((run.Gold, shop.Skills.Count), Is.EqualTo((0, 1)));
         }

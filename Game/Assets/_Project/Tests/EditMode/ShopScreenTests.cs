@@ -23,7 +23,8 @@ namespace Game.Tests
             Assert.That(Words("Words"), Is.EqualTo($"{thing.Name} {thing.Effect(Flow.Run)}"));
             Assert.That((Words("Buy"), Words("After")), Is.EqualTo(("Buy 8", "After that you have 12 gold.")));
             Tap("Buy");
-            Assert.That((Flow.Run.Gold, Skills.Last()), Is.EqualTo((12, thing.Name)));
+            Assert.That(Flow.Run.Gold, Is.EqualTo(12));
+            Assert.That(Skills, Does.Contain(thing.Name));
             Assert.That(Words("Words"), Does.StartWith("Sold! It is ready for the next fight."));
             Assert.That((IsThere("Good 1"), IsThere("Buy")), Is.EqualTo((false, false)), "a gap");
             Assert.That(Shop.Goods.Count(good => good.IsShown), Is.EqualTo(7), "nothing else has moved up");
@@ -98,7 +99,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void TheSlotWhereItWouldGoLightsUp()
+        public void AFreeSlotLightsUpWhileThereIsRoom()
         {
             Open(60);
             Tap("Good 0");
