@@ -134,6 +134,16 @@ namespace Game.Tests
         }
 
         [Test]
+        public void OnlyTheSkillsOfTheRunAreShown()
+        {
+            m_Screen.Begin(new Run(HeroClass.Warrior, Element.Poison, 1).StartFight());
+            Assert.That(Visible("Skill"), Is.EqualTo(4));
+            Assert.That(m_Screen.Layout.Skill(0).xMin, Is.EqualTo(-m_Screen.Layout.Skill(3).xMax).Within(.01f));
+            Begin("9P | 6P 6P", "5S");
+            Assert.That(Visible("Skill"), Is.EqualTo(6), "after more were bought");
+        }
+
+        [Test]
         public void ATapThatMissedCanBeCorrectedAtOnce()
         {
             Begin("9P | 6P 6P", "5S");
@@ -141,11 +151,14 @@ namespace Game.Tests
             Tap(new Vector2(deck.xMax + 4, deck.center.y));
             Tap(new Vector2(deck.xMax - 4, deck.center.y));
             Assert.That(Fight.Health, Is.EqualTo(9));
-            Rect smash = m_Screen.Layout.Skill(0);
-            Rect next = m_Screen.Layout.Skill(1);
-            Tap(new Vector2(smash.xMax - 1, smash.center.y));
-            Tap(new Vector2(next.xMin + 1, next.center.y));
-            Assert.That(m_Screen.Director.Aimed, Is.Null, "the second skill was used");
+
+            Begin("9P | 6P 6P", "5S");
+            Rect headbutt = m_Screen.Layout.Skill(0);
+            Rect smash = m_Screen.Layout.Skill(1);
+            Tap(new Vector2(smash.xMin + 1, smash.center.y));
+            Assert.That(m_Screen.Director.Aimed, Is.EqualTo(SkillId.Smash));
+            Tap(new Vector2(headbutt.xMax - 1, headbutt.center.y));
+            Assert.That((m_Screen.Director.Aimed, Fight.Energy(CardType.Sword)), Is.EqualTo(((SkillId?)null, 7)), "the second skill was used");
         }
 
         [Test]
@@ -1201,7 +1214,7 @@ namespace Game.Tests
             }
         }
 
-        /// <summary>The first six skills of the table have a slot, with energy for all of them.</summary>
+        /// <summary>The first six skills by type and cost have a slot, with energy for all of them.</summary>
         private void Begin(string columns, string current, HeroClass hero = HeroClass.Warrior, EnemyDefinition enemy = null, Element element = Element.Poison, bool isFirst = false)
         {
             Fight fight = Boards.Fight(columns, current, hero, element, enemy ?? Boards.Enemy(new EnemyCard("PullOver", EnemyEffect.Damage, damage: 1)));

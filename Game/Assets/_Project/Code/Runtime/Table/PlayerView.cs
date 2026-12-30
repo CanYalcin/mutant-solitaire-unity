@@ -107,7 +107,7 @@ namespace Game.Runtime
                 if (i < fight.Run.Skills.Count)
                     m_Skills[i].Show(layout.Skill(i), fight.Run.Skills[i], isSettled ? fight.Fight.CanCast(fight.Run.Skills[i]) : m_Skills[i].IsReady, fight.Run.Skills[i] == aimed);
                 else
-                    m_Skills[i].ShowEmpty(layout.Skill(i));
+                    m_Skills[i].Hide();
             }
             m_BanPanel.enabled = m_Ban.enabled = fight.SkillBan > 0;
             m_BanPanel.transform.localPosition = new Vector2(0, layout.Skill(0).center.y);
@@ -187,16 +187,13 @@ namespace Game.Runtime
 
             public void Show(Rect area, SkillId id, bool canCast, bool isAimed)
             {
+                m_Picture.Transform.gameObject.SetActive(true);
                 IsReady = canCast;
                 Put(area, isAimed);
                 m_Picture.Show(id, canCast ? Color.white : s_Off);
             }
 
-            public void ShowEmpty(Rect area)
-            {
-                Put(area, false);
-                m_Picture.ShowEmpty();
-            }
+            public void Hide() => m_Picture.Transform.gameObject.SetActive(false);
 
             public void Shake() => m_Shake = CardView.ShakeTime;
 

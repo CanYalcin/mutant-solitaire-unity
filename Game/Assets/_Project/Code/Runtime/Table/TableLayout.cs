@@ -22,14 +22,18 @@ namespace Game.Runtime
         private const float k_BackStep = 5;
         private const float k_OpenStep = 38; // enough to tell a covered Q from an O
         private const float k_MinTouch = 48;
+        private const float k_SkillWidth = 50.6f;
+        private const float k_SkillPitch = 56.7f;
 
         private readonly float m_Height;
         private readonly int m_Columns;
+        private readonly int m_Skills;
 
-        public TableLayout(float height, int columns)
+        public TableLayout(float height, int columns, int skills = Run.SkillSlots)
         {
             m_Height = height;
             m_Columns = columns;
+            m_Skills = skills;
         }
 
         public Rect Enemy => FromTop(4, 8, 140, 160);
@@ -69,7 +73,8 @@ namespace Game.Runtime
 
         public Vector2 EnergySymbol(CardType type) => Energy((int)type).center + new Vector2(SymbolOnEnergy, 0);
 
-        public Rect Skill(int slot) => FromBottom(8 + slot * 56.7f, 10, 50.6f, 68);
+        /// <summary>The row stands in the middle, however many there are.</summary>
+        public Rect Skill(int slot) => FromBottom(Stage.Width / 2 + (slot - m_Skills / 2f) * k_SkillPitch + (k_SkillPitch - k_SkillWidth) / 2, 10, k_SkillWidth, 68);
 
         /// <summary>The middle of a card that has so many closed and open cards behind it, in a column with so many covered cards.</summary>
         public Vector2 Card(int column, int closedBehind, int openBehind, int closed, int open)
